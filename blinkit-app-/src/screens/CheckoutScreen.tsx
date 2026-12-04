@@ -22,7 +22,6 @@ import { Screen } from '../ui/Screen';
 import { SmartImage } from '../ui/SmartImage';
 import { Pill } from '../ui/Surface';
 import { Txt } from '../ui/Text';
-import { TextField } from '../ui/TextField';
 import { useToast } from '../ui/Toast';
 
 const LABEL_ICON = { home: 'home-outline', work: 'briefcase-outline', other: 'location-outline' } as const;
@@ -76,7 +75,6 @@ export function CheckoutScreen() {
     if (noCod && !noOnline && settings?.onlinePaymentOn) setPayment('online');
     else if (noOnline && !noCod) setPayment('cod');
   }, [cart, settings?.onlinePaymentOn]);
-  const [note, setNote] = useState('');
   const [placing, setPlacing] = useState(false);
   const [awaiting, setAwaiting] = useState(false);
   const paymentStartedAt = useRef(0);
@@ -147,7 +145,6 @@ export function CheckoutScreen() {
       const result = await placeOrder({
         addressId: selected._id,
         paymentMethod: payment,
-        note: note.trim() || undefined,
       });
       if ('requiresPayment' in result) {
         // Razorpay's window runs on the website; the order appears once the payment is verified there.
@@ -396,23 +393,6 @@ export function CheckoutScreen() {
               ))}
             </View>
           ))}
-        </View>
-
-        {/* ---------------------------------------------------- note -- */}
-        <View style={styles.section}>
-          <Txt variant="h3" style={styles.sectionTitle}>
-            Delivery instructions
-          </Txt>
-          <TextField
-            placeholder="Ring the bell twice, leave at the gate…"
-            multiline
-            numberOfLines={3}
-            maxLength={300}
-            value={note}
-            onChangeText={setNote}
-            hint={`Optional · ${note.length}/300`}
-            containerStyle={styles.noteField}
-          />
         </View>
 
         {/* ---------------------------------------------------- bill -- */}

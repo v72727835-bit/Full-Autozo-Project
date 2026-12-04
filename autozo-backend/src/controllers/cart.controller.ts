@@ -4,7 +4,8 @@ import { Shop } from '../models/Shop';
 import { User } from '../models/User';
 import { getCartView, lineIssue, resolveCart } from '../services/cart.service';
 import { quoteDelivery, Slot } from '../services/pricing.service';
-import { codMessage, loadSettings, productRules } from '../services/settings.service';
+import { codMessage, loadSettings, productRules, usableRules } from '../services/settings.service';
+import { razorpayEnabled } from '../services/razorpay.service';
 import { haversineKm } from '../utils/helpers';
 import { ApiError } from '../utils/ApiError';
 import { asyncHandler } from '../utils/asyncHandler';
@@ -90,6 +91,7 @@ export const quote = asyncHandler(async (req, res) => {
   const km = point && c ? haversineKm(point.lat, point.lng, c[1], c[0]) : null;
 
   const { settings } = await loadSettings();
-  const codAllowed = groups.every((g) => g.lines.every((l) => productRules(l.product.category, l.product.paymentMode).codAvailable));
+  const onlineOn = await razorpayEnabled().catch(() => false);
+  const codAllowed = groups.every((g) => g.lines.every((l) => usableRules(productRules(l.product.category, l.product.paymentMode), onlineOn).codAvailable));
   ok(res, { ...quoteDelivery(settings, { subtotal, distanceKm: km, slot }), codAllowed, ...(codAllowed ? {} : { codMessage: codMessage() }) });
 });

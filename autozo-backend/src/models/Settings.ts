@@ -89,6 +89,8 @@ export interface ISettings {
     /** Beyond the last band: delivery in this many days, COD off. */
     beyondDays: number;
     beyondMinOrder: number;
+    /** One flat delivery charge (default Rs 99 up to 20 km) that replaces the bands and the 1/2/3 day slots while on. */
+    standard?: { enabled: boolean; fee: number; maxKm: number; minOrder: number };
   };
   /** Filters shown on listing pages; the admin can rename, reorder and hide them. */
   filters: { key: string; label: string; kind: 'brand' | 'price' | 'discount' | 'rating' | 'diet' | 'stock'; enabled: boolean }[];
@@ -197,6 +199,12 @@ const settingsSchema = new Schema<ISettings>(
       },
       beyondDays: { type: Number, default: 3, min: 1 },
       beyondMinOrder: { type: Number, default: 199, min: 0 },
+      standard: {
+        enabled: { type: Boolean, default: true },
+        fee: { type: Number, default: 99, min: 0 },
+        maxKm: { type: Number, default: 20, min: 1 },
+        minOrder: { type: Number, default: 0, min: 0 },
+      },
     },
     filters: {
       type: [{ key: String, label: { type: String, trim: true }, kind: String, enabled: { type: Boolean, default: true }, _id: false }],

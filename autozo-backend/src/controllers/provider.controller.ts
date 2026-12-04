@@ -502,3 +502,16 @@ export const adminListBookings = asyncHandler(async (req, res) => {
   ]);
   ok(res, rows, pageMeta(page, limit, total));
 });
+
+/**
+ * The provider app reports its position while a job is running, so the
+ * customer's booking page can show where the provider is.
+ */
+export const updateProviderLocation = asyncHandler(async (req, res) => {
+  const { lat, lng } = req.body as { lat: number; lng: number };
+  const result = await ServiceBooking.updateMany(
+    { provider: req.user!.id, status: { $in: ['accepted', 'on_the_way', 'in_progress'] } },
+    { $set: { providerLocation: { lat, lng, at: new Date() } } },
+  );
+  ok(res, { updated: result.modifiedCount });
+});

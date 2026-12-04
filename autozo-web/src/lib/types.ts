@@ -447,7 +447,7 @@ export interface PublicSettings {
   /** Only the delivery times the admin left on, in order. */
   deliverySlots?: { key: SlotKey; label: string }[];
   twoHourCharge?: { enabled: boolean; amount: number };
-  pricing?: { handlingFee: number; bands: { upToKm: number; minOrder: number; freeAbove: number; fee: number; nextDay: boolean; redOrder: boolean }[] };
+  pricing?: { handlingFee: number; bands: { upToKm: number; minOrder: number; freeAbove: number; fee: number; nextDay: boolean; redOrder: boolean }[]; standard?: { enabled: boolean; fee: number; maxKm: number; minOrder: number } };
   filters?: { key: string; label: string; kind: 'brand' | 'price' | 'discount' | 'rating' | 'diet' | 'stock' }[];
   priceSortEnabled?: boolean;
   googleReviewUrl?: string;

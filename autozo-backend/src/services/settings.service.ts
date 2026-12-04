@@ -100,6 +100,17 @@ export function productRules(
   };
 }
 
+/**
+ * The payment rules a customer can actually use. A product marked "online
+ * only" could never be bought while online payment is switched off (Cash on
+ * Delivery was refused and there was no online button), so it falls back to
+ * Cash on Delivery until the gateway is on again.
+ */
+export function usableRules<T extends { codAvailable: boolean; onlineAvailable: boolean }>(rules: T, onlineOn: boolean): T {
+  if (onlineOn || rules.codAvailable) return rules;
+  return { ...rules, codAvailable: true, onlineAvailable: false };
+}
+
 export function codMessage(): string {
   return cache?.settings.cod?.message ?? 'Cash on delivery is not available for some items in your cart.';
 }

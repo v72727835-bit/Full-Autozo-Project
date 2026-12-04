@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import RingOverlay from '../components/RingOverlay';
 import DashboardScreen from '../screens/DashboardScreen';
 import BookingsScreen from '../screens/BookingsScreen';
+import { LiveJobMap } from '../components/LiveJobMap';
 import ServicesScreen from '../screens/ServicesScreen';
 import AccountScreen from '../screens/AccountScreen';
 import WalletScreen from '../screens/WalletScreen';
@@ -47,8 +48,10 @@ function Shell() {
   const locked = planLocked(plan);
 
   let body: React.ReactNode;
-  if (tab === 'dashboard') body = <DashboardScreen />;
-  else if (tab === 'bookings') body = <BookingsScreen />;
+  // The live map of the running job sits above Home and Bookings, so it is
+  // back on screen after the back button or reopening the app.
+  if (tab === 'dashboard') body = <><LiveJobMap /><View style={{ flex: 1 }}><DashboardScreen /></View></>;
+  else if (tab === 'bookings') body = <><LiveJobMap /><View style={{ flex: 1 }}><BookingsScreen /></View></>;
   else if (tab === 'services') body = <ServicesScreen />;
   else if (tab === 'wallet') body = <WalletScreen />;
   else if (tab === 'plan') body = <PlanScreen plan={plan} onReload={loadPlan} />;

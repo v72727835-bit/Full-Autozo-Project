@@ -99,3 +99,6 @@ export const syncPlanPayments = async (): Promise<void> => { await api.post('/su
 /** Pay the cash owed to the office online; returns the prepared Razorpay order (paise) for the in-app payment window. */
 export const payDuesOnline = async (amount?: number): Promise<{ razorpayOrderId: string; keyId: string; amount: number; rupees: number }> => (await api.post('/dues/pay', amount ? { amount } : {})).data.data;
 export const syncDuesPayments = async (): Promise<void> => { await api.post('/dues/sync'); };
+
+/** Shares the provider's position with the customer while a job is running. */
+export const sendProviderLocation = async (lat: number, lng: number): Promise<void> => { await api.post('/provider/location', { lat, lng }); };

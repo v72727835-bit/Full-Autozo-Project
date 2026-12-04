@@ -194,7 +194,9 @@ export const getMyBooking = asyncHandler(async (req, res) => {
   const b = await ServiceBooking.findOne({ _id: req.params.id, customer: req.user!.id })
     .populate('provider', 'name phone providerId').populate('service', 'title').lean();
   if (!b) throw new ApiError(404, 'Booking not found');
-  ok(res, b);
+  // The provider's live position is shared only while they are coming or working.
+  const live = ['accepted', 'on_the_way', 'in_progress'].includes(b.status);
+  ok(res, live ? b : { ...b, providerLocation: undefined });
 });
 
 export const cancelBooking = asyncHandler(async (req, res) => {

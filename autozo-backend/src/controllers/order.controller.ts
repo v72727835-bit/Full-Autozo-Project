@@ -5,9 +5,9 @@ import { Cart, MAX_QTY_PER_ITEM } from '../models/Cart';
 import { CUSTOMER_CANCELLABLE, IOrder, Order } from '../models/Order';
 import { Product } from '../models/Product';
 import { User } from '../models/User';
-import { cartPointsTotal, getCartView, lineIssue, resolveCart } from '../services/cart.service';
-import { quoteDelivery, Slot } from '../services/pricing.service';
-import { loadSettings, productRules } from '../services/settings.service';
+import { getCartView, lineIssue, resolveCart } from '../services/cart.service';
+import { quoteDelivery, Slot, standardDelivery } from '../services/pricing.service';
+import { loadSettings, productRules, usableRules } from '../services/settings.service';
 import { createRazorpayOrder, razorpayEnabled, razorpayKeys, refundRazorpayPayment, verifyRazorpaySignature } from '../services/razorpay.service';
 import { PaymentIntent } from '../models/PaymentIntent';
 import { ApiError } from '../utils/ApiError';
@@ -61,7 +61,7 @@ async function runPlaceOrder(
   body: PlaceBody,
   opts: { quote?: boolean; paid?: { ref: string } } = {},
 ): Promise<{ grandTotal: number; checkoutId?: string; orders?: ReturnType<typeof presentOrder>[] }> {
-  const { addressId, paymentMethod, note, slot = 'instant' } = body;
+  const { addressId, paymentMethod, note } = body;
 
   const user = await User.findById(userId).select('addresses');
   const address = user?.addresses.id(addressId);
@@ -70,24 +70,27 @@ async function runPlaceOrder(
   if (!address.location?.lat || !address.location?.lng) {
     throw new ApiError(400, 'Please pin your exact location on this address (tap "Use my current location") before ordering.');
   }
-  if (paymentMethod === 'online' && !(await razorpayEnabled())) {
+  const onlineOn = await razorpayEnabled();
+  if (paymentMethod === 'online' && !onlineOn) {
     throw new ApiError(400, 'Online payment is not switched on yet. Please choose Cash on Delivery for now.');
   }
 
   const groups = await resolveCart(userId);
   if (groups.length === 0) throw new ApiError(400, 'Your cart is empty');
   const { settings } = await loadSettings();
+  // With the standard delivery charge on there is only one delivery option.
+  const slot: Slot = standardDelivery(settings).enabled ? 'instant' : body.slot ?? 'instant';
 
-  // Hidden cart-points rule: checkout stays closed until the basket reaches the target.
-  if (settings.cartPoints?.enabled && cartPointsTotal(groups) < settings.cartPoints.target) {
-    throw new ApiError(409, 'Please add 1 product from the list below your cart to continue.', [{ reason: 'points_short' }]);
-  }
+  // Simple ordering: the hidden cart-points rule no longer blocks checkout
+  // (settings.cartPoints is kept in the database but not used here).
+  const simple = standardDelivery(settings).enabled;
 
   /* ---- validate everything before touching stock ---- */
   const problems: { shop?: string; productId?: string; name?: string; reason: string }[] = [];
   let owed = 0;
   for (const g of groups) {
-    if (!g.shop.isActive || !g.shop.isOpen) {
+    // A warehouse that is only "closed" for now still takes the order and packs it when it opens.
+    if (!g.shop.isActive || (!simple && !g.shop.isOpen)) {
       problems.push({ shop: g.shop.name, reason: 'shop_closed' });
       continue;
     }
@@ -97,7 +100,7 @@ async function runPlaceOrder(
       if (issue) problems.push({ shop: g.shop.name, productId: String(l.product._id), name: l.product.name, reason: issue });
       else subtotal += l.product.price * l.quantity;
       // Some aisles (fruits & vegetables by default) cannot be paid in cash.
-      const rules = productRules(l.product.category, l.product.paymentMode);
+      const rules = usableRules(productRules(l.product.category, l.product.paymentMode), onlineOn);
       if (paymentMethod === 'cod' && !rules.codAvailable) {
         problems.push({ shop: g.shop.name, productId: String(l.product._id), name: l.product.name, reason: 'cod_unavailable' });
       }
@@ -105,7 +108,7 @@ async function runPlaceOrder(
         problems.push({ shop: g.shop.name, productId: String(l.product._id), name: l.product.name, reason: 'online_unavailable' });
       }
     }
-    if (subtotal < g.shop.minOrderAmount) {
+    if (!simple && subtotal < g.shop.minOrderAmount) {
       problems.push({ shop: g.shop.name, reason: `min_order_${g.shop.minOrderAmount}` });
     }
     const km = distanceTo(g.shop, address.location);

@@ -402,6 +402,8 @@ export interface Settings {
     bands: { upToKm: number; minOrder: number; freeAbove: number; fee: number; nextDay: boolean; redOrder: boolean }[];
     beyondDays: number;
     beyondMinOrder: number;
+    /** Flat delivery charge that replaces the bands and the 1/2/3 day slots while on (missing = on, Rs 99 up to 20 km). */
+    standard?: { enabled: boolean; fee: number; maxKm: number; minOrder: number };
   };
   filters: { key: string; label: string; kind: 'brand' | 'price' | 'discount' | 'rating' | 'diet' | 'stock'; enabled: boolean }[];
   priceSortEnabled: boolean;

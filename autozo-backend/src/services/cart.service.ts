@@ -4,7 +4,9 @@ import { Cart } from '../models/Cart';
 import { IProduct, Product } from '../models/Product';
 import { IShop } from '../models/Shop';
 import { round2 } from '../utils/helpers';
-import { loadSettings, productRules } from './settings.service';
+import { loadSettings, productRules, usableRules } from './settings.service';
+import { razorpayEnabled } from './razorpay.service';
+import { standardDelivery } from './pricing.service';
 
 export type ProductLean = IProduct & { _id: Types.ObjectId };
 export type ShopLean = IShop & { _id: Types.ObjectId };
@@ -70,7 +72,12 @@ export function lineIssue(group: ResolvedGroup, line: ResolvedLine): LineIssue |
 }
 
 /** Shapes resolved groups into the JSON the app renders. */
-export function buildCartView(groups: ResolvedGroup[]) {
+/**
+ * `flatFee`: with the standard delivery charge on, what each warehouse order
+ * really charges for delivery (flat fee + handling), so the app's bill matches
+ * the amount placed.
+ */
+export function buildCartView(groups: ResolvedGroup[], onlineOn = true, simple = false, flatFee?: number) {
   let itemCount = 0;
   let subtotal = 0;
   let deliveryFee = 0;
@@ -97,15 +104,15 @@ export function buildCartView(groups: ResolvedGroup[]) {
         quantity: l.quantity,
         lineTotal,
         stock: l.product.stock,
-        ...productRules(l.product.category, l.product.paymentMode),
+        ...usableRules(productRules(l.product.category, l.product.paymentMode), onlineOn),
         issue,
       };
     });
 
     groupSubtotal = round2(groupSubtotal);
-    const fee = groupSubtotal > 0 ? deliveryFeeFor(g.shop, groupSubtotal) : 0;
-    const meetsMinOrder = groupSubtotal >= g.shop.minOrderAmount;
-    if (!meetsMinOrder || !g.shop.isOpen) hasIssues = true;
+    const fee = groupSubtotal > 0 ? (flatFee !== undefined ? flatFee : deliveryFeeFor(g.shop, groupSubtotal)) : 0;
+    const meetsMinOrder = simple || groupSubtotal >= g.shop.minOrderAmount;
+    if (!simple && (!meetsMinOrder || !g.shop.isOpen)) hasIssues = true;
     subtotal += groupSubtotal;
     deliveryFee += fee;
 
@@ -133,7 +140,8 @@ export function buildCartView(groups: ResolvedGroup[]) {
     deliveryFee: round2(deliveryFee),
     total: round2(subtotal + deliveryFee),
     hasIssues,
-    freeDeliveryAbove: env.FREE_DELIVERY_ABOVE,
+    // No "free above" with the flat standard charge.
+    freeDeliveryAbove: flatFee !== undefined ? 0 : env.FREE_DELIVERY_ABOVE,
   };
 }
 
@@ -152,7 +160,8 @@ export function cartPointsTotal(groups: ResolvedGroup[]): number {
 async function pointsView(groups: ResolvedGroup[]) {
   const { settings } = await loadSettings();
   const rule = settings.cartPoints;
-  if (!rule?.enabled) return { enabled: false, met: true, suggestions: [], autoAddId: null };
+  // Simple ordering: with the standard delivery charge on, points never hold up checkout.
+  if (!rule?.enabled || standardDelivery(settings).enabled) return { enabled: false, met: true, suggestions: [], autoAddId: null };
 
   const inCart = new Set(groups.flatMap((g) => g.lines.map((l) => String(l.product._id))));
   const total = cartPointsTotal(groups);
@@ -188,5 +197,9 @@ async function pointsView(groups: ResolvedGroup[]) {
 
 export async function getCartView(userId: string) {
   const groups = await resolveCart(userId);
-  return { ...buildCartView(groups), points: await pointsView(groups) };
+  const onlineOn = await razorpayEnabled().catch(() => false);
+  const { settings } = await loadSettings();
+  const std = standardDelivery(settings);
+  const flatFee = std.enabled ? round2(std.fee + (settings.pricing?.handlingFee ?? 2)) : undefined;
+  return { ...buildCartView(groups, onlineOn, std.enabled, flatFee), points: await pointsView(groups) };
 }

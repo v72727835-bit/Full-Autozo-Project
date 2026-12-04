@@ -274,7 +274,9 @@
 
 /* A slim ADD that sits on the photo's corner, like the size chip on the other. */
 .cRow > button,
-.cRow > div {
+.cRow > div,
+.cRow > .smallAdd > button,
+.cRow > .smallAdd > div {
   flex-shrink: 0;
   width: auto !important;
   min-width: 54px !important;
@@ -334,4 +336,27 @@
 .cCard .heart {
   top: 14px;
   right: 14px;
+}
+
+/* ------------------------- phone: big ADD TO BAG ------------------------- */
+
+/* Only on phones: a full-width bag button right under the photo, and the small ADD goes away. */
+.bagBar {
+  display: none;
+}
+
+.smallAdd {
+  display: contents;
+}
+
+@media (max-width: 640px) {
+  .bagBar {
+    display: block;
+    margin-top: 8px;
+  }
+
+  .smallAdd,
+  .hideOnPhone {
+    display: none !important;
+  }
 }

@@ -6,6 +6,27 @@ import { BackButton } from '../../../components/BackButton';
 import { Alert, Badge, Button, PageLoader } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/client';
 import { Booking, BookingStatus, cancelBooking, fetchBooking, rateBooking } from '../../../api/services';
+import { LiveTrackMap } from '../../../components/LiveTrackMap';
+import { Order } from '../../../lib/types';
+
+/** The live map wants an order: the provider plays the rider, coming to the customer's door. */
+function asTrackable(b: Booking): Order {
+  const who = typeof b.provider === 'object' ? b.provider : undefined;
+  return {
+    id: b._id,
+    orderNumber: b.bookingNumber,
+    status: 'out_for_delivery',
+    items: [],
+    address: b.address as unknown as Order['address'],
+    paymentMethod: b.paymentMethod,
+    subtotal: b.price,
+    deliveryFee: 0,
+    total: b.price,
+    createdAt: b.createdAt,
+    rider: who ? { name: who.name, phone: who.phone } : { name: 'Your provider' },
+    riderLocation: b.providerLocation,
+  } as Order;
+}
 
 const STATUS_TONE: Record<BookingStatus, 'ok' | 'warn' | 'bad' | 'muted'> = {
   requested: 'warn', accepted: 'ok', on_the_way: 'ok', in_progress: 'ok',
@@ -67,6 +88,13 @@ export default function BookingDetailPage() {
 
       {b.status === 'requested' ? <Alert tone="brand">We’re ringing nearby providers. The first to accept will take your booking.</Alert> : null}
       {b.status === 'rejected' || b.status === 'expired' ? <Alert tone="bad">No provider could take this booking. Any payment will be refunded.</Alert> : null}
+
+      {/* Live map while the provider is coming or working, every time this page is opened. */}
+      {['accepted', 'on_the_way', 'in_progress'].includes(b.status) && b.address.location ? (
+        <div style={{ marginBottom: 14 }}>
+          <LiveTrackMap order={asTrackable(b)} />
+        </div>
+      ) : null}
 
       {['requested', 'accepted', 'on_the_way', 'in_progress'].includes(b.status) && b.completionOtp ? (
         <div className="card card-pad" style={{ marginBottom: 14, border: '2px solid var(--brand)', background: 'var(--brand-tint)' }}>

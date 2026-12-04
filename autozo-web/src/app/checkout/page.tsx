@@ -23,7 +23,7 @@ import { AddressForm } from '../../components/AddressForm';
 import { shortDelivery } from '../../lib/deliveryText';
 import { Icon, IconName } from '../../components/Icon';
 import { RequireAuth } from '../../components/RequireAuth';
-import { Alert, Badge, Button, EmptyState, Field, Input, PageLoader, Textarea } from '../../components/ui';
+import { Alert, Badge, Button, EmptyState, Field, Input, PageLoader } from '../../components/ui';
 import s from './checkout.module.css';
 import { smallPhoto } from '../../lib/photo';
 
@@ -55,7 +55,6 @@ function CheckoutInner() {
   const [picked, setPicked] = useState('');
   const [adding, setAdding] = useState(false);
   const [pay, setPay] = useState<'cod' | 'online'>('cod');
-  const [note, setNote] = useState('');
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState('');
   // Why the last attempt to place the order failed; shown right above the button, where the customer is looking.
@@ -148,7 +147,7 @@ function CheckoutInner() {
       }
       const known = (user as { email?: string } | null)?.email ?? '';
       if (email.trim() && email.trim() !== known) await updateMe({ email: email.trim() }).catch(() => undefined);
-      let result: PlaceResult = await placeOrder(picked, pay, note.trim() || undefined, slot);
+      let result: PlaceResult = await placeOrder(picked, pay, undefined, slot);
       if (result.kind === 'pay') {
         // The money is taken first; the orders are only created once the server has checked the payment.
         const paid = await payWithRazorpay({
@@ -187,7 +186,6 @@ function CheckoutInner() {
     blockers.push('Your address needs an exact map pin. Tap “Use my current location”, allow location access and save the address again.');
   }
   if (cart.hasIssues) blockers.push('Some items in your cart need attention. Go back to the cart and fix the items marked in red.');
-  if (!cart.points.met) blockers.push('Add 1 product from the list below your cart to continue.');
   if (quote && !quote.meetsMinOrder) {
     blockers.push(`The minimum order is ₹${quote.minOrder}. Add ₹${Math.max(1, Math.round(quote.minOrder - quote.subtotal))} more to continue.`);
   }
@@ -277,7 +275,7 @@ function CheckoutInner() {
           <section className="card card-pad">
             <div className={s.secHead}>
               <span className={s.step}>3</span>
-              <h2 className="h3">Delivery time &amp; payment</h2>
+              <h2 className="h3">Payment</h2>
             </div>
             <DeliverySlots compact />
             {codBlocked.length > 0 && !incompatiblePayments && pay === 'cod' ? (
@@ -313,18 +311,6 @@ function CheckoutInner() {
 
           </section>
 
-          <section className="card card-pad">
-            <div className={s.secHead}>
-              <span className={s.step}>4</span>
-              <h2 className="h3">Delivery instructions</h2>
-            </div>
-            <Textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="For example: call at the gate, second floor"
-              rows={3}
-            />
-          </section>
         </div>
 
         <aside className={`card side-sticky ${s.summary}`}>

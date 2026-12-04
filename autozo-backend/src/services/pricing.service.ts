@@ -29,6 +29,20 @@ export interface Quote {
 }
 
 type Pricing = ISettings['pricing'];
+type Standard = NonNullable<Pricing['standard']>;
+
+/**
+ * The one standard delivery charge: a flat fee for every order within
+ * `maxKm`, no minimum order and no 1 / 2 / 3 day slots. It is on unless the
+ * admin turns it off, and older settings documents that never saved it get
+ * these values. Turning it off brings back the distance bands below.
+ */
+export const STANDARD_DEFAULTS: Standard = { enabled: true, fee: 99, maxKm: 20, minOrder: 0 };
+
+export function standardDelivery(settings: Pick<ISettings, 'pricing'> | null | undefined): Standard {
+  const saved = settings?.pricing?.standard ?? {};
+  return { ...STANDARD_DEFAULTS, ...Object.fromEntries(Object.entries(saved).filter(([, v]) => v !== undefined && v !== null)) } as Standard;
+}
 
 const DEFAULTS: Pricing = {
   handlingFee: 2,
@@ -55,6 +69,29 @@ export function quoteDelivery(
   const handlingFee = pricing.handlingFee ?? DEFAULTS.handlingFee;
   const bands = [...pricing.bands].sort((a, b) => a.upToKm - b.upToKm);
   const { subtotal, distanceKm, slot } = input;
+
+  const std = standardDelivery(settings);
+  if (std.enabled) {
+    const km = distanceKm === null ? null : round2(distanceKm);
+    return {
+      distanceKm: km,
+      subtotal,
+      minOrder: std.minOrder,
+      meetsMinOrder: subtotal >= std.minOrder,
+      handlingFee,
+      baseDeliveryFee: std.fee,
+      deliveryFee: std.fee,
+      freeAbove: 0,
+      addForFree: 0,
+      twoHourFee: 0,
+      days: 0,
+      redOrder: false,
+      // Beyond the standard range the order still goes through, flagged for the long-distance rider.
+      longDistance: km !== null && km > std.maxKm,
+      codAllowed: true,
+      total: round2(subtotal + std.fee + handlingFee),
+    };
+  }
 
   let minOrder = bands[0].minOrder;
   let freeAbove = bands[0].freeAbove;

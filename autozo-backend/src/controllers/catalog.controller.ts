@@ -12,6 +12,7 @@ import { escapeRegex, idOrSlugFilter } from '../utils/helpers';
 import { ok, pageMeta } from '../utils/response';
 import { haversineKm } from '../utils/helpers';
 import { cachedSettings, loadSettings, productRules } from '../services/settings.service';
+import { standardDelivery } from '../services/pricing.service';
 import { mapLimit } from '../utils/mapLimit';
 import { buildPublicTheme } from '../utils/theme';
 
@@ -679,6 +680,7 @@ export const festival = asyncHandler(async (req, res) => {
 export const publicSettings = asyncHandler(async (_req, res) => {
   const settings = cachedSettings() ?? (await loadSettings()).settings;
   const live = await getIntegrations();
+  const standardOn = standardDelivery(settings).enabled;
   ok(res, {
     festival: { enabled: settings.festival?.enabled ?? false, name: settings.festival?.name || 'Festival', banner: settings.festival?.banner || null },
     appLinks: settings.appLinks ?? {},
@@ -692,11 +694,15 @@ export const publicSettings = asyncHandler(async (_req, res) => {
     codMessage: settings.cod?.message,
     supportPhone: settings.supportPhone ?? '',
     // Only the slots the admin left on, so a hidden slot disappears from every client.
-    deliverySlots: (settings.deliverySlots ?? []).filter((s) => s.enabled).map((s) => ({ key: s.key, label: s.label })),
-    twoHourCharge: settings.twoHourCharge ?? { enabled: false, amount: 0 },
+    // With the standard delivery charge on there is only one delivery option, so the 1/2/3 day picker disappears.
+    deliverySlots: standardOn
+      ? [{ key: 'instant', label: (settings.deliverySlots ?? []).find((s) => s.key === 'instant')?.label || 'Standard delivery' }]
+      : (settings.deliverySlots ?? []).filter((s) => s.enabled).map((s) => ({ key: s.key, label: s.label })),
+    twoHourCharge: standardOn ? { enabled: false, amount: 0 } : settings.twoHourCharge ?? { enabled: false, amount: 0 },
     pricing: {
       handlingFee: settings.pricing?.handlingFee ?? 2,
       bands: settings.pricing?.bands ?? [],
+      standard: standardDelivery(settings),
     },
     filters: (settings.filters ?? []).filter((f) => f.enabled).map((f) => ({ key: f.key, label: f.label, kind: f.kind })),
     priceSortEnabled: settings.priceSortEnabled ?? true,

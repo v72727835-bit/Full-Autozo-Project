@@ -519,6 +519,14 @@ export const adminSettingsBody = z
           .max(10),
         beyondDays: z.coerce.number().int().min(1).max(30),
         beyondMinOrder: z.coerce.number().min(0).max(100000),
+        standard: z
+          .object({
+            enabled: z.boolean(),
+            fee: z.coerce.number().min(0).max(5000),
+            maxKm: z.coerce.number().min(1).max(500),
+            minOrder: z.coerce.number().min(0).max(100000),
+          })
+          .partial(),
       })
       .partial(),
     filters: z
