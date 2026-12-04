@@ -51,6 +51,8 @@ export interface Booking {
   service?: { _id: string; title: string } | string;
   statusHistory?: { status: BookingStatus; at: string; by?: string; note?: string }[];
   rating?: number;
+  /** The provider's last reported position while the job is running. */
+  providerLocation?: { lat: number; lng: number; at?: string };
   createdAt: string;
 }
 

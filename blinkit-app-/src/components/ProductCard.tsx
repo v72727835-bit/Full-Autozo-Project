@@ -82,8 +82,7 @@ export function ProductCard({ product, width, onPress, deliveryText = '19 min', 
           </View>
         ) : null}
 
-        {/* Pack size and the add control share the bottom strip of the photo,
-            which keeps the text column below completely uninterrupted. */}
+        {/* Pack size sits on the bottom edge of the photo. */}
         <View style={styles.actionRow} pointerEvents="box-none">
           <View style={styles.unitChip}>
             <Txt variant="caption" tone="body" numberOfLines={1}>
@@ -91,45 +90,55 @@ export function ProductCard({ product, width, onPress, deliveryText = '19 min', 
             </Txt>
           </View>
 
-          {soldOut ? (
-            <Pressable
-              onPress={() => setNotifyOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel={`Notify me when ${product.name} is back`}
-              style={({ pressed }) => [styles.addBtn, styles.notifyBtn, pressed && styles.addBtnPressed]}
-            >
-              <Txt variant="labelSm" style={styles.notifyLabel}>
-                Notify me
-              </Txt>
-            </Pressable>
-          ) : qty > 0 ? (
-            <Stepper
-              value={qty}
-              size="sm"
-              solid
-              max={Math.min(20, product.stock)}
-              busy={busy}
-              onChange={(next) => setQuantity(product._id, next)}
-              onRemove={() => remove(product._id)}
-            />
-          ) : (
-            <Pressable
-              onPress={() => add(product._id, 1, product.name)}
-              disabled={busy}
-              accessibilityRole="button"
-              accessibilityLabel={`Add ${product.name} to cart`}
-              style={({ pressed }) => [styles.addBtn, pressed && styles.addBtnPressed]}
-            >
-              {busy ? (
-                <ActivityIndicator size="small" color={colors.brand} />
-              ) : (
-                <Txt variant="labelSm" tone="brand" style={styles.addLabel}>
-                  ADD
-                </Txt>
-              )}
-            </Pressable>
-          )}
         </View>
+      </View>
+
+      {/* -------------------------------------------------------- add bar -- */}
+      {/* One big, full-width button right under the photo, easy to hit with a
+          thumb; once added it turns into a stepper whose minus becomes a bin at 1. */}
+      <View style={styles.bagBar}>
+        {soldOut ? (
+          <Pressable
+            onPress={() => setNotifyOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`Notify me when ${product.name} is back`}
+            style={({ pressed }) => [styles.bagBtn, styles.notifyBtn, pressed && styles.addBtnPressed]}
+          >
+            <Txt variant="labelSm" style={styles.notifyLabel}>
+              Notify me
+            </Txt>
+          </Pressable>
+        ) : qty > 0 ? (
+          <Stepper
+            value={qty}
+            solid
+            full
+            max={Math.min(20, product.stock)}
+            busy={busy}
+            onChange={(next) => setQuantity(product._id, next)}
+            onRemove={() => remove(product._id)}
+          />
+        ) : (
+          <Pressable
+            onPress={() => add(product._id, 1, product.name)}
+            disabled={busy}
+            hitSlop={hitSlop}
+            accessibilityRole="button"
+            accessibilityLabel={`Add ${product.name} to bag`}
+            style={({ pressed }) => [styles.bagBtn, styles.bagBtnSolid, pressed && { opacity: 0.8 }]}
+          >
+            {busy ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <>
+                <Icon name="bag-add-outline" size={ms(17)} color="#FFFFFF" />
+                <Txt variant="labelSm" style={styles.bagLabel}>
+                  ADD TO BAG
+                </Txt>
+              </>
+            )}
+          </Pressable>
+        )}
       </View>
 
       {/* ----------------------------------------------------------- text -- */}
@@ -273,6 +282,20 @@ const styles = themed(({ c }) => ({
     justifyContent: 'center',
   },
   addBtnPressed: { backgroundColor: c.brandSurface },
+  bagBar: { marginTop: space.sm },
+  bagBtn: {
+    height: ms(42),
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
+    borderColor: c.brand,
+    backgroundColor: c.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: ms(6),
+  },
+  bagBtnSolid: { backgroundColor: c.brand },
+  bagLabel: { color: '#FFFFFF', fontWeight: '800', letterSpacing: 0.6, fontSize: ms(13) },
   notifyBtn: { borderColor: c.danger },
   notifyLabel: { color: c.danger, fontWeight: '800' },
   addLabel: { fontWeight: '800', letterSpacing: 0.7 },

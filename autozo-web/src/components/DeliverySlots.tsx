@@ -16,6 +16,8 @@ const ORDINAL = ['1st', '2nd', '3rd'];
 export function DeliverySlots({ compact }: { compact?: boolean }) {
   const { slots, slot, setSlot } = useSlot();
   const { t } = useLanguage();
+  // One option only (the standard delivery charge): nothing to choose.
+  if (slots.length <= 1) return null;
 
   return (
     <div className={`${s.wrap} ${compact ? s.compact : ''}`} role="radiogroup" aria-label={t('chooseSlot')}>

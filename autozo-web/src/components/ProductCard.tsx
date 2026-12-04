@@ -77,6 +77,20 @@ export function ProductCard({
     }
   };
 
+  // Phones: one big "ADD TO BAG" right under the photo (the small ADD is hidden there by CSS).
+  const bagBar = product.inStock ? (
+    <div className={s.bagBar}>
+      <QuantityStepper
+        size="bag"
+        quantity={qty}
+        busy={busy}
+        onAdd={() => act(() => addItem(product.id, 1))}
+        onIncrement={() => act(() => updateItem(product.id, qty + 1))}
+        onDecrement={() => act(() => updateItem(product.id, qty - 1))}
+      />
+    </div>
+  ) : null;
+
   if (compact) {
     return (
       <article className={s.cCard} onPointerEnter={warm}>
@@ -90,6 +104,7 @@ export function ProductCard({
         <div className={s.cRow}>
           {product.unit ? <span className={s.cUnit}>{product.unit}</span> : <span />}
           {product.inStock ? (
+            <span className={s.smallAdd}>
             <QuantityStepper
               size="sm"
               quantity={qty}
@@ -98,10 +113,12 @@ export function ProductCard({
               onIncrement={() => act(() => updateItem(product.id, qty + 1))}
               onDecrement={() => act(() => updateItem(product.id, qty - 1))}
             />
+            </span>
           ) : (
             <NotifyMeButton productId={product.id} />
           )}
         </div>
+        {bagBar}
         <div className={s.cBody}>
           <Price price={product.price} mrp={product.mrp} size={16} />
           {save > 0 ? <span className={s.save}>Save ₹{save}</span> : null}
@@ -151,6 +168,7 @@ export function ProductCard({
       <button type="button" className={s.heart} data-on={wished} onClick={toggleWish} aria-label={wished ? 'Remove from wishlist' : 'Save to wishlist'}>
             <Icon name={wished ? 'heart-fill' : 'heart'} size={16} />
           </button>
+      {bagBar}
 
       <div className={s.meta}>
         <div className={s.topRow}>
@@ -185,7 +203,7 @@ export function ProductCard({
             {save > 0 ? <span className={s.save}>Save ₹{save}</span> : null}
           </div>
           {product.inStock ? (
-            <div className={s.addBtn}>
+            <div className={`${s.addBtn} ${s.hideOnPhone}`}>
               <QuantityStepper
                 size="sm"
                 quantity={qty}

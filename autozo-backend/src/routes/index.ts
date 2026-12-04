@@ -177,6 +177,7 @@ router.post('/provider/uploads/video', ...providerOnly, uploadSellerVideo, uploa
 router.post('/provider/services', ...providerWithPlan, invalidateOnWrite, validate({ body: v.providerServiceBody }), provider.createService);
 router.patch('/provider/services/:id', ...providerOnly, invalidateOnWrite, validate({ params: v.idParam, body: v.providerServiceUpdateBody }), provider.updateService);
 router.delete('/provider/services/:id', ...providerOnly, invalidateOnWrite, validate({ params: v.idParam }), provider.deleteService);
+router.post('/provider/location', ...providerOnly, validate({ body: v.riderLocationBody }), provider.updateProviderLocation);
 router.get('/provider/bookings', ...providerOnly, validate({ query: v.providerBookingsQuery }), provider.listMyBookings);
 router.get('/provider/bookings/:id', ...providerOnly, validate({ params: v.idParam }), provider.getMyBooking);
 router.patch('/provider/bookings/:id/status', ...providerOnly, validate({ params: v.idParam, body: v.providerBookingStatusBody }), provider.setBookingStatus);

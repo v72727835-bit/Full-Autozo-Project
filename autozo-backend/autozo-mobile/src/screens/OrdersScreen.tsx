@@ -44,6 +44,9 @@ export default function OrdersScreen() {
         const fresh = ready.filter((id) => !seenIds.current!.has(id));
         if (fresh.length) { Vibration.vibrate([0, 400, 200, 400]); setNewCount(fresh.length); }
       }
+      // Coming back to this screen (back button, another tab, reopening the app) lands
+      // on the running delivery, so its map is the first thing the rider sees again.
+      if (!seenIds.current && list.some((o) => o.status === 'out_for_delivery')) setTab('active');
       seenIds.current = new Set(ready);
       setOrders(list); setError('');
     }
@@ -149,7 +152,8 @@ export default function OrdersScreen() {
     {newCount > 0 ? <Pressable onPress={() => { setTab('available'); setNewCount(0); }} style={styles.newBanner} accessibilityRole="button"><Ionicons name="notifications" size={18} color="#fff" /><Text style={styles.newBannerText}>{newCount} new order update{newCount > 1 ? 's' : ''}</Text></Pressable> : null}
     {error ? <ErrorBanner message={error} /> : null}
     {locationIssue && (carrying || tab === 'active') ? <Pressable onPress={() => { if (locationIssue === 'blocked') void Linking.openSettings(); }} style={styles.locationBar} accessibilityRole="alert"><Ionicons name="location-outline" size={18} color="#fff" /><Text style={styles.newBannerText}>{locationIssue === 'off' ? 'Turn on location (GPS) so the customer can track the delivery.' : locationIssue === 'blocked' ? 'Location permission is off. Tap to open settings and allow it.' : 'Allow location so the customer can track the delivery.'}</Text></Pressable> : null}
-    {tab === 'active' && activeOrder ? <DeliveryMap order={activeOrder} riderLocation={riderLocation} /> : null}
+    {/* The live map stays on screen on every tab for as long as a parcel is out. */}
+    {activeOrder ? <DeliveryMap order={activeOrder} riderLocation={riderLocation} /> : null}
     {loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: 42 }} /> : <FlatList data={visible} keyExtractor={(item) => item._id} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} />} contentContainerStyle={visible.length ? styles.list : styles.emptyList} ListEmptyComponent={<View style={styles.empty}><Ionicons name={tab === 'history' ? 'checkmark-done-circle-outline' : 'bicycle-outline'} size={50} color={colors.primary} /><Text style={styles.emptyTitle}>{tab === 'available' ? 'No new orders' : tab === 'active' ? 'No active deliveries' : 'No delivery history'}</Text><Text style={styles.emptyText}>New updates will appear here automatically.</Text></View>} renderItem={({ item, index }) => <FadeSlide delay={Math.min(index, 6) * 55}><OrderCard order={item} saving={saving === item._id} riderLocation={riderLocation} onAccept={() => accept(item)} onDeliver={() => openDelivery(item)} onCancel={() => void cancel(item)} /></FadeSlide>} />}
     {/* Always on screen while a parcel is out: the card's own button can sit below the map, out of sight on small phones. */}
     {activeOrder ? <View style={styles.deliverBar}><View style={{ flex: 1, marginRight: 10 }}><Text style={styles.deliverBarTitle} numberOfLines={1}>Delivering #{activeOrder.orderNumber}</Text><Text style={styles.muted} numberOfLines={1}>{activeOrder.paymentMethod === 'cod' ? `Collect ${money(activeOrder.total)} in cash` : 'Paid online'} · ask for the OTP</Text></View><Button title="Enter delivery OTP" onPress={() => openDelivery(activeOrder)} disabled={!!saving} style={{ paddingHorizontal: 16 }} /></View> : null}
@@ -161,7 +165,7 @@ function DeliveryMap({ order, riderLocation }: { order: RiderOrder; riderLocatio
   const destination = order.address.location ? { latitude: order.address.location.lat, longitude: order.address.location.lng } : null;
   if (!destination) return <View style={styles.mapUnavailable}><Ionicons name="map-outline" size={20} color={colors.primary} /><Text style={styles.mapUnavailableText}>Customer location is not available for this order.</Text></View>;
   return <View style={styles.mapWrap}>
-    <OsmMap rider={riderLocation} destination={destination} height={150} />
+    <OsmMap rider={riderLocation} destination={destination} height={190} />
     <View style={styles.mapCaption}><Ionicons name="navigate" size={16} color={colors.primary} /><Text style={styles.mapCaptionText}>Live delivery route</Text><Text style={styles.mapCaptionAddress}>{order.address.city}</Text></View>
   </View>;
 }

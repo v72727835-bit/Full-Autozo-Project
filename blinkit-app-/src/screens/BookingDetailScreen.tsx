@@ -17,6 +17,13 @@ const label = (s: string) => s.replace(/_/g, ' ');
 const toneFor = (s: BookingStatus): 'success' | 'danger' | 'warning' | 'muted' =>
   s === 'requested' ? 'warning' : ['cancelled', 'rejected', 'expired'].includes(s) ? 'danger' : s === 'completed' ? 'muted' : 'success';
 
+/** Straight-line km between two pins. */
+function kmBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
+
 export function BookingDetailScreen() {
   const navigation = useNavigation<AppNav>();
   const { params } = useRoute<AppRoute<'BookingDetail'>>();
@@ -80,6 +87,27 @@ export function BookingDetailScreen() {
           <Card title="Your provider">
             <Txt variant="body">{providerName}{providerPhone ? ` · ${providerPhone}` : ''}</Txt>
             {providerPhone ? <Button label="Call provider" variant="secondary" size="sm" style={{ marginTop: space.sm, alignSelf: 'flex-start' }} onPress={() => Linking.openURL(`tel:${providerPhone}`)} /> : null}
+            {/* Live position while the provider is coming or working: how far, and the route on the map. */}
+            {LIVE.includes(b.status) && b.providerLocation ? (
+              <>
+                {b.address.location ? (
+                  <Txt variant="label" tone="brand" style={{ marginTop: space.sm }}>
+                    {(() => { const km = kmBetween(b.providerLocation, b.address.location); return km < 0.1 ? 'Provider is at your door' : `Provider is ${km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`} away`; })()}
+                  </Txt>
+                ) : null}
+                <Button
+                  label="Track on map"
+                  variant="secondary"
+                  size="sm"
+                  style={{ marginTop: space.sm, alignSelf: 'flex-start' }}
+                  onPress={() => {
+                    const at = b.providerLocation!;
+                    const home = b.address.location;
+                    void Linking.openURL(home ? `https://www.google.com/maps/dir/?api=1&origin=${at.lat},${at.lng}&destination=${home.lat},${home.lng}&travelmode=driving` : `https://www.google.com/maps?q=${at.lat},${at.lng}`);
+                  }}
+                />
+              </>
+            ) : null}
           </Card>
         ) : null}
 

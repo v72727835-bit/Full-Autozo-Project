@@ -58,6 +58,8 @@ export interface Booking {
   note?: string;
   snapshot: { title: string; image?: string; price: number; priceUnit: string; durationMins: number };
   address: BookingAddress;
+  /** The provider's last reported position while the job is running. */
+  providerLocation?: { lat: number; lng: number; at?: string };
   provider?: { _id: string; name: string; phone?: string } | string;
   statusHistory?: { status: BookingStatus; at: string; by?: string; note?: string }[];
   rating?: number;

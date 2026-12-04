@@ -12,6 +12,29 @@
   width: 78px;
 }
 
+/* Phone cards: a big, full-width button that is easy to hit with a thumb. */
+.bag.add,
+.bag.step {
+  height: 44px;
+  width: 100%;
+  border-radius: var(--r-sm);
+}
+
+.bag.add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--brand-ink);
+}
+
+.bag.step .qty {
+  font-size: 16px;
+}
+
 /* ------------------------------- add state ------------------------------- */
 
 .add {

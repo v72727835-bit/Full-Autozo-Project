@@ -46,11 +46,63 @@ export default function DeliveryPricingPage() {
         {saved && <span className="badge badge-success">{saved}</span>}
       </div>
       <ErrorBanner message={error} />
+      <StandardCard settings={settings} onSave={save} />
       <SlotsCard settings={settings} onSave={save} />
       <PricingCard settings={settings} onSave={save} />
       <PointsCard settings={settings} onSave={save} />
       <FiltersCard settings={settings} onSave={save} />
     </>
+  );
+}
+
+/* ---------------------------- standard delivery ---------------------------- */
+
+const STANDARD = { enabled: true, fee: 99, maxKm: 20, minOrder: 0 };
+
+/**
+ * One flat delivery charge for every order. While it is on, the distance rows,
+ * the 2 hour charge and the 1/2/3 day promises below are kept but not used.
+ */
+function StandardCard({ settings, onSave }: { settings: Settings; onSave: Save }) {
+  const [std, setStd] = useState({ ...STANDARD, ...(settings.pricing?.standard ?? {}) });
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    setBusy(true);
+    await onSave({ pricing: { standard: std } });
+    setBusy(false);
+  };
+
+  return (
+    <div className="card card-pad" style={{ marginBottom: 18, borderLeft: '4px solid var(--brand, #f97316)' }}>
+      <h2 className="card-title">Standard delivery (one simple setting)</h2>
+      <div className="page-subtitle" style={{ marginBottom: 14 }}>
+        Every warehouse order pays the same flat delivery charge, with no minimum shopping and no 1 / 2 / 3 day options. Orders further than the
+        range still go through and are marked “long distance” for the rider. Switch this off to go back to the distance rows and delivery times below.
+      </div>
+      <div className="checkbox-row" style={{ marginBottom: 12 }}>
+        <input id="std-on" type="checkbox" checked={std.enabled} onChange={(e) => setStd({ ...std, enabled: e.target.checked })} />
+        <label htmlFor="std-on" style={{ marginBottom: 0 }}>
+          Use the standard delivery charge
+        </label>
+      </div>
+      <div className="field-row">
+        <Field label="Delivery / courier charge (₹)">
+          <input type="number" min={0} value={std.fee} disabled={!std.enabled} onChange={(e) => setStd({ ...std, fee: num(e.target.value) })} />
+        </Field>
+        <Field label="Service range (km)">
+          <input type="number" min={1} value={std.maxKm} disabled={!std.enabled} onChange={(e) => setStd({ ...std, maxKm: num(e.target.value) })} />
+        </Field>
+        <Field label="Minimum shopping (₹, 0 = none)">
+          <input type="number" min={0} value={std.minOrder} disabled={!std.enabled} onChange={(e) => setStd({ ...std, minOrder: num(e.target.value) })} />
+        </Field>
+      </div>
+      <div className="modal-actions">
+        <Button onClick={submit} disabled={busy}>
+          {busy ? 'Saving…' : 'Save standard delivery'}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -146,7 +198,10 @@ function PricingCard({ settings, onSave }: { settings: Settings; onSave: Save })
 
   const submit = async () => {
     setBusy(true);
-    await onSave({ pricing: p });
+    // The standard charge has its own card; never send a stale copy of it from here.
+    const { standard: _standard, ...rest } = p;
+    void _standard;
+    await onSave({ pricing: rest });
     setBusy(false);
   };
 

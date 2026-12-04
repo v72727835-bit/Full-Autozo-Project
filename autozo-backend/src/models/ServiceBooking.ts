@@ -50,6 +50,8 @@ export interface IServiceBooking {
     location?: { lat: number; lng: number };
   };
   distanceKm?: number;
+  /** Where the provider is now, sent by the provider app while the job is running. */
+  providerLocation?: { lat: number; lng: number; at: Date };
   price: number;
   paymentMethod: BookingPaymentMethod;
   paymentStatus: BookingPaymentStatus;
@@ -106,6 +108,7 @@ const serviceBookingSchema = new Schema<IServiceBooking>(
       location: { lat: Number, lng: Number },
     },
     distanceKm: Number,
+    providerLocation: { lat: Number, lng: Number, at: Date },
     price: { type: Number, required: true },
     paymentMethod: { type: String, enum: BOOKING_PAYMENT_METHODS, required: true },
     paymentStatus: { type: String, enum: BOOKING_PAYMENT_STATUSES, default: 'pending' },
