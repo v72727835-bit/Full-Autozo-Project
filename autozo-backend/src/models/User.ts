@@ -128,6 +128,10 @@ export interface IUser {
   providerPaused?: boolean;
   /** Unpaid commission on cash bookings (kept in step with the wallet ledger). Over the limit = no new bookings. */
   providerDue?: number;
+  /** Customers: money kept in the autozo wallet (deposits and refunds), spent at checkout. Changed only with atomic $inc. */
+  walletBalance?: number;
+  /** Short lock while a provider spends wallet money, so two taps cannot spend the same balance. */
+  walletLockAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -275,6 +279,8 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
     providerBusy: { type: Boolean, default: false },
     providerPaused: { type: Boolean, default: false },
     providerDue: { type: Number, default: 0, min: 0 },
+    walletBalance: { type: Number, default: 0, min: 0 },
+    walletLockAt: Date,
   },
   {
     timestamps: true,

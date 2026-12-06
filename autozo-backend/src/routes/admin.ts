@@ -13,6 +13,7 @@ import * as manualPay from '../controllers/manualPayment.controller';
 import * as ads from '../controllers/ads.controller';
 import * as pages from '../controllers/page.controller';
 import * as purge from '../controllers/purge.controller';
+import * as walletCtl from '../controllers/wallet.controller';
 import { adminOnly, permissionGate, superAdminOnly } from '../middleware/auth';
 import { uploadProductImages, uploadProductVideo, uploadThumb } from '../middleware/upload';
 import { validate } from '../middleware/validate';
@@ -178,6 +179,11 @@ router.get('/service-categories', provider.adminListCategories);
 router.post('/service-categories', validate({ body: v.serviceCategoryBody }), provider.adminCreateCategory);
 router.patch('/service-categories/:id', validate({ params: v.idParam, body: v.serviceCategoryUpdateBody }), provider.adminUpdateCategory);
 router.delete('/service-categories/:id', validate({ params: v.idParam }), provider.adminDeleteCategory);
+/* Customer wallets and deposits (customers and providers) */
+router.get('/wallets', validate({ query: v.adminWalletsQuery }), walletCtl.adminWallets);
+router.get('/wallets/customers/:id', validate({ params: v.idParam }), walletCtl.adminCustomerWallet);
+router.post('/wallets/customers/:id/adjust', superAdminOnly, validate({ params: v.idParam, body: v.adminWalletAdjustBody }), walletCtl.adminAdjustWallet);
+
 /* All service bookings across the platform */
 router.get('/service-bookings', validate({ query: v.bookingsQuery }), provider.adminListBookings);
 router.get('/sellers', validate({ query: v.adminSellersQuery }), seller.adminListSellers);

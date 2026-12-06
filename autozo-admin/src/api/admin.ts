@@ -447,6 +447,9 @@ export const paySellerWithdrawal = async (id: string): Promise<void> => {
 export type PayoutAccount = { upi?: string; bankHolder?: string; bankNumber?: string; bankIfsc?: string };
 export interface ProviderWallet {
   balance: number;
+  /** The part of the balance that can be taken out (money added by deposit is for spending in autozo only). */
+  withdrawable?: number;
+  deposited?: number;
   onlineEarned: number;
   commissionTotal: number;
   due: number;
@@ -463,7 +466,7 @@ export interface ProviderWallet {
   blocked: boolean;
   account: PayoutAccount | null;
 }
-export type ProviderTxnKind = 'earning' | 'commission' | 'commission_paid' | 'withdrawal' | 'adjustment';
+export type ProviderTxnKind = 'earning' | 'commission' | 'commission_paid' | 'withdrawal' | 'adjustment' | 'deposit' | 'purchase';
 export interface ProviderTxnRow {
   _id: string;
   kind: ProviderTxnKind;
@@ -471,7 +474,7 @@ export interface ProviderTxnRow {
   status: 'completed' | 'pending' | 'paid' | 'rejected' | 'confirmed';
   bookingNumber?: string;
   gross?: number; commission?: number; commissionPct?: number; paymentMethod?: 'cod' | 'online';
-  method?: 'upi' | 'bank' | 'cash' | 'wallet'; destination?: string; reference?: string; payoutStatus?: string; note?: string; createdAt: string;
+  method?: 'upi' | 'bank' | 'cash' | 'wallet' | 'online'; destination?: string; reference?: string; payoutStatus?: string; note?: string; createdAt: string;
   provider?: { _id: string; name: string; phone: string; providerId?: string; payout?: PayoutAccount } | string;
 }
 export const providerWallet = async (): Promise<ProviderWallet> => (await api.get('/provider/wallet')).data.data;
@@ -485,6 +488,39 @@ export const providerRequestWithdraw = async (amount: number, method: 'upi' | 'b
 export const providerPayDues = async (body: { method: 'wallet' | 'cash' | 'upi'; amount?: number; reference?: string }): Promise<void> => {
   await api.post('/provider/wallet/pay-dues', body);
 };
+
+/* ---------- wallet deposits (provider's own session) ---------- */
+export interface WalletDepositStart { razorpayOrderId: string; amount: number; currency: string; keyId: string; rupees: number }
+export const providerStartDeposit = async (amount: number): Promise<WalletDepositStart> => (await api.post('/wallet/deposit', { amount })).data.data;
+export const confirmWalletDeposit = async (body: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }): Promise<void> => {
+  await api.post('/wallet/deposit/confirm', body);
+};
+export const syncWalletDeposits = async (): Promise<number> => (await api.post('/wallet/deposit/sync')).data.data?.credited ?? 0;
+
+/* ---------- customer wallets (super admin) ---------- */
+export interface WalletCustomerRow { _id: string; name: string; phone?: string; email?: string; walletBalance: number }
+export interface WalletDepositRow {
+  _id: string; amount: number; role: 'customer' | 'provider'; status: string; paymentId?: string; razorpayOrderId: string; createdAt: string; creditedAt?: string;
+  user?: { _id: string; name: string; phone?: string; role?: string; providerId?: string } | null;
+}
+export interface UserWalletTxnRow {
+  _id: string; kind: 'deposit' | 'payment' | 'refund' | 'adjustment'; amount: number; direction: 'credit' | 'debit'; balanceAfter: number;
+  orderNumber?: string; bookingNumber?: string; reference?: string; note?: string; createdAt: string;
+}
+export interface AdminWalletsMeta {
+  total: number; totalPages: number; hasNext?: boolean; page?: number;
+  heldTotal: number;
+  customerDeposits: { total: number; count: number };
+  providerDeposits: { total: number; count: number };
+}
+export const fetchAdminWallets = async (params: { q?: string; page?: number; limit?: number }): Promise<{ customers: WalletCustomerRow[]; deposits: WalletDepositRow[]; meta: AdminWalletsMeta }> => {
+  const { data } = await api.get('/admin/wallets', { params: { page: 1, limit: 30, ...params } });
+  return { ...data.data, meta: data.meta };
+};
+export const fetchCustomerWallet = async (id: string): Promise<{ user: WalletCustomerRow; txns: UserWalletTxnRow[] }> =>
+  (await api.get(`/admin/wallets/customers/${id}`)).data.data;
+export const adjustCustomerWallet = async (id: string, amount: number, note?: string): Promise<{ balance: number }> =>
+  (await api.post(`/admin/wallets/customers/${id}/adjust`, { amount, note })).data.data;
 
 /* ---------- provider payouts & commission dues (super admin) ---------- */
 export interface ProviderDueRow { _id: string; name: string; phone: string; providerId?: string; providerDue: number; providerApplication?: { firm?: string } }

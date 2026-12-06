@@ -32,6 +32,7 @@ export type AppStackParamList = {
   Bookings: undefined;
   BookingDetail: { id: string };
   Wishlist: undefined;
+  Wallet: undefined;
   Support: undefined;
   EditProfile: undefined;
   ChangePassword: undefined;

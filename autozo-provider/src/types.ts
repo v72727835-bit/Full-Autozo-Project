@@ -12,7 +12,7 @@ export interface ProviderUser {
   providerBusy?: boolean;
   /** How far from their base the provider serves, in km (1-100). */
   providerRadiusKm?: number;
-  providerApplication?: { firm: string; category?: string; city?: string; state?: string };
+  providerApplication?: { firm: string; category?: string; city?: string; state?: string; line1?: string; lat?: number; lng?: number };
 }
 export interface AuthResult { user: ProviderUser; accessToken: string; refreshToken: string }
 /** `/provider/me` returns the provider user directly. */
@@ -33,6 +33,10 @@ export interface ProviderDashboard {
 export type PayoutAccount = { upi?: string; bankHolder?: string; bankNumber?: string; bankIfsc?: string };
 export interface ProviderWallet {
   balance: number;
+  /** Part of the balance that can be withdrawn (deposited money stays for spending in the app). */
+  withdrawable: number;
+  /** Money the provider added to the wallet themselves. */
+  deposited: number;
   onlineEarned: number;
   commissionTotal: number;
   due: number;
@@ -51,13 +55,13 @@ export interface ProviderWallet {
 }
 export interface ProviderTxn {
   _id: string;
-  kind: 'earning' | 'commission' | 'commission_paid' | 'withdrawal' | 'adjustment';
+  kind: 'earning' | 'commission' | 'commission_paid' | 'withdrawal' | 'adjustment' | 'deposit' | 'purchase';
   amount: number;
   status: 'completed' | 'pending' | 'paid' | 'rejected' | 'confirmed';
   bookingNumber?: string;
   gross?: number;
   commission?: number;
-  method?: 'upi' | 'bank' | 'cash' | 'wallet';
+  method?: 'upi' | 'bank' | 'cash' | 'wallet' | 'online';
   reference?: string;
   note?: string;
   createdAt: string;
@@ -113,8 +117,15 @@ export interface BookingRow {
   customer?: { _id: string; name: string; phone?: string } | string;
   service?: { _id: string; title: string } | string;
   statusHistory?: { status: BookingStatus; at: string; by?: string; note?: string }[];
+  /** Where the provider started this job; the route goes there and back. */
+  tripStart?: { lat: number; lng: number; at: string };
+  /** Handover photos and videos uploaded for this booking. */
+  handoverProof?: HandoverProof[];
+  paidVia?: 'wallet';
   createdAt: string;
 }
+
+export interface HandoverProof { kind: 'photo' | 'video'; url: string; at: string }
 
 export interface RingItem {
   dispatchId: string;

@@ -11,6 +11,9 @@ import { created, ok, pageMeta } from '../utils/response';
 import { haversineKm, idOrSlugFilter } from '../utils/helpers';
 import { cancelDispatch, startBookingDispatch } from '../services/dispatch.service';
 import { pushToUsers } from '../services/firebase.service';
+import { debitCustomer, refundToWallet } from '../services/wallet.service';
+import { refundWalletBooking } from '../services/walletRefund.service';
+import { UserWalletTxn } from '../models/UserWalletTxn';
 import { createRazorpayOrder, razorpayEnabled, razorpayKeys, verifyRazorpaySignature } from '../services/razorpay.service';
 
 function newBookingNumber(): string {
@@ -87,7 +90,7 @@ export const getService = asyncHandler(async (req, res) => {
 
 export const createBooking = asyncHandler(async (req, res) => {
   const b = req.body as {
-    serviceId: string; scheduledAt?: string; note?: string; distanceKm?: number; paymentMethod: 'cod' | 'online';
+    serviceId: string; scheduledAt?: string; note?: string; distanceKm?: number; paymentMethod: 'cod' | 'online' | 'wallet';
     address: { name: string; phone: string; line1: string; line2?: string; landmark?: string; city: string; state: string; pincode: string; location?: { lat: number; lng: number } };
   };
   const service = await Service.findOne({ _id: b.serviceId, isActive: true }).lean();
@@ -109,23 +112,39 @@ export const createBooking = asyncHandler(async (req, res) => {
   const price = perKm ? fareForKm(ruleOf(service), b.distanceKm!) : service.price;
   if (b.paymentMethod === 'online' && !(await razorpayEnabled())) throw new ApiError(400, 'Online payment is not switched on. Please choose pay-after-service.');
 
-  const booking = await ServiceBooking.create({
-    bookingNumber: newBookingNumber(),
-    customer: req.user!.id,
-    service: service._id,
-    category: service.category,
-    provider: service.provider,
-    snapshot: { title: service.title, image: service.images?.[0], price: service.price, priceUnit: service.priceUnit, durationMins: service.durationMins, ...(perKm ? { includedKm: service.includedKm ?? 0, perKmRate: service.perKmRate ?? 0 } : {}) },
-    scheduledAt: b.scheduledAt ? new Date(b.scheduledAt) : undefined,
-    address: b.address,
-    ...(perKm ? { distanceKm: b.distanceKm } : {}),
-    price,
-    paymentMethod: b.paymentMethod,
-    note: b.note,
-    completionOtp: String(crypto.randomInt(1000, 10000)),
-    status: 'requested',
-    statusHistory: [{ status: 'requested', at: new Date(), by: 'customer' }],
-  });
+  // Pay from the wallet: take the money first (fails cleanly if the balance is short).
+  const viaWallet = b.paymentMethod === 'wallet';
+  const walletRef = viaWallet ? `booking-pay:${crypto.randomUUID()}` : '';
+  const walletTxn = viaWallet ? await debitCustomer(req.user!.id, price, { reference: walletRef, note: `Paid for "${service.title}"` }) : null;
+
+  let booking;
+  try {
+    booking = await ServiceBooking.create({
+      bookingNumber: newBookingNumber(),
+      customer: req.user!.id,
+      service: service._id,
+      category: service.category,
+      provider: service.provider,
+      snapshot: { title: service.title, image: service.images?.[0], price: service.price, priceUnit: service.priceUnit, durationMins: service.durationMins, ...(perKm ? { includedKm: service.includedKm ?? 0, perKmRate: service.perKmRate ?? 0 } : {}) },
+      scheduledAt: b.scheduledAt ? new Date(b.scheduledAt) : undefined,
+      address: b.address,
+      ...(perKm ? { distanceKm: b.distanceKm } : {}),
+      price,
+      // Wallet money is prepaid, so the booking is an online (already paid) booking.
+      paymentMethod: viaWallet ? 'online' : b.paymentMethod,
+      ...(viaWallet && walletTxn ? { paidVia: 'wallet', paymentStatus: 'paid', paymentRef: `wallet:${String(walletTxn._id)}` } : {}),
+      note: b.note,
+      completionOtp: String(crypto.randomInt(1000, 10000)),
+      status: 'requested',
+      statusHistory: [{ status: 'requested', at: new Date(), by: 'customer' }],
+    });
+  } catch (err) {
+    if (walletTxn) await refundToWallet(req.user!.id, price, { reference: walletRef, note: 'Booking could not be made, money returned' });
+    throw err;
+  }
+  if (walletTxn) {
+    await UserWalletTxn.updateOne({ _id: walletTxn._id }, { $set: { booking: booking._id, bookingNumber: booking.bookingNumber, note: `Paid for booking ${booking.bookingNumber}` } });
+  }
   await Service.updateOne({ _id: service._id }, { $inc: { bookingCount: 1 } });
 
   // Online: take payment first, then ring providers once it is verified.
@@ -211,6 +230,8 @@ export const cancelBooking = asyncHandler(async (req, res) => {
   booking.statusHistory.push({ status: 'cancelled', at: new Date(), by: 'customer', note: reason });
   if (booking.paymentStatus === 'paid') booking.paymentStatus = 'refund_pending';
   await booking.save();
+  // Paid from the wallet: the money goes straight back to the wallet.
+  await refundWalletBooking(booking as never);
   await cancelDispatch({ booking: booking._id });
   if (hadProvider) {
     await User.updateOne({ _id: booking.provider }, { $set: { providerBusy: false } });

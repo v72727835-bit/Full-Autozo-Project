@@ -5,6 +5,7 @@ import { launchImageLibrary } from 'react-native-image-picker';
 import { getErrorMessage } from '../api/client';
 import { createService, deleteService, providerServices, serviceCategories, updateService, uploadImages, uploadVideo } from '../api/provider';
 import { useAuth } from '../context/AuthContext';
+import { KeyboardShift } from '../components/KeyboardShift';
 import { colors, radius } from '../theme';
 import { Availability, ServiceCategory, ServiceRow } from '../types';
 import { Btn, Card, Center, Chips, Empty, ErrorText, Input, Section } from '../ui';
@@ -114,7 +115,8 @@ export default function ServicesScreen() {
       ) : null}
 
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 50 }}>
+        <KeyboardShift>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 50 }} keyboardShouldPersistTaps="handled">
           <Section title={editing ? 'Edit service' : 'Add service'} />
           <Text style={st.label}>Category</Text>
           <Chips value={form.category} options={cats.map((c) => [c._id, c.name] as const)} onChange={(v) => setForm({ ...form, category: v })} />
@@ -188,6 +190,7 @@ export default function ServicesScreen() {
           <View style={{ height: 8 }} />
           <Btn title="Cancel" tone="outline" onPress={() => setOpen(false)} />
         </ScrollView>
+        </KeyboardShift>
       </Modal>
     </View>
   );

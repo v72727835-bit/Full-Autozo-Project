@@ -1,6 +1,7 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { fetchWallet } from '../api/wallet';
 import { getErrorMessage } from '../api/client';
 import { createBooking, fareFor, fetchService, priceLabel, ServiceListing } from '../api/services';
 import { fetchAddresses } from '../api/user';
@@ -28,7 +29,8 @@ export function ServiceDetailScreen() {
   const [error, setError] = useState<string | null>(null);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [addrId, setAddrId] = useState<string>('');
-  const [payment, setPayment] = useState<'cod' | 'online'>('cod');
+  const [payment, setPayment] = useState<'cod' | 'online' | 'wallet'>('cod');
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const [km, setKm] = useState('');
   const [booking, setBooking] = useState(false);
@@ -36,6 +38,7 @@ export function ServiceDetailScreen() {
 
   useEffect(() => {
     fetchService(params.idOrSlug).then(setService).catch((e) => setError(getErrorMessage(e)));
+    fetchWallet().then((w) => setWalletBalance(w.balance)).catch(() => setWalletBalance(null));
     fetchAddresses().then((a) => {
       setAddresses(a);
       setAddrId((a.find((x) => x.isDefault) ?? a[0])?._id ?? '');
@@ -135,15 +138,20 @@ export function ServiceDetailScreen() {
 
         <Txt variant="h4" style={{ marginTop: space.lg, marginBottom: space.xs }}>Payment</Txt>
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          {(['cod', 'online'] as const).map((m) => {
+          {(walletBalance !== null ? (['cod', 'online', 'wallet'] as const) : (['cod', 'online'] as const)).map((m) => {
             const on = payment === m;
             return (
               <Pressable key={m} onPress={() => setPayment(m)} style={[styles.pay, { borderColor: on ? c.brand : c.border, backgroundColor: on ? c.brandSurface : c.surface }]}>
-                <Txt variant="label" tone={on ? 'brand' : 'body'}>{m === 'cod' ? 'Pay after service' : 'Pay online'}</Txt>
+                <Txt variant="label" tone={on ? 'brand' : 'body'}>{m === 'cod' ? 'Pay after service' : m === 'online' ? 'Pay online' : 'Wallet'}</Txt>
               </Pressable>
             );
           })}
         </View>
+        {payment === 'wallet' && walletBalance !== null ? (
+          <Txt variant="caption" tone="muted" style={{ marginTop: space.xs }}>
+            Wallet balance ₹{walletBalance.toLocaleString('en-IN')}. The price is taken from it when you book. Low balance? Add money in Profile → Wallet.
+          </Txt>
+        ) : null}
 
         {service.priceUnit === 'per_km' ? (
           <>

@@ -8,8 +8,11 @@ import { User } from '../models/User';
 import { getCartView, lineIssue, resolveCart } from '../services/cart.service';
 import { quoteDelivery, Slot, standardDelivery } from '../services/pricing.service';
 import { loadSettings, productRules, usableRules } from '../services/settings.service';
+import { refundWalletOrder } from '../services/walletRefund.service';
 import { createRazorpayOrder, razorpayEnabled, razorpayKeys, refundRazorpayPayment, verifyRazorpaySignature } from '../services/razorpay.service';
 import { PaymentIntent } from '../models/PaymentIntent';
+import { debitCustomer, refundToWallet } from '../services/wallet.service';
+import { UserWalletTxn } from '../models/UserWalletTxn';
 import { ApiError } from '../utils/ApiError';
 import { asyncHandler } from '../utils/asyncHandler';
 import { haversineKm, round2 } from '../utils/helpers';
@@ -49,7 +52,7 @@ function distanceTo(
 }
 
 /* ---------------- place order ---------------- */
-type PlaceBody = { addressId: string; paymentMethod: 'cod' | 'online'; note?: string; slot?: Slot };
+type PlaceBody = { addressId: string; paymentMethod: 'cod' | 'online' | 'wallet'; note?: string; slot?: Slot };
 
 /**
  * Validates the cart and, unless this is only a quote, reserves stock and creates
@@ -59,9 +62,12 @@ type PlaceBody = { addressId: string; paymentMethod: 'cod' | 'online'; note?: st
 async function runPlaceOrder(
   userId: string,
   body: PlaceBody,
-  opts: { quote?: boolean; paid?: { ref: string } } = {},
+  opts: { quote?: boolean; paid?: { ref: string; via?: 'wallet' } } = {},
 ): Promise<{ grandTotal: number; checkoutId?: string; orders?: ReturnType<typeof presentOrder>[] }> {
-  const { addressId, paymentMethod, note } = body;
+  const { addressId, note } = body;
+  // Wallet money is prepaid, so the order follows the online rules (paymentMethod 'online', paidVia 'wallet').
+  const paymentMethod: 'cod' | 'online' = body.paymentMethod === 'cod' ? 'cod' : 'online';
+  const viaWallet = body.paymentMethod === 'wallet' || opts.paid?.via === 'wallet';
 
   const user = await User.findById(userId).select('addresses');
   const address = user?.addresses.id(addressId);
@@ -70,7 +76,8 @@ async function runPlaceOrder(
   if (!address.location?.lat || !address.location?.lng) {
     throw new ApiError(400, 'Please pin your exact location on this address (tap "Use my current location") before ordering.');
   }
-  const onlineOn = await razorpayEnabled();
+  // The wallet works even while the online gateway is off (the money is already with autozo).
+  const onlineOn = (await razorpayEnabled()) || viaWallet;
   if (paymentMethod === 'online' && !onlineOn) {
     throw new ApiError(400, 'Online payment is not switched on yet. Please choose Cash on Delivery for now.');
   }
@@ -190,6 +197,7 @@ async function runPlaceOrder(
         // Online orders are only created after the gateway confirmed the payment.
         paymentStatus: opts.paid ? 'paid' : 'pending',
         ...(opts.paid ? { paymentRef: opts.paid.ref } : {}),
+        ...(opts.paid?.via === 'wallet' ? { paidVia: 'wallet' } : {}),
         status: 'placed',
         statusHistory: [{ status: 'placed', at: new Date() }],
         subtotal,
@@ -234,6 +242,27 @@ export const placeOrder = asyncHandler(async (req, res) => {
       payload: { addressId: body.addressId, note: body.note, slot: body.slot ?? 'instant' },
     });
     return created(res, { requiresPayment: true, razorpayOrderId: rzp.id, amount: rzp.amount, currency: rzp.currency, keyId: (await razorpayKeys())!.keyId });
+  }
+
+  if (body.paymentMethod === 'wallet') {
+    // Pay from the wallet: check the cart, take the money, then place the orders as paid.
+    const { grandTotal } = await runPlaceOrder(userId, body, { quote: true });
+    const ref = `checkout:${crypto.randomUUID()}`;
+    const txn = await debitCustomer(userId, grandTotal, { reference: ref, note: 'Paid for an order' });
+    try {
+      const result = await runPlaceOrder(userId, body, { paid: { ref: `wallet:${String(txn._id)}`, via: 'wallet' } });
+      const numbers = (result.orders ?? []).map((o) => (o as { orderNumber?: string }).orderNumber).filter(Boolean).join(', ');
+      const first = (result.orders ?? [])[0] as { _id?: unknown } | undefined;
+      await UserWalletTxn.updateOne({ _id: txn._id }, { $set: { orderNumber: numbers, note: `Paid for order ${numbers}`, ...(first?._id ? { order: first._id } : {}) } });
+      // Charged the quote; if the final total came out lower (it should not), return the difference.
+      const extra = Math.round((grandTotal - result.grandTotal) * 100) / 100;
+      if (extra > 0) await refundToWallet(userId, extra, { reference: `${ref}:diff`, note: 'Difference returned' });
+      return created(res, result);
+    } catch (err) {
+      // The order could not be created (stock changed): the money goes straight back to the wallet.
+      await refundToWallet(userId, grandTotal, { reference: ref, note: 'Order could not be placed, money returned' });
+      throw err instanceof ApiError ? new ApiError(err.statusCode, `${err.message}. The money is back in your wallet.`, err.details) : err;
+    }
   }
 
   created(res, await runPlaceOrder(userId, body));
@@ -337,6 +366,7 @@ export const cancelOrder = asyncHandler(async (req, res) => {
   }
 
   await restoreStock(order.items);
+  await refundWalletOrder(order);
   notifyOrderStatus(order, 'cancelled');
   ok(res, presentOrder(order.toObject()));
 });

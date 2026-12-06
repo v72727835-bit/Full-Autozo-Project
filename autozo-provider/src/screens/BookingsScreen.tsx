@@ -1,7 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getErrorMessage } from '../api/client';
-import { cancelBooking, providerBookings, setBookingStatus } from '../api/provider';
+import { cancelBooking, providerBookings, setBookingStatus, uploadBookingProof } from '../api/provider';
+import { KeyboardShift, useKeyboardHeight } from '../components/KeyboardShift';
+import { ProofBar } from '../components/ProofBar';
+import { useAuth } from '../context/AuthContext';
 import { colors, radius } from '../theme';
 import { BookingRow, BookingStatus } from '../types';
 import { Btn, Card, Center, Empty, ErrorText, Input, Pill, when } from '../ui';
@@ -15,6 +18,8 @@ const FORWARD: Record<string, { to: BookingStatus; label: string }> = {
 const tone = (s: BookingStatus): Tone => (s === 'completed' ? 'success' : ['cancelled', 'rejected', 'expired'].includes(s) ? 'danger' : s === 'requested' ? 'warn' : 'brand');
 const nameOf = (v: { name?: string; phone?: string } | string | undefined) => (typeof v === 'object' ? v?.name : undefined);
 const phoneOf = (v: { name?: string; phone?: string } | string | undefined) => (typeof v === 'object' ? v?.phone : undefined);
+/** Jobs where handover photos / videos can be added. */
+const PROOF_OK = ['accepted', 'on_the_way', 'in_progress', 'completed'];
 
 export default function BookingsScreen() {
   const [rows, setRows] = useState<BookingRow[] | null>(null);
@@ -24,6 +29,14 @@ export default function BookingsScreen() {
   const [otp, setOtp] = useState('');
   const [km, setKm] = useState('');
   const [busy, setBusy] = useState(false);
+  const { me } = useAuth();
+  const keyboard = useKeyboardHeight();
+  const detail = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // When the keypad opens for the OTP / km box, bring that box (near the end) into view.
+  useEffect(() => {
+    if (keyboard && active) { const t = setTimeout(() => detail.current?.scrollToEnd({ animated: true }), 80); return () => clearTimeout(t); }
+    return undefined;
+  }, [keyboard, active]);
 
   const load = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -73,7 +86,8 @@ export default function BookingsScreen() {
 
       <Modal visible={!!active} animationType="slide" onRequestClose={() => setActive(null)}>
         {active ? (
-          <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 50 }}>
+          <KeyboardShift style={{ backgroundColor: colors.background }}>
+          <ScrollView ref={detail} contentContainerStyle={{ padding: 16, paddingTop: 50, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={st.h}>{active.snapshot.title}</Text>
               <Pill text={active.status.replace(/_/g, ' ')} tone={tone(active.status)} />
@@ -94,6 +108,31 @@ export default function BookingsScreen() {
               {active.note ? <Text style={[st.val, { marginTop: 8 }]}>Note: {active.note}</Text> : null}
             </Card>
 
+            {active.address.location ? (() => {
+              const c = active.address.location!;
+              const base = me?.providerApplication?.lat && me.providerApplication.lng ? { lat: me.providerApplication.lat, lng: me.providerApplication.lng } : null;
+              const from = active.tripStart ?? base;
+              const fromText = active.tripStart ? 'Where you started' : 'Your base';
+              return (
+                <Card style={{ marginTop: 10 }}>
+                  <Text style={st.lbl}>Trip (going and return)</Text>
+                  <Text style={st.val}><Text style={{ color: colors.primary, fontWeight: '800' }}>Going:</Text> {from ? fromText : 'Your location'} → customer ({active.address.city})</Text>
+                  <Text style={st.val}><Text style={{ color: colors.success, fontWeight: '800' }}>Return:</Text> customer → back to {from ? fromText.toLowerCase() : 'your location'}</Text>
+                  {active.tripStart ? <Text style={[st.sub, { marginTop: 4 }]}>Started {when(active.tripStart.at)} at {active.tripStart.lat.toFixed(5)}, {active.tripStart.lng.toFixed(5)}</Text> : null}
+                  <View style={{ marginTop: 8 }}>
+                    <Btn
+                      title={from ? 'Open full route (there and back)' : 'Open route to customer'}
+                      tone="outline"
+                      small
+                      onPress={() => Linking.openURL(from
+                        ? `https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lng}&destination=${from.lat},${from.lng}&waypoints=${c.lat},${c.lng}&travelmode=driving`
+                        : `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}&travelmode=driving`)}
+                    />
+                  </View>
+                </Card>
+              );
+            })() : null}
+
             {active.status === 'in_progress' && perKmCash(active) ? (
               <View style={{ marginTop: 14 }}>
                 <Input label={`Real distance in km (customer entered ${active.distanceKm ?? '?'} km)`} value={km} onChangeText={(v) => setKm(v.replace(/[^\d.]/g, ''))} keyboardType="numeric" placeholder={String(active.distanceKm ?? '')} />
@@ -112,6 +151,17 @@ export default function BookingsScreen() {
               <Btn title="Close" tone="outline" onPress={() => setActive(null)} />
             </View>
           </ScrollView>
+          {PROOF_OK.includes(active.status) && !keyboard ? (
+            <ProofBar
+              proofs={active.handoverProof ?? []}
+              upload={(file) => uploadBookingProof(active._id, file)}
+              onUploaded={(all) => {
+                setActive((a) => (a ? { ...a, handoverProof: all } : a));
+                setRows((list) => (list ?? []).map((b) => (b._id === active._id ? { ...b, handoverProof: all } : b)));
+              }}
+            />
+          ) : null}
+          </KeyboardShift>
         ) : null}
       </Modal>
     </View>

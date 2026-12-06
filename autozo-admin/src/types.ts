@@ -229,6 +229,9 @@ export interface OrderItem {
   lineTotal: number;
 }
 
+export interface HandoverProof { kind: 'photo' | 'video'; url: string; at: string; by?: string }
+export interface TripStart { lat: number; lng: number; at?: string }
+
 export interface Order {
   _id: string;
   orderNumber: string;
@@ -251,8 +254,12 @@ export interface Order {
     pincode: string;
   };
   paymentMethod: 'cod' | 'online';
+  /** 'wallet' when the customer paid from their autozo wallet. */
+  paidVia?: string;
   paymentStatus: string;
   status: OrderStatus;
+  tripStart?: TripStart;
+  handoverProof?: HandoverProof[];
   statusHistory: { status: OrderStatus; at: string; note?: string }[];
   subtotal: number;
   deliveryFee: number;
@@ -638,8 +645,11 @@ export interface ServiceBookingRow {
   status: BookingStatus;
   price: number;
   paymentMethod: string;
+  paidVia?: string;
   paymentStatus: string;
   scheduledAt?: string;
+  tripStart?: TripStart;
+  handoverProof?: HandoverProof[];
   note?: string;
   completionOtp?: string;
   distanceKm?: number;

@@ -56,6 +56,7 @@ const SECTION_MAP: Array<{ test: RegExp; perm: AdminPermission }> = [
   { test: /(?:^|\/)pages(?:\/|$)/, perm: 'pages' },
   { test: /(?:^|\/)seller-withdrawals(?:\/|$)/, perm: 'payouts' },
   { test: /(?:^|\/)provider-payouts(?:\/|$)/, perm: 'payouts' },
+  { test: /(?:^|\/)wallets(?:\/|$)/, perm: 'payouts' },
   { test: /(?:^|\/)withdrawals(?:\/|$)/, perm: 'payouts' },
   { test: /(?:^|\/)cash-submits(?:\/|$)/, perm: 'payouts' },
   { test: /(?:^|\/)manual-payments?(?:\/|$)/, perm: 'payouts' },

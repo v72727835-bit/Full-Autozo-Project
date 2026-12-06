@@ -1,6 +1,7 @@
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import React from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardShift } from './KeyboardShift';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radius, shadow } from '../theme';
 import { FadeSlide, Pulse } from './anim';
@@ -17,7 +18,7 @@ interface Props {
 export function AuthLayout({ title, subtitle, children }: Props) {
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardShift>
         <ScrollView
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
@@ -40,7 +41,7 @@ export function AuthLayout({ title, subtitle, children }: Props) {
             <View style={styles.card}>{children}</View>
           </FadeSlide>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardShift>
     </SafeAreaView>
   );
 }

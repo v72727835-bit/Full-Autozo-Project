@@ -40,7 +40,7 @@ export interface Booking {
   bookingNumber: string;
   status: BookingStatus;
   price: number;
-  paymentMethod: 'cod' | 'online';
+  paymentMethod: 'cod' | 'online' | 'wallet';
   paymentStatus: string;
   scheduledAt?: string;
   completionOtp?: string;
@@ -107,7 +107,7 @@ export interface CreateBookingBody {
   note?: string;
   /** Trip length, for a per-km service. */
   distanceKm?: number;
-  paymentMethod: 'cod' | 'online';
+  paymentMethod: 'cod' | 'online' | 'wallet';
   address: BookingAddress;
 }
 

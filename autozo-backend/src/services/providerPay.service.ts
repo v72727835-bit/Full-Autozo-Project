@@ -47,7 +47,8 @@ export async function providerWalletSummary(providerId: Types.ObjectId | string)
       },
     },
   ]);
-  let credit = 0; // online earnings + admin credits
+  let credit = 0; // online earnings + admin credits + deposits
+  let deposited = 0; // money the provider added themselves
   let onlineCommission = 0; // commission already taken out of online earnings
   let duesOwed = 0; // commission on cash bookings
   let duesPaid = 0; // confirmed dues payments
@@ -59,6 +60,8 @@ export async function providerWalletSummary(providerId: Types.ObjectId | string)
     const { kind, status, method } = r._id;
     if (kind === 'earning') { credit += r.total; onlineCommission += r.commission; }
     else if (kind === 'adjustment') credit += r.total;
+    else if (kind === 'deposit') { credit += r.total; deposited += r.total; }
+    else if (kind === 'purchase' && status !== 'rejected') walletSpent += r.total;
     else if (kind === 'commission') duesOwed += r.total;
     else if (kind === 'commission_paid') {
       if (status === 'confirmed') { duesPaid += r.total; if (method === 'wallet') walletSpent += r.total; }
@@ -68,9 +71,14 @@ export async function providerWalletSummary(providerId: Types.ObjectId | string)
       else if (status === 'paid') paidOut += r.total;
     }
   }
+  const balance = round(Math.max(0, credit - walletSpent - pendingWithdraw - paidOut));
   return {
-    balance: round(Math.max(0, credit - walletSpent - pendingWithdraw - paidOut)),
-    onlineEarned: round(credit),
+    balance,
+    /** Deposited money is for spending in the app (dues, plans), not for taking out again. */
+    // Spending is taken from deposited money first, so earnings stay withdrawable.
+    withdrawable: round(Math.max(0, balance - Math.max(0, deposited - walletSpent))),
+    onlineEarned: round(credit - deposited),
+    deposited: round(deposited),
     commissionTotal: round(onlineCommission + duesOwed),
     due: round(Math.max(0, duesOwed - duesPaid)),
     duePending: round(duesPending + manualPending),

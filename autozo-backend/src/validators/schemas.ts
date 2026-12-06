@@ -171,7 +171,7 @@ export const updateCartItemBody = z.object({ quantity: z.number().int().min(0).m
 /* ---------- orders ---------- */
 export const placeOrderBody = z.object({
   addressId: objectId,
-  paymentMethod: z.enum(['cod', 'online']).default('cod'),
+  paymentMethod: z.enum(['cod', 'online', 'wallet']).default('cod'),
   note: z.string().trim().max(300).optional(),
   slot: z.enum(['instant', 'twoHour', 'nextDay']).default('instant'),
 });
@@ -581,7 +581,7 @@ export const quoteQuery = z.object({
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
   slot: z.enum(['instant', 'twoHour', 'nextDay']).default('instant'),
-  paymentMethod: z.enum(['cod', 'online']).default('cod'),
+  paymentMethod: z.enum(['cod', 'online', 'wallet']).default('cod'),
 });
 
 /* ---------- sellers ---------- */
@@ -972,7 +972,15 @@ export const providerBookingStatusBody = z.object({
   ),
 });
 export const dispatchIdParam = z.object({ dispatchId: objectId });
-export const providerTxnsQuery = pagination.extend({ kind: z.enum(['earning', 'commission', 'commission_paid', 'withdrawal', 'adjustment']).optional() });
+export const providerTxnsQuery = pagination.extend({ kind: z.enum(['earning', 'commission', 'commission_paid', 'withdrawal', 'adjustment', 'deposit', 'purchase']).optional() });
+
+/* ---------- wallet (customers and service providers) ---------- */
+export const walletDepositBody = z.object({ amount: z.coerce.number().min(1).max(1_000_000) });
+export const adminWalletsQuery = pagination.extend({ q: z.string().trim().max(80).optional() });
+export const adminWalletAdjustBody = z.object({
+  amount: z.coerce.number().min(-100_000).max(100_000).refine((n) => n !== 0, 'Enter an amount (use minus to take money back).'),
+  note: z.string().trim().max(200).optional(),
+});
 export const providerPayDuesBody = z.object({
   method: z.enum(['wallet', 'cash', 'upi']),
   amount: z.coerce.number().positive().max(1_000_000).optional(),
@@ -1046,7 +1054,7 @@ export const createBookingBody = z.object({
   note: z.string().trim().max(500).optional(),
   /** Trip length for a per-km service (towing etc.); ignored for other prices. */
   distanceKm: z.number().gt(0).max(2000).optional(),
-  paymentMethod: z.enum(['cod', 'online']).default('cod'),
+  paymentMethod: z.enum(['cod', 'online', 'wallet']).default('cod'),
   address: z.object({
     name: z.string().trim().min(2).max(80),
     phone,

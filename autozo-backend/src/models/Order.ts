@@ -89,6 +89,12 @@ export interface IOrder {
   paymentStatus: PaymentStatus;
   /** The gateway's payment id for online orders. */
   paymentRef?: string;
+  /** 'wallet' when the customer paid from their autozo wallet (paymentMethod stays 'online': it is prepaid). */
+  paidVia?: 'wallet';
+  /** Where the delivery person started this trip (the route goes from here to the customer and back here). */
+  tripStart?: { lat: number; lng: number; at: Date };
+  /** Photos and videos of the handover with the customer, uploaded from the rider / provider app. */
+  handoverProof?: { kind: 'photo' | 'video'; url: string; at: Date; by?: Types.ObjectId }[];
   status: OrderStatus;
   statusHistory: { status: OrderStatus; at: Date; note?: string }[];
   subtotal: number;
@@ -167,6 +173,20 @@ const orderSchema = new Schema<IOrder>(
     },
     paymentMethod: { type: String, enum: PAYMENT_METHODS, required: true },
     paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: 'pending' },
+    paidVia: { type: String, enum: ['wallet'] },
+    tripStart: { lat: Number, lng: Number, at: Date },
+    handoverProof: {
+      type: [
+        {
+          kind: { type: String, enum: ['photo', 'video'], required: true },
+          url: { type: String, required: true, maxlength: 500 },
+          at: { type: Date, default: Date.now },
+          by: { type: Schema.Types.ObjectId, ref: 'User' },
+          _id: false,
+        },
+      ],
+      default: undefined,
+    },
     paymentRef: String,
     status: { type: String, enum: ORDER_STATUSES, default: 'placed', index: true },
     statusHistory: {

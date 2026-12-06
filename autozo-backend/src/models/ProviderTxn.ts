@@ -14,8 +14,10 @@ import { Schema, Types, model } from 'mongoose';
  *   confirms the money arrived). The super admin can also record a collection.
  * - `withdrawal`: a payout of the wallet balance, `pending` until paid or rejected.
  * - `adjustment`: a manual credit from the super admin.
+ * - `deposit`: money the provider added to the wallet online; spendable like any balance.
+ * - `purchase`: wallet money spent in the app (for example a plan bought from the wallet).
  */
-export type ProviderTxnKind = 'earning' | 'commission' | 'commission_paid' | 'withdrawal' | 'adjustment';
+export type ProviderTxnKind = 'earning' | 'commission' | 'commission_paid' | 'withdrawal' | 'adjustment' | 'deposit' | 'purchase';
 export type ProviderTxnStatus = 'completed' | 'pending' | 'paid' | 'rejected' | 'confirmed';
 export type ProviderTxnMethod = 'upi' | 'bank' | 'cash' | 'wallet' | 'online';
 
@@ -46,7 +48,7 @@ export interface IProviderTxn {
 const schema = new Schema<IProviderTxn>(
   {
     provider: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    kind: { type: String, enum: ['earning', 'commission', 'commission_paid', 'withdrawal', 'adjustment'], required: true },
+    kind: { type: String, enum: ['earning', 'commission', 'commission_paid', 'withdrawal', 'adjustment', 'deposit', 'purchase'], required: true },
     amount: { type: Number, required: true, min: 0 },
     status: { type: String, enum: ['completed', 'pending', 'paid', 'rejected', 'confirmed'], default: 'completed' },
     booking: { type: Schema.Types.ObjectId, ref: 'ServiceBooking' },

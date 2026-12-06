@@ -2,8 +2,9 @@
 
 import ManualPay from '../components/ManualPay';
 import React, { useEffect, useState } from 'react';
+import { payWithRazorpay } from '../lib/razorpay';
 import {
-  ProviderTxnRow, ProviderWallet, providerPayDues, providerRequestWithdraw, providerSaveWalletAccount, providerWallet, providerWalletTxns,
+  ProviderTxnRow, ProviderWallet, confirmWalletDeposit, providerStartDeposit, syncWalletDeposits, providerPayDues, providerRequestWithdraw, providerSaveWalletAccount, providerWallet, providerWalletTxns,
 } from '../api/admin';
 import { getErrorMessage } from '../api/client';
 import { Badge, Button, CenterSpinner, ErrorBanner, Field, money, timeAgo } from '../components/ui';
@@ -14,12 +15,16 @@ const ENTRY: Record<ProviderTxnRow['kind'], string> = {
   commission_paid: 'Commission paid',
   withdrawal: 'Withdrawal',
   adjustment: 'Credit from autozo',
+  deposit: 'Money added',
+  purchase: 'Paid from wallet',
 };
+
+const QUICK = [100, 200, 500, 1000];
 
 /** Money in or out of the withdrawable balance (+ / −), or a due that does not touch it (blank). */
 function sign(t: ProviderTxnRow): string {
-  if (t.kind === 'earning' || t.kind === 'adjustment') return '+';
-  if (t.kind === 'withdrawal' || (t.kind === 'commission_paid' && t.method === 'wallet')) return '−';
+  if (t.kind === 'earning' || t.kind === 'adjustment' || t.kind === 'deposit') return '+';
+  if (t.kind === 'withdrawal' || t.kind === 'purchase' || (t.kind === 'commission_paid' && t.method === 'wallet')) return '−';
   return '';
 }
 
@@ -36,6 +41,7 @@ export default function ProviderWalletView() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState('');
   const [amount, setAmount] = useState('');
+  const [addAmt, setAddAmt] = useState('');
   const [method, setMethod] = useState<'upi' | 'bank'>('upi');
   const [payMethod, setPayMethod] = useState<'wallet' | 'cash' | 'upi'>('cash');
   const [payRef, setPayRef] = useState('');
@@ -52,7 +58,10 @@ export default function ProviderWalletView() {
       .catch((e) => setError(getErrorMessage(e)));
     providerWalletTxns({ page: 1, limit: 40 }).then(({ items }) => setRows(items)).catch(() => undefined);
   };
-  useEffect(load, []);
+  useEffect(() => {
+    // A deposit whose confirmation got lost (closed tab, network) is picked up here.
+    syncWalletDeposits().catch(() => 0).finally(load);
+  }, []);
 
   const run = async (key: string, fn: () => Promise<void>, done: string) => {
     setBusy(key); setNote(''); setError('');
@@ -61,6 +70,15 @@ export default function ProviderWalletView() {
 
   if (!w) return error ? <ErrorBanner message={error} /> : <CenterSpinner />;
   const openDue = Math.max(0, w.due - w.duePending);
+  const withdrawable = Math.max(0, w.withdrawable ?? w.balance);
+  const deposit = () => run('add', async () => {
+    const amt = Number(addAmt);
+    if (!(amt >= 10)) throw new Error('Add at least ₹10.');
+    const start = await providerStartDeposit(amt);
+    const paid = await payWithRazorpay({ keyId: start.keyId, orderId: start.razorpayOrderId, amountPaise: start.amount, name: '', description: 'Add money to autozo wallet' });
+    await confirmWalletDeposit(paid);
+    setAddAmt('');
+  }, 'Money added to your wallet.');
 
   return (
     <>
@@ -89,13 +107,25 @@ export default function ProviderWalletView() {
       {note && <div style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 10, background: 'rgba(40,180,90,.12)', color: 'var(--ok, #1a7f43)', fontSize: 14 }}>{note}</div>}
 
       <div className="stat-row" style={{ marginBottom: 16 }}>
-        <div className="card card-pad"><div className="stat-label">Wallet balance</div><div className="stat-value">{money(w.balance)}</div><div className="cell-muted">From online bookings</div></div>
+        <div className="card card-pad"><div className="stat-label">Wallet balance</div><div className="stat-value">{money(w.balance)}</div><div className="cell-muted">{w.deposited ? `Can withdraw: ${money(withdrawable)}` : 'From online bookings'}</div></div>
         <div className="card card-pad"><div className="stat-label">Commission due</div><div className="stat-value" style={{ color: w.due > 0 ? 'var(--danger, #d33)' : undefined }}>{money(w.due)}</div><div className="cell-muted">{w.duePending > 0 ? `Waiting: ${money(w.duePending)}` : `Limit: ${money(w.dueLimit)}`}</div></div>
         <div className="card card-pad"><div className="stat-label">Cash you collected</div><div className="stat-value">{money(w.cashCollected)}</div><div className="cell-muted">{w.cashBookings} cash booking{w.cashBookings === 1 ? '' : 's'}</div></div>
         <div className="card card-pad"><div className="stat-label">Waiting / paid out</div><div className="stat-value">{money(w.pendingWithdraw)}</div><div className="cell-muted">Paid: {money(w.paidOut)}</div></div>
       </div>
 
       <div className="grid grid-2">
+        <div className="card card-pad">
+          <h2 className="card-title">Add money</h2>
+          <div className="page-subtitle" style={{ marginBottom: 10 }}>Keep money in your wallet and pay for plans or commission from it any time. Added money can be spent in autozo but not withdrawn.</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+            {QUICK.map((q) => (
+              <Button key={q} variant="secondary" onClick={() => setAddAmt(String(q))}>₹{q}</Button>
+            ))}
+          </div>
+          <Field label="Amount (₹)"><input value={addAmt} inputMode="numeric" onChange={(e) => setAddAmt(e.target.value.replace(/[^\d.]/g, ''))} placeholder="Min ₹10" /></Field>
+          <Button disabled={busy === 'add' || !(Number(addAmt) >= 10)} onClick={deposit}>{busy === 'add' ? 'Opening payment…' : `Deposit ${Number(addAmt) ? money(Number(addAmt)) : ''}`}</Button>
+        </div>
+
         <div className="card card-pad">
           <h2 className="card-title">Pay commission</h2>
           {openDue <= 0 ? (
@@ -124,7 +154,7 @@ export default function ProviderWalletView() {
         <div className="card card-pad">
           <h2 className="card-title">Withdraw</h2>
           <div className="page-subtitle" style={{ marginBottom: 10 }}>Online-booking money only. Smallest withdrawal is {money(w.minWithdraw)}.</div>
-          <Field label="Amount (₹)"><input value={amount} inputMode="numeric" onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} placeholder={`up to ${Math.floor(w.balance)}`} /></Field>
+          <Field label="Amount (₹)"><input value={amount} inputMode="numeric" onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} placeholder={`up to ${Math.floor(withdrawable)}`} /></Field>
           <Field label="Pay to">
             <select value={method} onChange={(e) => setMethod(e.target.value as 'upi' | 'bank')}>
               <option value="upi">UPI {acct.upi ? `(${acct.upi})` : ''}</option>
@@ -132,7 +162,7 @@ export default function ProviderWalletView() {
             </select>
           </Field>
           <Button
-            disabled={busy === 'wd' || w.balance < w.minWithdraw || !Number(amount)}
+            disabled={busy === 'wd' || withdrawable < w.minWithdraw || !Number(amount)}
             onClick={() => run('wd', async () => { await providerRequestWithdraw(Number(amount), method); setAmount(''); }, 'Withdrawal requested. The autozo team will verify and pay it.')}
           >{busy === 'wd' ? 'Requesting…' : 'Request withdrawal'}</Button>
         </div>

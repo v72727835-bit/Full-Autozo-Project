@@ -24,7 +24,7 @@ export function externalUrl(url: string): string {
  * this window when it is done, so the person never leaves the app: UPI apps open on top and come
  * back, and the screen closes and refreshes by itself once the payment is received.
  */
-export function OnlinePay({ order, kind, onPaid, onClose }: { order: PayOrder | null; kind: 'plan' | 'dues'; onPaid: () => void; onClose: () => void }) {
+export function OnlinePay({ order, kind, onPaid, onClose }: { order: PayOrder | null; kind: 'plan' | 'dues' | 'wallet'; onPaid: () => void; onClose: () => void }) {
   const [uri, setUri] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 

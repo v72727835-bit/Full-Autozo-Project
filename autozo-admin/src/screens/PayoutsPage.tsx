@@ -30,7 +30,7 @@ interface Row {
   phone: string;
   amount: number;
   status: 'pending' | 'paid' | 'rejected';
-  method?: 'upi' | 'bank' | 'cash' | 'wallet';
+  method?: 'upi' | 'bank' | 'cash' | 'wallet' | 'online';
   destination?: string;
   reference?: string;
   payoutId?: string;

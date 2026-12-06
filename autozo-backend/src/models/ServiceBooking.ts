@@ -56,6 +56,12 @@ export interface IServiceBooking {
   paymentMethod: BookingPaymentMethod;
   paymentStatus: BookingPaymentStatus;
   paymentRef?: string;
+  /** 'wallet' when the customer paid from their autozo wallet (paymentMethod stays 'online': it is prepaid). */
+  paidVia?: 'wallet';
+  /** Where the delivery person started this trip (the route goes from here to the customer and back here). */
+  tripStart?: { lat: number; lng: number; at: Date };
+  /** Photos and videos of the handover with the customer, uploaded from the rider / provider app. */
+  handoverProof?: { kind: 'photo' | 'video'; url: string; at: Date; by?: Types.ObjectId }[];
   /** For online bookings: the Razorpay order the customer pays against. */
   razorpayOrderId?: string;
   status: BookingStatus;
@@ -112,6 +118,20 @@ const serviceBookingSchema = new Schema<IServiceBooking>(
     price: { type: Number, required: true },
     paymentMethod: { type: String, enum: BOOKING_PAYMENT_METHODS, required: true },
     paymentStatus: { type: String, enum: BOOKING_PAYMENT_STATUSES, default: 'pending' },
+    paidVia: { type: String, enum: ['wallet'] },
+    tripStart: { lat: Number, lng: Number, at: Date },
+    handoverProof: {
+      type: [
+        {
+          kind: { type: String, enum: ['photo', 'video'], required: true },
+          url: { type: String, required: true, maxlength: 500 },
+          at: { type: Date, default: Date.now },
+          by: { type: Schema.Types.ObjectId, ref: 'User' },
+          _id: false,
+        },
+      ],
+      default: undefined,
+    },
     paymentRef: String,
     razorpayOrderId: { type: String, index: true },
     status: { type: String, enum: BOOKING_STATUSES, default: 'requested', index: true },
