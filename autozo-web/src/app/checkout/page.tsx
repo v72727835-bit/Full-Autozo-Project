@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { addAddress, fetchAddresses, updateAddress, updateMe } from '../../api/account';
 import { confirmOnlinePayment, placeOrder, PlaceResult } from '../../api/orders';
 import { payWithRazorpay } from '../../lib/razorpay';
+import { fetchWallet } from '../../api/wallet';
 import { getErrorMessage } from '../../lib/client';
 import { fitClass } from '../../lib/art';
 import { Address } from '../../lib/types';
@@ -27,13 +28,14 @@ import { Alert, Badge, Button, EmptyState, Field, Input, PageLoader } from '../.
 import s from './checkout.module.css';
 import { smallPhoto } from '../../lib/photo';
 
-const COD_OPTION: { value: 'cod' | 'online'; title: string; body: string; icon: IconName } = {
+type PayMethod = 'cod' | 'online' | 'wallet';
+const COD_OPTION: { value: PayMethod; title: string; body: string; icon: IconName } = {
   value: 'cod',
   title: 'Cash on delivery',
   body: 'Pay the rider when your order arrives',
   icon: 'wallet',
 };
-const ONLINE_OPTION: { value: 'cod' | 'online'; title: string; body: string; icon: IconName } = {
+const ONLINE_OPTION: { value: PayMethod; title: string; body: string; icon: IconName } = {
   value: 'online',
   title: 'Pay online',
   body: 'Debit or credit card, UPI, netbanking and wallets',
@@ -49,12 +51,27 @@ function CheckoutInner() {
   const { user } = useAuth();
   const { t } = useLanguage();
   const { slot, label } = useSlot();
-  const PAYMENTS = settings?.onlinePaymentOn ? [ONLINE_OPTION, COD_OPTION] : [COD_OPTION];
+  // The autozo wallet balance; paying from it works like paying online (prepaid).
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
+  useEffect(() => {
+    fetchWallet().then((w) => setWalletBalance(w.balance)).catch(() => setWalletBalance(null));
+  }, []);
+  const WALLET_OPTION: { value: PayMethod; title: string; body: string; icon: IconName } = {
+    value: 'wallet',
+    title: 'Pay from wallet',
+    body: walletBalance === null ? 'Your autozo wallet balance' : `Balance ₹${walletBalance.toLocaleString('en-IN')}`,
+    icon: 'wallet',
+  };
+  const PAYMENTS = [
+    ...(settings?.onlinePaymentOn ? [ONLINE_OPTION] : []),
+    ...(walletBalance !== null ? [WALLET_OPTION] : []),
+    COD_OPTION,
+  ];
 
   const [list, setList] = useState<Address[] | null>(null);
   const [picked, setPicked] = useState('');
   const [adding, setAdding] = useState(false);
-  const [pay, setPay] = useState<'cod' | 'online'>('cod');
+  const [pay, setPay] = useState<PayMethod>('cod');
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState('');
   // Why the last attempt to place the order failed; shown right above the button, where the customer is looking.
@@ -134,6 +151,8 @@ function CheckoutInner() {
     .filter((i) => i.onlineAvailable === false)
     .map((i) => i.name);
   const incompatiblePayments = codBlocked.length > 0 && onlineBlocked.length > 0;
+  const toPay = quote ? quote.total : cart.total;
+  const walletShort = walletBalance !== null && walletBalance < toPay;
   const subtotalShort = quote ? !quote.meetsMinOrder : false;
 
   const place = async () => {
@@ -192,6 +211,8 @@ function CheckoutInner() {
   if (incompatiblePayments) blockers.push('This cart contains both COD-only and online-only items. Place separate orders for these items.');
   else if (pay === 'cod' && codBlocked.length > 0) blockers.push(`Cash on delivery is not available for: ${codBlocked.join(', ')}.`);
   else if (pay === 'online' && onlineBlocked.length > 0) blockers.push(`Online payment is not available for: ${onlineBlocked.join(', ')}. Choose Cash on Delivery.`);
+  else if (pay === 'wallet' && onlineBlocked.length > 0) blockers.push(`Wallet payment is not available for: ${onlineBlocked.join(', ')}. Choose Cash on Delivery.`);
+  if (pay === 'wallet' && walletShort) blockers.push(`Your wallet has ₹${walletBalance}. Add ₹${Math.ceil(toPay - (walletBalance ?? 0))} more in Wallet → Deposit, or choose another way to pay.`);
 
   return (
     <div className="page rise" style={{ paddingTop: 22 }}>
@@ -295,18 +316,26 @@ function CheckoutInner() {
               </div>
             ) : null}
             <div className={s.pays}>
-              {PAYMENTS.map((o) => (
-                <label key={o.value} className={s.pay} data-on={pay === o.value} style={(o.value === 'online' && onlineBlocked.length > 0) || (o.value === 'cod' && codBlocked.length > 0) ? { opacity: 0.5 } : undefined}>
-                  <input type="radio" name="pay" checked={pay === o.value} disabled={(o.value === 'online' && onlineBlocked.length > 0) || (o.value === 'cod' && codBlocked.length > 0)} onChange={() => setPay(o.value)} />
+              {PAYMENTS.map((o) => {
+                const off = ((o.value === 'online' || o.value === 'wallet') && onlineBlocked.length > 0) || (o.value === 'cod' && codBlocked.length > 0);
+                return (
+                <label key={o.value} className={s.pay} data-on={pay === o.value} style={off ? { opacity: 0.5 } : undefined}>
+                  <input type="radio" name="pay" checked={pay === o.value} disabled={off} onChange={() => setPay(o.value)} />
                   <span className={s.payIcon}>
                     <Icon name={o.icon} size={19} />
                   </span>
                   <span>
                     <span className={s.payTitle}>{o.title}</span>
                     <span className={s.payBody}>{o.body}</span>
+                    {o.value === 'wallet' && walletShort ? (
+                      <Link href="/wallet" className={s.payBody} style={{ color: 'var(--brand)', fontWeight: 700 }}>
+                        Add money to wallet
+                      </Link>
+                    ) : null}
                   </span>
                 </label>
-              ))}
+                );
+              })}
             </div>
 
           </section>

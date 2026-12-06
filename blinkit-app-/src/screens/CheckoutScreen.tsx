@@ -6,6 +6,7 @@ import { AppState, Linking, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getErrorMessage } from '../api/client';
 import { fetchOrders, placeOrder } from '../api/orders';
+import { fetchWallet } from '../api/wallet';
 import { WEB_URL } from '../config';
 import { tokenStore } from '../storage/tokens';
 import { fetchAddresses } from '../api/user';
@@ -54,7 +55,15 @@ export function CheckoutScreen() {
 
   const [addresses, setAddresses] = useState<Address[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [payment, setPayment] = useState<PaymentMethod>('cod');
+  const [payment, setPayment] = useState<PaymentMethod | 'wallet'>('cod');
+  // The autozo wallet balance (null = not loaded / not available).
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      fetchWallet().then((w) => setWalletBalance(w.balance)).catch(() => setWalletBalance(null));
+    }, []),
+  );
+  const walletShort = walletBalance !== null && walletBalance < cart.total;
   const { data: settings } = usePublicSettingsQuery();
 
   // Items from aisles where the admin turned cash on delivery off.
@@ -356,6 +365,18 @@ export function CheckoutScreen() {
               title="Pay online"
               subtitle="Debit or credit card, UPI, netbanking and wallets"
             />
+          ) : null}
+          {walletBalance !== null ? (
+            <PaymentOption
+              selected={payment === 'wallet'}
+              onPress={() => { if (onlineBlocked.length === 0) setPayment('wallet'); }}
+              icon="wallet-outline"
+              title="Pay from wallet"
+              subtitle={walletShort ? `Balance ${currency(walletBalance)}. Add ${currency(Math.ceil(cart.total - walletBalance))} more in Profile → Wallet.` : `Balance ${currency(walletBalance)}`}
+            />
+          ) : null}
+          {payment === 'wallet' && walletShort ? (
+            <Banner tone="warning" message="Your wallet balance is too low for this order. Add money in Profile → Wallet, or choose another way to pay." style={styles.codBanner} />
           ) : null}
           {awaiting ? (
             <Banner

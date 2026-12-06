@@ -72,6 +72,12 @@ export function ProfileScreen(_props: TabScreenProps) {
       onPress: () => navigation.navigate('Wishlist'),
     },
     {
+      icon: 'wallet-outline',
+      title: 'Wallet',
+      subtitle: 'Add money with Deposit and pay from your balance',
+      onPress: () => navigation.navigate('Wallet'),
+    },
+    {
       icon: 'receipt-outline',
       title: 'Your orders',
       subtitle: 'Track deliveries and reorder in one tap',

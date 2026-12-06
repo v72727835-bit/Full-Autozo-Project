@@ -17,6 +17,7 @@ const MediaPage = dynamic(() => import('./screens/MediaPage'), { ssr: false });
 const NoticesPage = dynamic(() => import('./screens/NoticesPage'), { ssr: false });
 const RidersPage = dynamic(() => import('./screens/RidersPage'), { ssr: false });
 const PayoutsPage = dynamic(() => import('./screens/PayoutsPage'), { ssr: false });
+const WalletsPage = dynamic(() => import('./screens/WalletsPage'), { ssr: false });
 const ManualPaymentsPage = dynamic(() => import('./screens/ManualPaymentsPage'), { ssr: false });
 const RiderProfilePage = dynamic(() => import('./screens/RiderProfilePage'), { ssr: false });
 const SettingsStorePage = dynamic(() => import('./screens/SettingsStorePage'), { ssr: false });
@@ -75,6 +76,7 @@ function routePermission(pathname: string): Permission | 'super' | null {
     '/service-bookings': 'orders',
     '/riders': 'riders',
     '/payouts': 'payouts',
+    '/wallets': 'payouts',
     '/manual-payments': 'payouts',
     '/subscriptions': 'subscriptions',
     '/rider-accounts': 'users',
@@ -144,6 +146,8 @@ function CurrentPage({ pathname, user }: { pathname: string; user: ReturnType<ty
       return <RidersPage />;
     case '/payouts':
       return <PayoutsPage />;
+    case '/wallets':
+      return <WalletsPage />;
     case '/manual-payments':
       return <ManualPaymentsPage />;
     case '/subscriptions':

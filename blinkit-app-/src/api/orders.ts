@@ -3,7 +3,8 @@ import { api } from './client';
 
 export async function placeOrder(input: {
   addressId: string;
-  paymentMethod: PaymentMethod;
+  /** 'wallet' pays from the autozo wallet balance (no payment page). */
+  paymentMethod: PaymentMethod | 'wallet';
   note?: string;
 }): Promise<PlaceOrderResult | PaymentRequired> {
   const { data } = await api.post<ApiEnvelope<PlaceOrderResult | PaymentRequired>>('/orders', input);

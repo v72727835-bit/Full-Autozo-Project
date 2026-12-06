@@ -6,6 +6,7 @@ import { riderWarehouseIds, User } from '../models/User';
 import { ApiError } from '../utils/ApiError';
 import { asyncHandler } from '../utils/asyncHandler';
 import { ok, pageMeta } from '../utils/response';
+import { addOrderProof, proofUrl } from '../services/handoverProof.service';
 import { RequestHandler } from 'express';
 import { autoPauseIfOverLimit, awaitingCash, codSummary } from '../services/rider.service';
 import { creditDeliveryEarning } from '../services/riderPay.service';
@@ -152,7 +153,7 @@ export const cancelOrder = asyncHandler(async (req, res) => {
     { _id: req.params.id, rider: req.user!.id, status: 'out_for_delivery' },
     {
       $set: { status: 'ready_for_pickup' },
-      $unset: { rider: 1, riderLocation: 1 },
+      $unset: { rider: 1, riderLocation: 1, tripStart: 1 },
       $push: { statusHistory: { status: 'ready_for_pickup', at: new Date(), note: `Rider cancelled${reason ? `: ${reason}` : ''}` } },
     },
     { new: true },
@@ -184,9 +185,21 @@ export const declineRing = asyncHandler(async (req, res) => {
  */
 export const updateLocation = asyncHandler(async (req, res) => {
   const { lat, lng } = req.body as { lat: number; lng: number };
+  const at = new Date();
+  // The first position after taking the order is where the trip started: the route goes there and back.
+  await Order.updateMany(
+    { rider: req.user!.id, status: 'out_for_delivery', 'tripStart.lat': { $exists: false } },
+    { $set: { tripStart: { lat, lng, at } } },
+  );
   const result = await Order.updateMany(
     { rider: req.user!.id, status: 'out_for_delivery' },
-    { $set: { riderLocation: { lat, lng, at: new Date() } } },
+    { $set: { riderLocation: { lat, lng, at } } },
   );
   ok(res, { updated: result.modifiedCount });
+});
+
+/** A photo or video of the parcel handed to the customer. Shown to the admin. */
+export const addProof = asyncHandler(async (req, res) => {
+  const proofs = await addOrderProof(String(req.params.id), req.user!.id, proofUrl(req));
+  ok(res, { handoverProof: proofs }, undefined, 201);
 });

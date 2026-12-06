@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getErrorMessage } from '../api/client';
-import { fetchWallet, payDues, payDuesOnline, requestWithdraw, saveWalletAccount, syncDuesPayments, walletTxns } from '../api/provider';
+import { fetchWallet, payDues, payDuesOnline, requestWithdraw, saveWalletAccount, startWalletDeposit, syncDuesPayments, syncWalletDeposits, walletTxns } from '../api/provider';
 import { ManualPay } from '../components/ManualPay';
 import { OnlinePay, PayOrder } from '../components/OnlinePay';
 import { colors, radius } from '../theme';
@@ -14,9 +14,12 @@ const ENTRY: Record<ProviderTxn['kind'], string> = {
   commission_paid: 'Commission paid',
   withdrawal: 'Withdrawal',
   adjustment: 'Credit from autozo',
+  deposit: 'Money added',
+  purchase: 'Paid from wallet',
 };
 const sign = (t: ProviderTxn) =>
-  t.kind === 'earning' || t.kind === 'adjustment' ? '+' : t.kind === 'withdrawal' || (t.kind === 'commission_paid' && t.method === 'wallet') ? '−' : '';
+  t.kind === 'earning' || t.kind === 'adjustment' || t.kind === 'deposit' ? '+' : t.kind === 'withdrawal' || t.kind === 'purchase' || (t.kind === 'commission_paid' && t.method === 'wallet') ? '−' : '';
+const QUICK = [100, 200, 500, 1000];
 
 /**
  * Online bookings are paid to Autozo, so the provider's share collects here and
@@ -36,6 +39,8 @@ export default function WalletScreen() {
   const [payBy, setPayBy] = useState<'wallet' | 'cash' | 'upi'>('cash');
   const [payRef, setPayRef] = useState('');
   const [paying, setPaying] = useState<PayOrder | null>(null);
+  const [payKind, setPayKind] = useState<'dues' | 'wallet'>('dues');
+  const [deposit, setDeposit] = useState('');
   const [acct, setAcct] = useState({ upi: '', bankHolder: '', bankNumber: '', bankIfsc: '' });
 
   const load = useCallback(async (isRefresh = false) => {
@@ -79,8 +84,25 @@ export default function WalletScreen() {
       <ErrorText message={error} />
       {note ? <View style={st.ok}><Text style={st.okText}>{note}</Text></View> : null}
 
+      <Section title="Add money" />
+      <Card>
+        <Text style={st.muted}>Keep money in your autozo wallet, like Paytm. Use it any time to pay commission or buy a plan.</Text>
+        <View style={st.quick}>
+          {QUICK.map((q) => (
+            <Text key={q} onPress={() => setDeposit(String(q))} style={[st.quickChip, deposit === String(q) && st.quickOn]}>+ {money(q)}</Text>
+          ))}
+        </View>
+        <Input label="Amount to add (₹)" value={deposit} onChangeText={(v) => setDeposit(v.replace(/[^\d]/g, ''))} keyboardType="numeric" placeholder="e.g. 500" />
+        <Btn
+          title={busy === 'deposit' ? 'Opening payment…' : `Deposit${Number(deposit) ? ` ${money(Number(deposit))}` : ''}`}
+          disabled={busy === 'deposit' || !(Number(deposit) >= 10)}
+          onPress={() => run('deposit', async () => { setPayKind('wallet'); setPaying(await startWalletDeposit(Number(deposit))); }, '')}
+        />
+        <Text style={[st.muted, { marginTop: 8 }]}>Smallest deposit ₹10. Money you add stays in the wallet for paying in the app; it is not withdrawn to the bank.</Text>
+      </Card>
+
       <View style={st.grid}>
-        <StatTile label="Wallet balance" num={w.balance} fmt={money} icon="wallet-outline" accent="emerald" hint="Online bookings" />
+        <StatTile label="Wallet balance" num={w.balance} fmt={money} icon="wallet-outline" accent="emerald" hint={w.deposited ? `Incl. ${money(Math.max(0, w.balance - w.withdrawable))} added by you` : 'Online bookings'} />
         <StatTile label="Commission due" num={w.due} fmt={money} icon="alert-circle-outline" accent={w.due > 0 ? 'orange' : 'blue'} hint={w.duePending > 0 ? `Waiting ${money(w.duePending)}` : `Limit ${money(w.dueLimit)}`} />
         <StatTile label="Cash you collected" num={w.cashCollected} fmt={money} icon="cash-outline" accent="amber" hint={`${w.cashBookings} cash bookings`} />
         <StatTile label="Paid out" num={w.paidOut} fmt={money} icon="arrow-up-circle-outline" accent="violet" hint={w.pendingWithdraw ? `Waiting ${money(w.pendingWithdraw)}` : undefined} />
@@ -96,7 +118,7 @@ export default function WalletScreen() {
             <Btn
               title={busy === 'online' ? 'Opening payment…' : `Pay ${money(openDue)} online`}
               disabled={busy === 'online'}
-              onPress={() => run('online', async () => { setPaying(await payDuesOnline()); }, '')}
+              onPress={() => run('online', async () => { setPayKind('dues'); setPaying(await payDuesOnline()); }, '')}
             />
             <Text style={[st.muted, { marginTop: 10 }]}>Pays autozo right here in the app and clears your commission at once. Or record a payment you made another way:</Text>
             <Chips value={payBy} onChange={setPayBy} options={[
@@ -121,11 +143,11 @@ export default function WalletScreen() {
 
       <Section title="Withdraw" />
       <Card>
-        <Text style={st.muted}>Online-booking money only. Smallest withdrawal is {money(w.minWithdraw)}.</Text>
-        <Input label="Amount (₹)" value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" placeholder={`up to ${Math.floor(w.balance)}`} />
+        <Text style={st.muted}>Online-booking money only (you can take out {money(w.withdrawable)}). Smallest withdrawal is {money(w.minWithdraw)}.</Text>
+        <Input label="Amount (₹)" value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" placeholder={`up to ${Math.floor(w.withdrawable)}`} />
         <Chips value={method} onChange={setMethod} options={[['upi', `UPI${acct.upi ? ` (${acct.upi})` : ''}`], ['bank', `Bank${acct.bankNumber ? ` (${acct.bankNumber.slice(-4)})` : ''}`]] as const} />
         <View style={{ marginTop: 10 }}>
-          <Btn title={busy === 'wd' ? 'Requesting…' : 'Request withdrawal'} disabled={busy === 'wd' || w.balance < w.minWithdraw || !Number(amount)}
+          <Btn title={busy === 'wd' ? 'Requesting…' : 'Request withdrawal'} disabled={busy === 'wd' || w.withdrawable < w.minWithdraw || !Number(amount)}
             onPress={() => run('wd', async () => { await requestWithdraw(Number(amount), method); setAmount(''); }, 'Withdrawal requested. The autozo team will verify and pay it.')} />
         </View>
       </Card>
@@ -161,9 +183,9 @@ export default function WalletScreen() {
     </ScrollView>
     <OnlinePay
       order={paying}
-      kind="dues"
-      onPaid={() => { setPaying(null); setNote('Payment received. Your commission is cleared.'); void load(); }}
-      onClose={() => { setPaying(null); void syncDuesPayments().catch(() => undefined).then(() => load()); }}
+      kind={payKind}
+      onPaid={() => { setPaying(null); setDeposit(''); setNote(payKind === 'wallet' ? 'Money added to your wallet.' : 'Payment received. Your commission is cleared.'); void load(); }}
+      onClose={() => { setPaying(null); void (payKind === 'wallet' ? syncWalletDeposits() : syncDuesPayments()).catch(() => undefined).then(() => load()); }}
     />
     </>
   );
@@ -180,4 +202,7 @@ const st = StyleSheet.create({
   txn: { flexDirection: 'row', gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   txnTitle: { color: colors.text, fontWeight: '700' },
   txnAmt: { color: colors.text, fontWeight: '800' },
+  quick: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 10 },
+  quickChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: '#EEF2F8', color: colors.text, fontWeight: '700', overflow: 'hidden' },
+  quickOn: { backgroundColor: colors.primary, color: '#fff' },
 });

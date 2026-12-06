@@ -14,6 +14,7 @@ import { IUser, User } from '../models/User';
 import { ApiError } from '../utils/ApiError';
 import { importProducts } from '../services/bulkProducts.service';
 import { refundRazorpayPayment } from '../services/razorpay.service';
+import { refundToWallet } from '../services/wallet.service';
 import { asyncHandler } from '../utils/asyncHandler';
 import { escapeRegex } from '../utils/helpers';
 import { sha256, signAccessToken, signRefreshToken } from '../utils/jwt';
@@ -445,7 +446,12 @@ export const refundOrderAdmin = asyncHandler(async (req, res) => {
   if (!order) throw new ApiError(404, 'Order not found');
   if (order.paymentMethod !== 'online' || !order.paymentRef) throw new ApiError(400, 'This order was not paid online, so there is nothing to refund.');
   if (order.paymentStatus === 'refunded') throw new ApiError(409, 'This order is already refunded.');
-  await refundRazorpayPayment(order.paymentRef, order.total);
+  if (order.paidVia === 'wallet') {
+    // Paid from the customer's wallet: the money goes back to the wallet.
+    await refundToWallet(order.user, order.total, { reference: `order:${String(order._id)}`, order: order._id, orderNumber: order.orderNumber, note: `Refund for order ${order.orderNumber}` });
+  } else {
+    await refundRazorpayPayment(order.paymentRef, order.total);
+  }
   order.paymentStatus = 'refunded';
   order.statusHistory.push({ status: order.status, at: new Date(), note: 'Payment refunded by admin' });
   await order.save();

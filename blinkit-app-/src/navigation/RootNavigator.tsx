@@ -26,6 +26,7 @@ import { ForgotPasswordScreen } from '../screens/ForgotPasswordScreen';
 import { SplashScreen } from '../screens/SplashScreen';
 import { SupportScreen } from '../screens/SupportScreen';
 import { WishlistScreen } from '../screens/WishlistScreen';
+import { WalletScreen } from '../screens/WalletScreen';
 import { DarkTheme } from '@react-navigation/native';
 import { useTheme } from '../theme';
 import { WelcomeCredentials } from '../components/WelcomeCredentials';
@@ -94,6 +95,7 @@ function AppFlow() {
       <AppStack.Screen name="Bookings" component={BookingsScreen} />
       <AppStack.Screen name="BookingDetail" component={BookingDetailScreen} />
       <AppStack.Screen name="Wishlist" component={WishlistScreen} />
+      <AppStack.Screen name="Wallet" component={WalletScreen} />
       <AppStack.Screen name="Support" component={SupportScreen} />
       <AppStack.Screen name="EditProfile" component={EditProfileScreen} />
       <AppStack.Screen name="ChangePassword" component={ChangePasswordScreen} />

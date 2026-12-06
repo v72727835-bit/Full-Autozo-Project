@@ -1,4 +1,4 @@
-import { ApiEnvelope, EarningsSummary, MyPlan, PayoutAccount, RingItem, RiderOrder, RiderProfile, RiderWallet, WalletTxn } from '../types';
+import { ApiEnvelope, EarningsSummary, HandoverProof, MyPlan, PayoutAccount, RingItem, RiderOrder, RiderProfile, RiderWallet, WalletTxn } from '../types';
 import { api } from './client';
 
 /** Deliveries currently ringing this rider (the app keeps the bell on until this is empty). */
@@ -31,6 +31,14 @@ export async function acceptRiderOrder(id: string): Promise<RiderOrder> {
 /** Live position while carrying a parcel, so the customer can follow the delivery. */
 export async function sendRiderLocation(lat: number, lng: number): Promise<void> {
   await api.post('/rider/location', { lat, lng });
+}
+
+/** A photo or video of the parcel handed to the customer; returns all proofs on the order. */
+export async function uploadOrderProof(id: string, file: { uri: string; name: string; type: string }): Promise<HandoverProof[]> {
+  const form = new FormData();
+  form.append('file', file as unknown as Blob);
+  const { data } = await api.post(`/rider/orders/${id}/proof`, form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 });
+  return data.data.handoverProof as HandoverProof[];
 }
 
 export async function deliverRiderOrder(id: string, otp: string): Promise<RiderOrder> {

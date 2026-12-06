@@ -10,6 +10,7 @@ import RingOverlay from '../components/RingOverlay';
 import DashboardScreen from '../screens/DashboardScreen';
 import BookingsScreen from '../screens/BookingsScreen';
 import { LiveJobMap } from '../components/LiveJobMap';
+import { KeyboardShift, useKeyboardHeight } from '../components/KeyboardShift';
 import ServicesScreen from '../screens/ServicesScreen';
 import AccountScreen from '../screens/AccountScreen';
 import WalletScreen from '../screens/WalletScreen';
@@ -46,6 +47,8 @@ function Shell() {
     return () => sub.remove();
   }, [loadPlan]);
   const locked = planLocked(plan);
+  // The tab bar steps aside while typing, so the field and the keypad get the room.
+  const typing = useKeyboardHeight() > 0;
 
   let body: React.ReactNode;
   // The live map of the running job sits above Home and Bookings, so it is
@@ -78,9 +81,10 @@ function Shell() {
         </Pressable>
       ) : null}
 
+      <KeyboardShift>
       <CrossFade dep={tab} style={{ flex: 1 }}>{body}</CrossFade>
 
-      <SafeAreaView edges={['bottom']} style={styles.bar}>
+      {typing ? null : <SafeAreaView edges={['bottom']} style={styles.bar}>
         {TABS.map((t) => {
           const on = tab === t.key;
           return (
@@ -92,7 +96,8 @@ function Shell() {
             </Pressable>
           );
         })}
-      </SafeAreaView>
+      </SafeAreaView>}
+      </KeyboardShift>
 
       {/* Persistent booking bell, on top of everything while signed in. */}
       <RingOverlay onAccepted={() => setTab('bookings')} />

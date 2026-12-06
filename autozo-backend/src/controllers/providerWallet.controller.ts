@@ -86,7 +86,11 @@ export const requestWithdraw = asyncHandler(async (req, res) => {
     throw new ApiError(409, 'You already have a withdrawal waiting. Please wait until it is paid.');
   }
   if (amount < rules.minWithdraw) throw new ApiError(400, `The smallest withdrawal is ₹${rules.minWithdraw}.`);
-  if (amount > sum.balance) throw new ApiError(400, `You can withdraw up to ₹${Math.floor(sum.balance)}.`);
+  if (amount > sum.withdrawable) {
+    throw new ApiError(400, sum.withdrawable < sum.balance
+      ? `You can withdraw up to ₹${Math.floor(sum.withdrawable)}. Money you deposited stays in the wallet to pay dues and plans.`
+      : `You can withdraw up to ₹${Math.floor(sum.withdrawable)}.`);
+  }
   const txn = await ProviderTxn.create({ provider: id, kind: 'withdrawal', amount: Math.round(amount), status: 'pending', method, destination, note: 'Withdrawal request' });
   const cfg = await razorpayxConfig();
   if (cfg?.autoPayout) await payProviderWithdrawal(txn._id).catch(() => undefined); // stays pending for the admin if it fails

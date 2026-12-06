@@ -1,3 +1,4 @@
+import { addBookingProof, proofUrl } from '../services/handoverProof.service';
 import { fareForKm } from '../services/fare.service';
 import crypto from 'crypto';
 import { Types } from 'mongoose';
@@ -259,6 +260,7 @@ export const cancelMyBooking = asyncHandler(async (req, res) => {
   if (!booking) throw new ApiError(404, 'Booking not found');
   if (!['accepted', 'on_the_way', 'in_progress'].includes(booking.status)) throw new ApiError(409, 'This booking can no longer be cancelled.');
   booking.status = 'requested';
+  booking.tripStart = undefined; // the next provider starts from their own place
   booking.statusHistory.push({ status: 'requested', at: new Date(), by: 'provider', note: reason || 'Provider cancelled — searching again' });
   await booking.save();
   await User.updateOne({ _id: req.user!.id }, { $set: { providerBusy: false } });
@@ -509,9 +511,21 @@ export const adminListBookings = asyncHandler(async (req, res) => {
  */
 export const updateProviderLocation = asyncHandler(async (req, res) => {
   const { lat, lng } = req.body as { lat: number; lng: number };
+  const at = new Date();
+  // The first position after taking the job is where the trip started: the route goes there and back.
+  await ServiceBooking.updateMany(
+    { provider: req.user!.id, status: { $in: ['accepted', 'on_the_way', 'in_progress'] }, 'tripStart.lat': { $exists: false } },
+    { $set: { tripStart: { lat, lng, at } } },
+  );
   const result = await ServiceBooking.updateMany(
     { provider: req.user!.id, status: { $in: ['accepted', 'on_the_way', 'in_progress'] } },
-    { $set: { providerLocation: { lat, lng, at: new Date() } } },
+    { $set: { providerLocation: { lat, lng, at } } },
   );
   ok(res, { updated: result.modifiedCount });
+});
+
+/** A photo or video of the job handed over to the customer. Shown to the admin. */
+export const addProof = asyncHandler(async (req, res) => {
+  const proofs = await addBookingProof(String(req.params.id), req.user!.id, proofUrl(req));
+  ok(res, { handoverProof: proofs }, undefined, 201);
 });

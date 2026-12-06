@@ -164,6 +164,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         { to: '/warehouse-requests', label: 'Warehouse requests', icon: <IconStore />, badge: whPending, badgeTone: 'warn', perm: 'shops' },
         { to: '/riders', label: 'Riders', icon: <IconRider />, badge: riders, badgeTone: 'brand', perm: 'riders' },
         { to: '/payouts', label: 'Payouts & dues', icon: <IconTag />, perm: 'payouts' },
+        { to: '/wallets', label: 'Wallets', icon: <IconRupee />, perm: 'payouts' },
         { to: '/manual-payments', label: 'Manual payments', icon: <IconRupee />, badge: manualPending, badgeTone: 'warn', perm: 'payouts' },
         { to: '/subscriptions', label: 'Subscriptions', icon: <IconRupee />, perm: 'subscriptions' },
         { to: '/support', label: 'Customer Care', icon: <IconBell />, badge: careUnread, badgeTone: 'brand', perm: 'support' },

@@ -118,9 +118,15 @@ export interface RiderOrder {
   longDistance?: boolean;
   items: { name: string; quantity: number; lineTotal: number }[];
   address: { name: string; phone: string; line1: string; line2?: string; landmark?: string; city: string; state: string; pincode: string; location?: { lat: number; lng: number } };
-  shop?: { name: string; phone?: string };
+  shop?: { name: string; phone?: string; location?: { type?: string; coordinates?: number[] } };
   user?: { name: string; phone: string };
+  /** Where the rider started this delivery; the route goes there and back. */
+  tripStart?: { lat: number; lng: number; at: string };
+  /** Handover photos and videos uploaded for this order. */
+  handoverProof?: HandoverProof[];
 }
+
+export interface HandoverProof { kind: 'photo' | 'video'; url: string; at: string }
 
 export interface PayoutAccount {
   upi?: string;

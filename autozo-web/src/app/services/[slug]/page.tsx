@@ -9,6 +9,7 @@ import { Alert, Button, Field, PageLoader, Rating, Select, Textarea } from '../.
 import { useAuth } from '../../../context/AuthContext';
 import { getErrorMessage } from '../../../lib/client';
 import { confirmBookingPayment, createBooking, fareFor, fetchService, priceLabel, ServiceListing } from '../../../api/services';
+import { fetchWallet } from '../../../api/wallet';
 import { payWithRazorpay } from '../../../lib/razorpay';
 import s from './service.module.css';
 
@@ -26,9 +27,15 @@ export default function ServiceDetailPage() {
   const [scheduledAt, setScheduledAt] = useState('');
   const [note, setNote] = useState('');
   const [km, setKm] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'online'>('cod');
+  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'online' | 'wallet'>('cod');
   const [submitting, setSubmitting] = useState(false);
   const [bookError, setBookError] = useState('');
+  // The autozo wallet balance, to offer "Pay from wallet".
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    fetchWallet().then((w) => setWalletBalance(w.balance)).catch(() => setWalletBalance(null));
+  }, [user]);
 
   useEffect(() => {
     if (!slug) return;
@@ -157,10 +164,16 @@ export default function ServiceDetailPage() {
             </Field>
           ) : null}
           <Field label="Payment">
-            <Select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as 'cod' | 'online')}>
+            <Select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as 'cod' | 'online' | 'wallet')}>
               <option value="cod">Pay after the service (cash)</option>
               <option value="online">Pay online</option>
+              {walletBalance !== null ? <option value="wallet">Pay from wallet (balance ₹{walletBalance.toLocaleString('en-IN')})</option> : null}
             </Select>
+            {paymentMethod === 'wallet' ? (
+              <span className="body-sm" style={{ display: 'block', marginTop: 4 }}>
+                The price is taken from your wallet when you book. Low balance? <Link href="/wallet">Add money</Link>
+              </span>
+            ) : null}
           </Field>
           <Field label="Notes for the provider (optional)">
             <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500} placeholder="Anything the provider should know" />

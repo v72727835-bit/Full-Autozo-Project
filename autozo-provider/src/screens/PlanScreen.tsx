@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { getErrorMessage } from '../api/client';
-import { MyPlan, startPlanPayment, syncPlanPayments } from '../api/provider';
+import { buyPlanFromWallet, fetchWallet, MyPlan, startPlanPayment, syncPlanPayments } from '../api/provider';
 import { ManualPay } from '../components/ManualPay';
 import { OnlinePay, PayOrder } from '../components/OnlinePay';
 import { colors } from '../theme';
@@ -20,6 +20,28 @@ export default function PlanScreen({ plan, onReload }: { plan: MyPlan | null; on
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [paying, setPaying] = useState<PayOrder | null>(null);
+  const [balance, setBalance] = useState<number | null>(null);
+  const [note, setNote] = useState('');
+  const loadBalance = useCallback(async () => {
+    try { setBalance((await fetchWallet()).balance); } catch { /* wallet not reachable: hide the wallet button */ }
+  }, []);
+  useEffect(() => { void loadBalance(); }, [loadBalance, plan]);
+
+  /** Pays the plan from the wallet balance (money added with Deposit, or online earnings). */
+  const buyWithWallet = async (planId: string) => {
+    setBusy(`w-${planId}`);
+    setError(''); setNote('');
+    try {
+      await buyPlanFromWallet(planId);
+      setNote('Plan bought from your wallet.');
+      await onReload();
+      await loadBalance();
+    } catch (e) {
+      setError(getErrorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const buy = async (planId: string) => {
     setBusy(planId);
@@ -38,6 +60,7 @@ export default function PlanScreen({ plan, onReload }: { plan: MyPlan | null; on
     <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await onReload(); setRefreshing(false); }} />}>
       <H title="My plan" sub="A running plan lets you add services and get new bookings." center />
       <ErrorText message={error} />
+      {note ? <Text style={{ marginHorizontal: 16, padding: 10, borderRadius: 10, backgroundColor: colors.successSoft, color: colors.success, fontWeight: '700' }}>{note}</Text> : null}
       <View style={{ padding: 16, paddingTop: 8, gap: 12 }}>
         {!plan ? null : (
           <Card>
@@ -65,6 +88,17 @@ export default function PlanScreen({ plan, onReload }: { plan: MyPlan | null; on
             <View style={{ marginTop: 12 }}>
               <Btn title={busy === p._id ? 'Opening payment…' : plan.active ? 'Renew with this plan' : 'Buy now'} disabled={!!busy || !plan.canPayOnline} onPress={() => buy(p._id)} />
             </View>
+            {balance !== null ? (
+              <View style={{ marginTop: 8 }}>
+                <Btn
+                  tone="outline"
+                  title={busy === `w-${p._id}` ? 'Paying…' : `Pay from wallet (${money(balance)})`}
+                  disabled={!!busy || balance < p.price}
+                  onPress={() => buyWithWallet(p._id)}
+                />
+                {balance < p.price ? <Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>Add {money(Math.ceil(p.price - balance))} more in Wallet → Add money to pay from the wallet.</Text> : null}
+              </View>
+            ) : null}
             <ManualPay purpose="subscription" planId={p._id} planName={p.name} amount={p.price} onDone={() => void onReload()} />
           </Card>
         ))}

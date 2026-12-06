@@ -18,6 +18,7 @@ import { Alert, Button, Field, Input } from '../../components/ui';
 import s from './profile.module.css';
 
 const SHORTCUTS: { href: string; label: string; body: string; icon: IconName }[] = [
+  { href: '/wallet', label: 'Wallet', body: 'Add money with Deposit and pay from your balance', icon: 'wallet' },
   { href: '/orders', label: 'Your orders', body: 'Track an order or buy it again', icon: 'package' },
   { href: '/bookings', label: 'My service bookings', body: 'Services you booked, their status and completion OTP', icon: 'clock' },
   { href: '/addresses', label: 'Your addresses', body: 'Home, work or anywhere else', icon: 'pin' },

@@ -1,3 +1,4 @@
+import HandoverProofView from '../components/HandoverProof';
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from '../navigation';
 import AssignRider from '../components/AssignRider';
@@ -305,7 +306,7 @@ export default function OrdersPage() {
                         <RiderCell order={o} stacked />
                       </td>
                       <td className="cell-muted">
-                        {view === 'live' ? <AgeBadge createdAt={o.createdAt} /> : o.paymentMethod.toUpperCase()}
+                        {view === 'live' ? <AgeBadge createdAt={o.createdAt} /> : o.paidVia === 'wallet' ? 'WALLET' : o.paymentMethod.toUpperCase()}
                       </td>
                       <td className="cell-name">{money(o.total)}</td>
                       <td className="cell-muted">{view === 'live' ? '' : formatDate(o.createdAt)}</td>
@@ -447,7 +448,7 @@ function OrderDetail({ id, onClose, onChanged }: { id: string; onClose: () => vo
         <div>
           <div className="stat-label">Payment</div>
           <div>
-            {order.paymentMethod.toUpperCase()} · {order.paymentStatus}
+            {order.paidVia === 'wallet' ? 'WALLET' : order.paymentMethod.toUpperCase()} · {order.paymentStatus}
           </div>
         </div>
         <div>
@@ -501,6 +502,10 @@ function OrderDetail({ id, onClose, onChanged }: { id: string; onClose: () => vo
         </div>
       </div>
 
+      {(order.rider || (order.handoverProof?.length ?? 0) > 0) && order.fulfillment !== 'shiprocket' && (
+        <HandoverProofView proof={order.handoverProof} tripStart={order.tripStart} who="rider" />
+      )}
+
       {order.fulfillment === 'shiprocket' && order.shiprocket && (
         <div style={{ margin: '14px 0', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 10, background: 'rgba(124,108,255,.06)' }}>
           <div className="stat-label" style={{ marginBottom: 4 }}>📦 Shipped via Shiprocket</div>
@@ -541,7 +546,7 @@ function OrderDetail({ id, onClose, onChanged }: { id: string; onClose: () => vo
         </Button>
         {order.paymentMethod === 'online' && order.paymentStatus !== 'refunded' && (
           <Button size="sm" variant="secondary" onClick={refund} disabled={saving}>
-            {order.paymentStatus === 'refund_pending' ? 'Refund now' : 'Refund'}
+            {order.paidVia === 'wallet' ? 'Refund to wallet' : order.paymentStatus === 'refund_pending' ? 'Refund now' : 'Refund'}
           </Button>
         )}
         {order.paymentStatus === 'refunded' && <span className="cell-muted">Refunded</span>}

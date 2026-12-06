@@ -24,13 +24,14 @@ import * as referral from '../controllers/referral.controller';
 import * as geo from '../controllers/geo.controller';
 import * as ads from '../controllers/ads.controller';
 import * as pages from '../controllers/page.controller';
+import * as walletCtl from '../controllers/wallet.controller';
 import { requirePlan } from '../services/subscription.service';
 import { authorize, customerOnly, protect } from '../middleware/auth';
 
 import { catalogCache, invalidateOnWrite } from '../middleware/cache';
 import { validate } from '../middleware/validate';
 import * as uploads from '../controllers/upload.controller';
-import { uploadProviderImages, uploadSellerImages, uploadSellerVideo } from '../middleware/upload';
+import { uploadHandoverProof, uploadProviderImages, uploadSellerImages, uploadSellerVideo } from '../middleware/upload';
 import * as v from '../validators/schemas';
 
 const router = Router();
@@ -181,6 +182,7 @@ router.post('/provider/location', ...providerOnly, validate({ body: v.riderLocat
 router.get('/provider/bookings', ...providerOnly, validate({ query: v.providerBookingsQuery }), provider.listMyBookings);
 router.get('/provider/bookings/:id', ...providerOnly, validate({ params: v.idParam }), provider.getMyBooking);
 router.patch('/provider/bookings/:id/status', ...providerOnly, validate({ params: v.idParam, body: v.providerBookingStatusBody }), provider.setBookingStatus);
+router.post('/provider/bookings/:id/proof', ...providerOnly, validate({ params: v.idParam }), uploadHandoverProof, provider.addProof);
 router.post('/provider/bookings/:id/cancel', ...providerOnly, validate({ params: v.idParam, body: v.cancelBookingBody }), provider.cancelMyBooking);
 /* Persistent ring: poll, accept, decline */
 /* Provider wallet: online earnings, commission dues, withdrawals */
@@ -193,6 +195,16 @@ router.post('/provider/wallet/pay-dues', ...providerOnly, validate({ body: v.pro
 router.get('/provider/ring', ...providerOnly, provider.myRing);
 router.post('/provider/ring/:dispatchId/accept', ...providerWithPlan, validate({ params: v.dispatchIdParam }), provider.acceptRing);
 router.post('/provider/ring/:dispatchId/decline', ...providerOnly, validate({ params: v.dispatchIdParam }), provider.declineRing);
+
+/* Provider wallet: money added online, and a plan bought from the wallet */
+router.post('/provider/wallet/buy-plan', ...providerOnly, validate({ body: v.startPlanBody }), walletCtl.providerBuyPlan);
+
+/* ============ Wallet (customers and service providers) ============ */
+const walletUser = [protect, authorize('customer', 'provider')];
+router.get('/wallet', ...customerOnly, walletCtl.myWallet);
+router.post('/wallet/deposit', ...walletUser, validate({ body: v.walletDepositBody }), walletCtl.deposit);
+router.post('/wallet/deposit/confirm', ...walletUser, validate({ body: v.confirmPaymentBody }), walletCtl.confirm);
+router.post('/wallet/deposit/sync', ...walletUser, walletCtl.sync);
 
 /* ============ Service bookings (customer) ============ */
 router.post('/bookings', ...customerOnly, validate({ body: v.createBookingBody }), services.createBooking);
@@ -243,6 +255,7 @@ router.get('/rider/orders', protect, authorize('rider'), rider.touchRider, valid
 router.post('/rider/orders/:id/accept', protect, authorize('rider'), validate({ params: v.idParam }), rider.acceptOrder);
 router.post('/rider/location', protect, authorize('rider'), rider.touchRider, validate({ body: v.riderLocationBody }), rider.updateLocation);
 router.post('/rider/orders/:id/cancel', protect, authorize('rider'), validate({ params: v.idParam, body: v.cancelOrderBody }), rider.cancelOrder);
+router.post('/rider/orders/:id/proof', protect, authorize('rider'), validate({ params: v.idParam }), uploadHandoverProof, rider.addProof);
 router.post('/rider/orders/:id/deliver', protect, authorize('rider'), validate({ params: v.idParam, body: v.riderDeliveryBody }), rider.deliverOrder);
 router.get('/rider/wallet', protect, authorize('rider'), rider.touchRider, wallet.getWallet);
 router.get('/rider/wallet/txns', protect, authorize('rider'), validate({ query: v.walletTxnsQuery }), wallet.listWalletTxns);

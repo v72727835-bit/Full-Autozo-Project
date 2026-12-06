@@ -16,7 +16,7 @@ const placed = (data: { orders?: Record<string, unknown>[] } & Record<string, un
 
 export const placeOrder = async (
   addressId: string,
-  paymentMethod: 'cod' | 'online' = 'cod',
+  paymentMethod: 'cod' | 'online' | 'wallet' = 'cod',
   note?: string,
   slot: SlotKey = 'instant',
 ): Promise<PlaceResult> => {

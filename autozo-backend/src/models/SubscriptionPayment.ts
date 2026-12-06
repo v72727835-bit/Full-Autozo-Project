@@ -8,7 +8,7 @@ import { SubscriptionAudience } from './SubscriptionPlan';
 export interface ISubscriptionPayment {
   user: Types.ObjectId;
   audience: SubscriptionAudience;
-  source: 'razorpay' | 'admin';
+  source: 'razorpay' | 'admin' | 'wallet';
   plan?: Types.ObjectId;
   /** The plan as it was bought, so later price edits do not rewrite history. */
   planName: string;
@@ -29,7 +29,7 @@ const schema = new Schema<ISubscriptionPayment>(
   {
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     audience: { type: String, enum: ['rider', 'seller', 'provider'], required: true, index: true },
-    source: { type: String, enum: ['razorpay', 'admin'], required: true },
+    source: { type: String, enum: ['razorpay', 'admin', 'wallet'], required: true },
     plan: { type: Schema.Types.ObjectId, ref: 'SubscriptionPlan' },
     planName: { type: String, required: true },
     days: { type: Number, required: true },

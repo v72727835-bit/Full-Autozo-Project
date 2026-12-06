@@ -4,7 +4,8 @@ import { Linking, PermissionsAndroid, Platform, Pressable, StyleSheet, Text, Vie
 import { providerBookings, sendProviderLocation } from '../api/provider';
 import { colors } from '../theme';
 import { BookingRow } from '../types';
-import { LatLng, OsmMap } from './OsmMap';
+import { useAuth } from '../context/AuthContext';
+import { LatLng, OsmMap, TripKm } from './OsmMap';
 
 /** A job the provider has taken and not finished yet. */
 const RUNNING = ['accepted', 'on_the_way', 'in_progress'];
@@ -16,6 +17,8 @@ const RUNNING = ['accepted', 'on_the_way', 'in_progress'];
  * app, and it keeps sharing the provider's position with the customer.
  */
 export function LiveJobMap() {
+  const { me: account } = useAuth();
+  const [trip, setTrip] = useState<TripKm | null>(null);
   const [job, setJob] = useState<BookingRow | null>(null);
   const [me, setMe] = useState<LatLng | null>(null);
   const [issue, setIssue] = useState('');
@@ -77,6 +80,9 @@ export function LiveJobMap() {
 
   if (!job) return null;
   const loc = job.address.location;
+  // Where the trip started (first position after taking the job); before that, the provider's base.
+  const base = account?.providerApplication?.lat && account.providerApplication.lng ? { latitude: account.providerApplication.lat, longitude: account.providerApplication.lng } : null;
+  const start: LatLng | null = job.tripStart ? { latitude: job.tripStart.lat, longitude: job.tripStart.lng } : base;
   const openDirections = () => {
     if (!loc) return;
     const from = me ? `&origin=${me.latitude},${me.longitude}` : '';
@@ -86,7 +92,7 @@ export function LiveJobMap() {
   return (
     <View style={st.wrap}>
       {loc ? (
-        <OsmMap rider={me} destination={{ latitude: loc.lat, longitude: loc.lng }} height={190} />
+        <OsmMap rider={me} destination={{ latitude: loc.lat, longitude: loc.lng }} start={start} startLabel={job.tripStart ? 'Start' : 'Your base'} height={210} onTrip={setTrip} />
       ) : (
         <Text style={st.none}>The customer did not pin a location for this booking.</Text>
       )}
@@ -101,6 +107,12 @@ export function LiveJobMap() {
           </Pressable>
         ) : null}
       </View>
+      {loc && start ? (
+        <View style={st.legs}>
+          <Text style={st.leg}><Text style={st.going}>● Going</Text>  {job.tripStart ? 'From where you started' : 'From your base'} → customer{trip?.going != null ? ` · ${trip.going} km` : ''}</Text>
+          <Text style={st.leg}><Text style={st.back}>● Return</Text>  Customer → back to {job.tripStart ? 'where you started' : 'your base'}{trip?.back != null ? ` · ${trip.back} km` : ''}</Text>
+        </View>
+      ) : null}
       {issue ? <Text style={st.issue}>{issue}</Text> : null}
     </View>
   );
@@ -115,4 +127,8 @@ const st = StyleSheet.create({
   btnText: { color: '#fff', fontWeight: '800' },
   none: { padding: 14, color: colors.muted },
   issue: { backgroundColor: '#B45309', color: '#fff', padding: 10, fontWeight: '700' },
+  legs: { paddingHorizontal: 10, paddingBottom: 10, gap: 3 },
+  leg: { color: colors.text, fontSize: 12.5 },
+  going: { color: colors.primary, fontWeight: '800' },
+  back: { color: '#16A34A', fontWeight: '800' },
 });
