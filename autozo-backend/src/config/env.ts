@@ -19,6 +19,9 @@ const schema = z.object({
   FACEBOOK_APP_SECRET: z.string().optional(),
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
+  /** Set only on a white-label client's server: the licence it checks against the master panel. */
+  LICENSE_KEY: z.string().optional(),
+  LICENSE_URL: z.string().optional(),
   FREE_DELIVERY_ABOVE: z.coerce.number().min(0).default(499),
 });
 

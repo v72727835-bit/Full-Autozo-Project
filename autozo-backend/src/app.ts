@@ -10,6 +10,7 @@ import { errorHandler, notFound } from './middleware/error';
 import { parseRange } from './utils/range';
 import { findImage, isThumbName, thumbName } from './utils/imageStore';
 import routes from './routes';
+import { licenseGate } from './services/license.service';
 import { ensureSettings } from './services/settings.service';
 
 const app = express();
@@ -25,6 +26,7 @@ app.use(
   }),
 );
 app.use(compression());
+app.use('/api', licenseGate);
 app.use(express.json({ limit: '1mb' }));
 /* Uploaded images are served from the database; files written to disk by
    older builds are still served below for as long as they exist. */

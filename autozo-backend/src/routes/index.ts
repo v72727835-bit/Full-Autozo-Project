@@ -5,6 +5,7 @@ import * as auth from '../controllers/auth.controller';
 import adminRoutes from './admin';
 import * as cart from '../controllers/cart.controller';
 import * as catalog from '../controllers/catalog.controller';
+import * as reseller from '../controllers/reseller.controller';
 import * as orders from '../controllers/order.controller';
 import * as invoices from '../controllers/invoice.controller';
 import * as reviews from '../controllers/review.controller';
@@ -268,6 +269,8 @@ router.get('/rider/ring', protect, authorize('rider'), rider.touchRider, rider.m
 router.post('/rider/ring/:dispatchId/decline', protect, authorize('rider'), validate({ params: v.dispatchIdParam }), rider.declineRing);
 
 /* ============ Admin panel ============ */
+/* A white-label client's server checks its licence here (limited, reveals only active/why-not) */
+router.get('/reseller/license/:key', rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: true, legacyHeaders: false }), reseller.licenseCheck);
 router.use('/admin', invalidateOnWrite, adminRoutes);
 
 export default router;
