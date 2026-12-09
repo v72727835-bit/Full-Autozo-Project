@@ -186,6 +186,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       items: [
         { to: '/pages', label: 'Website Pages', icon: <IconReceipt />, perm: 'pages' },
         { to: '/team', label: 'Team & Access', icon: <IconShield />, perm: 'super' },
+        { to: '/white-label', label: 'White-label clients', icon: <IconLayers />, perm: 'super' },
         { to: '/settings', label: 'Settings', icon: <IconSettings /> },
       ],
     },
@@ -360,6 +361,7 @@ const PAGES: { label: string; to: string }[] = [
   { label: 'Subscriptions (rider & warehouse plans)', to: '/subscriptions' },
   { label: 'Customers', to: '/customers' },
   { label: 'Team & Access', to: '/team' },
+  { label: 'White-label clients', to: '/white-label' },
   { label: 'Settings', to: '/settings' },
 ];
 

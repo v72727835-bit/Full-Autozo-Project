@@ -46,6 +46,7 @@ const SubscriptionsPage = dynamic(() => import('./screens/SubscriptionsPage'), {
 const UsersPage = dynamic(() => import('./screens/UsersPage'), { ssr: false });
 const AdsPage = dynamic(() => import('./screens/AdsPage'), { ssr: false });
 const PagesPage = dynamic(() => import('./screens/PagesPage'), { ssr: false });
+const ResellerPage = dynamic(() => import('./screens/ResellerPage'), { ssr: false });
 const TeamPage = dynamic(() => import('./screens/TeamPage'), { ssr: false });
 
 /**
@@ -88,6 +89,7 @@ function routePermission(pathname: string): Permission | 'super' | null {
     '/theme': 'settings',
     '/integrations': 'integrations',
     '/team': 'super',
+    '/white-label': 'super',
   };
   return map[pathname] ?? null;
 }
@@ -156,6 +158,8 @@ function CurrentPage({ pathname, user }: { pathname: string; user: ReturnType<ty
       return <UsersPage fixedRole="rider" title="Riders" subtitle="Delivery partners authorised to collect and deliver autozo orders." />;
     case '/customers':
       return <UsersPage fixedRole="customer" title="Customers" subtitle="All customers registered on the autozo app and website." />;
+    case '/white-label':
+      return <ResellerPage />;
     case '/team':
       return <TeamPage />;
     case '/ads':
