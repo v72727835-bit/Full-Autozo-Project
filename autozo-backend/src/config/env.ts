@@ -20,6 +20,9 @@ const schema = z.object({
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   /** Set only on a white-label client's server: the licence it checks against the master panel. */
+  /** Master only: lets the reseller panel create one GitHub repository per white-label client. */
+  GITHUB_TOKEN: z.string().optional(),
+  GITHUB_OWNER: z.string().optional(),
   LICENSE_KEY: z.string().optional(),
   LICENSE_URL: z.string().optional(),
   FREE_DELIVERY_ABOVE: z.coerce.number().min(0).default(499),

@@ -949,18 +949,26 @@ export const confirmManualPayment = async (id: string): Promise<void> => { await
 export const rejectManualPayment = async (id: string, reason?: string): Promise<void> => { await api.post(`/admin/manual-payments/${id}/reject`, { reason }); };
 
 /* ---------- white-label reseller panel ---------- */
+export interface PanelLogos { web?: string; admin?: string; customerApp?: string; rider?: string; provider?: string; warehouse?: string }
+export interface ResellerServer { host?: string; port?: number; user?: string; authType?: 'password' | 'key'; dbName?: string; hasSecret?: boolean }
 export interface ResellerClientRow {
   _id: string; name: string; slug: string; status: 'draft' | 'active' | 'suspended'; plan: string; expiresAt?: string | null;
   licenseKey: string; lastSeenAt?: string | null; notes?: string;
   license: { ok: boolean; reason: string };
   domains: { web: string; admin: string; api: string };
   branding: { appName: string; tagline?: string; logo?: string; brand?: string; accent?: string; darkBrand?: string; supportEmail?: string; supportPhone?: string; address?: string; website?: string };
+  logos?: PanelLogos;
+  server?: ResellerServer;
+  github?: { repo?: string; url?: string; error?: string };
   owner?: { name?: string; email?: string; phone?: string };
 }
-export type ResellerClientInput = Partial<Omit<ResellerClientRow, '_id' | 'slug' | 'license' | 'licenseKey' | 'lastSeenAt'>>;
+export type ResellerClientInput = Partial<Omit<ResellerClientRow, '_id' | 'slug' | 'license' | 'licenseKey' | 'lastSeenAt' | 'github' | 'server'>> & {
+  server?: ResellerServer & { secret?: string };
+};
 export const fetchResellerClients = async (): Promise<ResellerClientRow[]> => (await api.get('/admin/reseller/clients')).data.data;
+export const fetchResellerClient = async (id: string): Promise<ResellerClientRow> => (await api.get(`/admin/reseller/clients/${id}`)).data.data;
 export const createResellerClient = async (body: ResellerClientInput): Promise<ResellerClientRow> => (await api.post('/admin/reseller/clients', body)).data.data;
-export const updateResellerClient = async (id: string, body: ResellerClientInput): Promise<ResellerClientRow> => (await api.patch(`/admin/reseller/clients/${id}`, body)).data.data;
+export const updateResellerClient = async (id: string, body: ResellerClientInput & { status?: string }): Promise<ResellerClientRow> => (await api.patch(`/admin/reseller/clients/${id}`, body)).data.data;
 export const deleteResellerClient = async (id: string) => (await api.delete(`/admin/reseller/clients/${id}`)).data.data;
 export const rotateResellerKey = async (id: string): Promise<ResellerClientRow> => (await api.post(`/admin/reseller/clients/${id}/rotate-key`)).data.data;
 export const fetchResellerBundle = async (id: string, ip: string): Promise<{ files: { name: string; content: string }[]; dns: { type: string; host: string; value: string }[] }> =>
