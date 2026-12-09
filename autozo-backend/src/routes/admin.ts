@@ -47,7 +47,10 @@ const purgeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: 10, standardHe
 router.get('/customers/purge', superAdminOnly, purge.previewCustomerPurge);
 router.post('/customers/purge', superAdminOnly, purgeLimiter, purge.purgeAllCustomers);
 /* White-label reseller panel: clients, branding, domains, licences, hand-over files (super admin only) */
+router.get('/reseller/enabled', reseller.enabled);
+router.use('/reseller', reseller.masterOnly);
 router.get('/reseller/clients', superAdminOnly, reseller.list);
+router.get('/reseller/clients/:id', superAdminOnly, validate({ params: v.idParam }), reseller.getOne);
 router.post('/reseller/clients', superAdminOnly, validate({ body: reseller.clientCreateBody }), reseller.create);
 router.patch('/reseller/clients/:id', superAdminOnly, validate({ params: v.idParam, body: reseller.clientUpdateBody }), reseller.update);
 router.delete('/reseller/clients/:id', superAdminOnly, validate({ params: v.idParam }), reseller.remove);

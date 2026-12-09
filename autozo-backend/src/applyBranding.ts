@@ -12,7 +12,7 @@ import { getSettingsDoc } from './services/settings.service';
 
 async function main() {
   const file = process.argv[2] ?? 'branding.json';
-  const b = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, string | undefined>;
+  const b = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, string | undefined> & { logos?: Record<string, string | undefined> };
   await connectDB();
   await getSettingsDoc();
   const clean = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== ''));
@@ -21,6 +21,8 @@ async function main() {
       name: b.appName, tagline: b.tagline, logo: b.logo, email: b.supportEmail, phone: b.supportPhone, address: b.address, website: b.website,
     })).map(([k, v]) => [`company.${k}`, v])),
     ...Object.fromEntries(Object.entries(clean({ brand: b.brand, accent: b.accent, darkBrand: b.darkBrand })).map(([k, v]) => [`theme.${k}`, v])),
+    ...Object.fromEntries(Object.entries(clean(b.logos ?? {})).map(([k, v]) => [`panelLogos.${k}`, v])),
+    ...(b.logos?.web && !b.logo ? { 'company.logo': b.logos.web } : {}),
     ...(b.supportPhone ? { supportPhone: b.supportPhone } : {}),
   };
   await Settings.updateOne({ key: 'global' }, { $set });

@@ -18,6 +18,12 @@ export interface IResellerClient {
     appName: string; tagline?: string; logo?: string; brand?: string; accent?: string; darkBrand?: string;
     supportEmail?: string; supportPhone?: string; address?: string; website?: string;
   };
+  /** One logo per panel (URLs). */
+  logos: { web?: string; admin?: string; customerApp?: string; rider?: string; provider?: string; warehouse?: string };
+  /** The client's own server: the database and the live apps run there; the code stays on the master. Secret is stored encrypted. */
+  server: { host?: string; port?: number; user?: string; authType?: 'password' | 'key'; secret?: string; dbName?: string };
+  /** Repository created on GitHub for this client. */
+  github?: { repo?: string; url?: string; error?: string };
   owner: { name?: string; email?: string; phone?: string };
   notes?: string;
   lastSeenAt?: Date | null;
@@ -43,6 +49,12 @@ const clientSchema = new Schema<IResellerClient>(
       supportEmail: { type: String, trim: true }, supportPhone: { type: String, trim: true },
       address: { type: String, trim: true }, website: { type: String, trim: true },
     },
+    logos: { web: String, admin: String, customerApp: String, rider: String, provider: String, warehouse: String },
+    server: {
+      host: { type: String, trim: true }, port: { type: Number, default: 22 }, user: { type: String, trim: true },
+      authType: { type: String, enum: ['password', 'key'], default: 'password' }, secret: { type: String, select: false }, dbName: { type: String, trim: true },
+    },
+    github: { repo: String, url: String, error: String },
     owner: { name: { type: String, trim: true }, email: { type: String, trim: true }, phone: { type: String, trim: true } },
     notes: { type: String, trim: true },
     lastSeenAt: { type: Date, default: null },

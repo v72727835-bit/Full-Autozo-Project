@@ -32,6 +32,22 @@ export interface BundleFile { name: string; content: string }
  * Everything needed to put this client live on a fresh VPS: environment files, nginx config,
  * branding file and one installer script. Secrets are generated here and shown once to the reseller.
  */
+/** Creates a private GitHub repository for the client, described "<name> - Bingoor White Label", holding its branding and hand-over files. */
+export async function createClientRepo(c: IResellerClient, files: BundleFile[], token: string, owner: string) {
+  const gh = (path: string, init: RequestInit) =>
+    fetch(`https://api.github.com${path}`, { ...init, headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': 'autozo-reseller' } });
+  const name = `${c.slug}-bingoor-white-label`;
+  const repo = await gh(`/user/repos`, { method: 'POST', body: JSON.stringify({ name, description: `${c.branding.appName} - Bingoor White Label`, private: true, auto_init: true }) });
+  if (!repo.ok) throw new Error(`GitHub said ${repo.status}: ${((await repo.json()) as { message?: string }).message ?? ''}`);
+  const url = ((await repo.json()) as { html_url: string }).html_url;
+  // Only non-secret files go to GitHub: never backend.env (it holds the database URL and JWT secrets).
+  for (const f of files.filter((x) => x.name !== 'backend.env')) {
+    const put = await gh(`/repos/${owner}/${name}/contents/${f.name}`, { method: 'PUT', body: JSON.stringify({ message: `Add ${f.name}`, content: Buffer.from(f.content).toString('base64') }) });
+    if (!put.ok) throw new Error(`Could not add ${f.name} (${put.status})`);
+  }
+  return { repo: name, url };
+}
+
 export function buildBundle(c: IResellerClient, opts: { masterApi: string; serverIp: string; mongoUri?: string }): BundleFile[] {
   const { web, admin, api } = c.domains;
   const secret = () => crypto.randomBytes(32).toString('hex');
@@ -47,7 +63,7 @@ export function buildBundle(c: IResellerClient, opts: { masterApi: string; serve
     '',
   ].join('\n');
   const apiUrl = `https://${api}/api/v1`;
-  const branding = JSON.stringify({ ...c.branding, brandName: c.branding.appName }, null, 2) + '\n';
+  const branding = JSON.stringify({ ...c.branding, brandName: c.branding.appName, logos: c.logos ?? {} }, null, 2) + '\n';
 
   const server = (host: string, port: number) => `server {
     listen 80;

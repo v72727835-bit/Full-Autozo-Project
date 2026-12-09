@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, useNavigate } from '../navigation';
+import { api } from '../api/client';
 import { fetchManualPayments, fetchAdminAlerts, fetchOrders, fetchWarehouseApplications, fetchProviderApplications, fetchProducts, fetchShops, fetchTickets, markAdminAlertsRead } from '../api/admin';
 import { useAuth } from '../context/AuthContext';
 import { askNotificationPermission, notifyNewOrders, playChime } from '../lib/alerts';
@@ -129,6 +130,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // The white-label panel exists only on the master (Autozo) server, never on a client's copy.
+  const [whiteLabelOn, setWhiteLabelOn] = useState(false);
+  useEffect(() => {
+    api.get('/admin/reseller/enabled').then((r) => setWhiteLabelOn(!!r.data?.data?.enabled)).catch(() => setWhiteLabelOn(false));
+  }, []);
+
   const allGroups: { title: string; items: NavItem[] }[] = [
     {
       title: 'Overview',
@@ -195,7 +202,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   // A sub-admin only sees the sections they were granted.
   const allowed = (perm?: Permission | 'super') => (!perm ? true : perm === 'super' ? isSuperAdmin(user) : can(user, perm));
   const groups = allGroups
-    .map((g) => ({ ...g, items: g.items.filter((i) => allowed(i.perm)) }))
+    .map((g) => ({ ...g, items: g.items.filter((i) => allowed(i.perm) && (i.to !== '/white-label' || whiteLabelOn)) }))
     .filter((g) => g.items.length > 0);
   const roleLabel = isSuperAdmin(user) ? 'Super Admin' : 'Sub-admin';
 
