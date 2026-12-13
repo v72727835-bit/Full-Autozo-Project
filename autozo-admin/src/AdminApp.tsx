@@ -35,6 +35,7 @@ const ShopsPage = dynamic(() => import('./screens/ShopsPage'), { ssr: false });
 const DeliveryPricingPage = dynamic(() => import('./screens/DeliveryPricingPage'), { ssr: false });
 const WarehouseRequestsPage = dynamic(() => import('./screens/WarehouseRequestsPage'), { ssr: false });
 const EnquiriesPage = dynamic(() => import('./screens/EnquiriesPage'), { ssr: false });
+const ServiceRequestsPage = dynamic(() => import('./screens/ServiceRequestsPage'), { ssr: false });
 const StandardCategoriesPage = dynamic(() => import('./screens/StandardCategoriesPage'), { ssr: false });
 const IntegrationsPage = dynamic(() => import('./screens/IntegrationsPage'), { ssr: false });
 const SellerApp = dynamic(() => import('./seller/SellerApp'), { ssr: false });
@@ -85,6 +86,7 @@ function routePermission(pathname: string): Permission | 'super' | null {
     '/customers': 'users',
     '/support': 'support',
     '/enquiries': 'enquiries',
+    '/service-requests': 'service_requests',
     '/delivery-pricing': 'settings',
     '/store-settings': 'settings',
     '/theme': 'settings',
@@ -188,6 +190,8 @@ function CurrentPage({ pathname, user }: { pathname: string; user: ReturnType<ty
       return <ServiceBookingsPage />;
     case '/enquiries':
       return <EnquiriesPage />;
+    case '/service-requests':
+      return <ServiceRequestsPage />;
     case '/store-settings':
       return <SettingsStorePage />;
     case '/theme':

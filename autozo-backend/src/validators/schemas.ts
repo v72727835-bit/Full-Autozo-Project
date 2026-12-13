@@ -575,6 +575,46 @@ export const enquiryBody = z.object({
   reason: z.string().trim().min(3).max(2000),
 });
 export const adminEnquiriesQuery = pagination.extend({ kind: z.enum(ENQUIRY_KINDS).optional() });
+
+/* ---------- "Request a service" ---------- */
+export const SERVICE_REQUEST_STATUSES = ['new', 'contacted', 'in_progress', 'completed', 'cancelled'] as const;
+const optionalText = (max: number) =>
+  z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().max(max).optional());
+export const serviceRequestBody = z.object({
+  fullName: z.string().trim().min(2).max(100),
+  mobile: indianPhone,
+  email: z.string().trim().toLowerCase().email().max(120),
+  otherPhone: optionalText(20),
+  category: z.preprocess((v) => (v === '' || v === 'other' ? undefined : v), objectId.optional()),
+  serviceName: z.string().trim().min(2).max(120),
+  details: z.string().trim().min(5).max(3000),
+  address: optionalText(300),
+  city: z.string().trim().min(2).max(80),
+  pincode: z.preprocess((v) => (v === '' ? undefined : v), z.string().trim().regex(/^\d{6}$/, 'Enter a 6-digit pincode').optional()),
+  preferredDate: z.preprocess((v) => (v === '' ? undefined : v), z.coerce.date().optional()),
+  preferredTime: optionalText(40),
+  budget: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.number().min(0).max(10_000_000).optional()),
+  contactBy: z.enum(['call', 'whatsapp', 'email']).default('call'),
+});
+export const serviceRequestTrackQuery = z.object({
+  number: z.string().trim().min(4).max(30),
+  mobile: indianPhone,
+});
+export const adminServiceRequestsQuery = pagination.extend({
+  status: z.enum(SERVICE_REQUEST_STATUSES).optional(),
+  q: z.string().trim().max(80).optional(),
+});
+export const adminServiceRequestUpdateBody = z
+  .object({
+    status: z.enum(SERVICE_REQUEST_STATUSES).optional(),
+    note: z.string().trim().max(1000).optional(),
+    customerNote: z.string().trim().max(1000).optional(),
+    adminNote: z.string().trim().max(3000).optional(),
+    quotedPrice: z.number().min(0).max(10_000_000).nullable().optional(),
+    assignedTo: z.string().trim().max(120).optional(),
+  })
+  .refine((b) => Object.keys(b).length > 0, 'Nothing to update');
+export const adminServiceRequestContactBody = z.object({ via: z.enum(['call', 'whatsapp', 'email']) });
 export const riderLongDistanceBody = z.object({ longDistance: z.boolean() });
 export const quoteQuery = z.object({
   addressId: z.string().trim().optional(),

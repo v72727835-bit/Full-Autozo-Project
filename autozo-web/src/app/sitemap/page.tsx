@@ -45,6 +45,7 @@ export default function Page() {
         <section className="card card-pad">
           <h2 className="h3">Contact forms</h2>
           <ul className={s.list}>
+            <li><Link href="/request-service">Request a service</Link></li>
             {FORMS.map((f) => (
               <li key={f.slug}><Link href={`/contact/${f.slug}`}>{f.title}</Link></li>
             ))}

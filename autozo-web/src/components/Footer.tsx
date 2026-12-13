@@ -150,6 +150,7 @@ export function Footer() {
 
           <nav className={s.col} aria-label="Get in touch">
             <div className={s.colTitle}>Get in touch</div>
+            <Link href="/request-service" className={s.colLink}>Request a service</Link>
             {/* The rider form is listed under Useful links with the other sign-ups. */}
             {FORMS.filter((f) => f.kind !== 'delivery_partner').map((f) => (
               <Link key={f.slug} href={`/contact/${f.slug}`} className={s.colLink}>

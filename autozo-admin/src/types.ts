@@ -427,6 +427,46 @@ export const ENQUIRY_LABELS: Record<string, string> = {
   complaint: 'Complaint to City manager',
 };
 
+export type ServiceRequestStatus = 'new' | 'contacted' | 'in_progress' | 'completed' | 'cancelled';
+
+export const SERVICE_REQUEST_STATUS_LABELS: Record<ServiceRequestStatus, string> = {
+  new: 'New',
+  contacted: 'Contacted',
+  in_progress: 'Work in progress',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};
+
+/** "Request a service" from the website: the team contacts the customer and fulfils it. */
+export interface ServiceRequest {
+  _id: string;
+  requestNumber: string;
+  user?: { _id: string; name: string; phone?: string; email?: string } | string;
+  fullName: string;
+  mobile: string;
+  email: string;
+  otherPhone?: string;
+  category?: { _id: string; name: string; slug: string } | string;
+  serviceName: string;
+  details: string;
+  address?: string;
+  city: string;
+  pincode?: string;
+  preferredDate?: string;
+  preferredTime?: string;
+  budget?: number;
+  contactBy: 'call' | 'whatsapp' | 'email';
+  status: ServiceRequestStatus;
+  customerNote?: string;
+  adminNote?: string;
+  quotedPrice?: number;
+  assignedTo?: string;
+  history: { status: ServiceRequestStatus; note?: string; by?: string; at: string }[];
+  contactLog: { via: 'call' | 'whatsapp' | 'email'; by?: string; at: string }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Enquiry {
   _id: string;
   kind: string;
@@ -533,7 +573,7 @@ export interface RiderTotals {
 
 export interface AdminAlert {
   _id: string;
-  type: 'rider_paused' | 'warehouse_registered' | 'provider_registered';
+  type: 'rider_paused' | 'warehouse_registered' | 'provider_registered' | 'service_request';
   message: string;
   rider?: { _id: string; name: string; email?: string } | string;
   read: boolean;
