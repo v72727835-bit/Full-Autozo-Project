@@ -60,6 +60,14 @@ export default function ServicesPage() {
         {' '}<Link href="/provider-register" style={{ fontWeight: 700 }}>Offer your services →</Link>
       </p>
 
+      <Link href="/request-service" className="card card-pad" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16, textDecoration: 'none', color: 'inherit', border: '1px solid var(--brand-line)', background: 'var(--brand-tint)' }}>
+        <span>
+          <b>Can&apos;t find what you need?</b>
+          <span className="body-sm" style={{ display: 'block' }}>Request any service and our team will contact you.</span>
+        </span>
+        <span className="btn btn-sm btn-primary">Request a service</span>
+      </Link>
+
       <Input
         value={q}
         onChange={(e) => setQ(e.target.value)}
@@ -94,7 +102,7 @@ export default function ServicesPage() {
       {loading ? (
         <PageLoader label="Loading services…" />
       ) : services.length === 0 ? (
-        <EmptyState icon="search" title="No services found" body="Try another category or search term." />
+        <EmptyState icon="search" title="No services found" body="Try another category or search term, or request it and our team will arrange it." action={<Link href={`/request-service${q.trim() ? `?service=${encodeURIComponent(q.trim())}` : ''}`} className="btn btn-md btn-primary">Request this service</Link>} />
       ) : (
         <div className="service-grid" style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
           {services.map((s) => (

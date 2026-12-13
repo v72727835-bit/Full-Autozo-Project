@@ -15,7 +15,7 @@ import s from './LocationGate.module.css';
 export const OPEN_LOCATION_EVENT = 'autozo:open-location';
 
 /** Pages that work without a delivery area (sign-in, sign-up, partner forms, help). */
-const SKIP = ['/login', '/signup', '/forgot-password', '/warehouse-register', '/seller-partner', '/delivery-partner', '/pay', '/help', '/contact', '/blog'];
+const SKIP = ['/login', '/signup', '/forgot-password', '/warehouse-register', '/seller-partner', '/delivery-partner', '/pay', '/help', '/contact', '/blog', '/request-service'];
 
 interface Hit {
   display_name: string;

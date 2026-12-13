@@ -27,6 +27,7 @@ export const ADMIN_PERMISSIONS = [
   { key: 'media', label: 'Media & notices' },
   { key: 'support', label: 'Support' },
   { key: 'enquiries', label: 'Enquiries' },
+  { key: 'service_requests', label: 'Service requests' },
   { key: 'settings', label: 'Settings' },
   { key: 'integrations', label: 'Integrations' },
 ] as const;
@@ -72,6 +73,7 @@ const SECTION_MAP: Array<{ test: RegExp; perm: AdminPermission }> = [
   { test: /(?:^|\/)notices(?:\/|$)/, perm: 'media' },
   { test: /(?:^|\/)tickets(?:\/|$)/, perm: 'support' },
   { test: /(?:^|\/)enquiries(?:\/|$)/, perm: 'enquiries' },
+  { test: /(?:^|\/)service-requests(?:\/|$)/, perm: 'service_requests' },
 ];
 
 export function permissionForPath(path: string): AdminPermission | null {

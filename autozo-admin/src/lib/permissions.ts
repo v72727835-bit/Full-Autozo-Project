@@ -22,6 +22,7 @@ export const ALL_PERMISSIONS = [
   'media',
   'support',
   'enquiries',
+  'service_requests',
   'settings',
   'integrations',
 ] as const;

@@ -14,6 +14,7 @@ import * as rider from '../controllers/rider.controller';
 import * as wallet from '../controllers/riderWallet.controller';
 import * as extra from '../controllers/adminExtra.controller';
 import * as support from '../controllers/support.controller';
+import * as serviceReq from '../controllers/serviceRequest.controller';
 import * as seller from '../controllers/seller.controller';
 import * as provider from '../controllers/provider.controller';
 import * as providerWallet from '../controllers/providerWallet.controller';
@@ -100,6 +101,10 @@ router.post('/ads/:id/click', validate({ params: v.idParam }), ads.clickAd);
 /* Content pages (Terms, Privacy, …) written in the admin panel. */
 router.get('/pages/:slug', catalogCache, validate({ params: v.slugParam }), pages.getPublicPage);
 router.post('/enquiries', authLimiter, validate({ body: v.enquiryBody }), support.createEnquiry);
+/* "Request a service": anyone can ask; the team follows up from the admin panel. */
+router.post('/service-requests', authLimiter, validate({ body: v.serviceRequestBody }), serviceReq.createServiceRequest);
+router.get('/service-requests/track', authLimiter, validate({ query: v.serviceRequestTrackQuery }), serviceReq.trackServiceRequest);
+router.get('/me/service-requests', ...customerOnly, serviceReq.myServiceRequests);
 router.post('/products/:id/notify', validate({ params: v.idParam, body: v.notifyMeBody }), support.notifyMe);
 
 /* ============ Chat with customer care (login) ============ */

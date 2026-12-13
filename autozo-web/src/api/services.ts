@@ -179,3 +179,55 @@ export const priceLabel = (price: number, unit: string, s?: { includedKm?: numbe
   const suffix = unit === 'hourly' ? ' / hr' : unit === 'visit' ? ' / visit' : '';
   return `₹${price}${suffix}`;
 };
+
+/* ---------------- "Request a service" (any service, the team follows up) ---------------- */
+
+export type ServiceRequestStatus = 'new' | 'contacted' | 'in_progress' | 'completed' | 'cancelled';
+
+export interface ServiceRequestBody {
+  fullName: string;
+  mobile: string;
+  email: string;
+  otherPhone?: string;
+  category?: string;
+  serviceName: string;
+  details: string;
+  address?: string;
+  city: string;
+  pincode?: string;
+  preferredDate?: string;
+  preferredTime?: string;
+  budget?: number;
+  contactBy: 'call' | 'whatsapp' | 'email';
+}
+
+/** What the customer sees when tracking a request. */
+export interface ServiceRequestStatusView {
+  _id: string;
+  requestNumber: string;
+  serviceName: string;
+  status: ServiceRequestStatus;
+  statusLabel: string;
+  customerNote?: string;
+  quotedPrice?: number;
+  city: string;
+  preferredDate?: string;
+  history: { status: ServiceRequestStatus; note?: string; at: string }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const sendServiceRequest = async (body: ServiceRequestBody): Promise<{ requestNumber: string; message: string }> => {
+  const { data } = await api.post('/service-requests', body);
+  return data.data as { requestNumber: string; message: string };
+};
+
+export const trackServiceRequest = async (number: string, mobile: string): Promise<ServiceRequestStatusView> => {
+  const { data } = await api.get('/service-requests/track', { params: { number, mobile } });
+  return data.data as ServiceRequestStatusView;
+};
+
+export const myServiceRequests = async (): Promise<ServiceRequestStatusView[]> => {
+  const { data } = await api.get('/me/service-requests');
+  return data.data as ServiceRequestStatusView[];
+};

@@ -1,6 +1,6 @@
 import { api } from './client';
 import { CompressOptions, prepareImage, runLimited } from '../lib/imageCompress';
-import { WarehouseApplication, StandardCategory, Enquiry, SellerRow, SellerStats, SellerProfile, AdminAlert, AdminUser, AppUser, Banner, Category, Notice, RiderRow, RiderTotals, Settings, StockAlert, Ticket, Coupon, DashboardStats, Order, OrderStatus, PageMeta, Product, Shop, AdCampaign, AdPlacement, ContentPage, ContentPageSummary, PermissionDef, TeamMember, ProviderApplication, ServiceCategoryRow, ServiceRow, ServiceBookingRow, RingItem } from '../types';
+import { ServiceRequest, ServiceRequestStatus, WarehouseApplication, StandardCategory, Enquiry, SellerRow, SellerStats, SellerProfile, AdminAlert, AdminUser, AppUser, Banner, Category, Notice, RiderRow, RiderTotals, Settings, StockAlert, Ticket, Coupon, DashboardStats, Order, OrderStatus, PageMeta, Product, Shop, AdCampaign, AdPlacement, ContentPage, ContentPageSummary, PermissionDef, TeamMember, ProviderApplication, ServiceCategoryRow, ServiceRow, ServiceBookingRow, RingItem } from '../types';
 
 interface Paged<T> {
   items: T[];
@@ -348,6 +348,24 @@ export const setRiderLongDistance = async (id: string, longDistance: boolean): P
 };
 
 /* ---------- contact forms ---------- */
+/* ---------- "Request a service" ---------- */
+export const fetchServiceRequests = async (params: { page?: number; limit?: number; status?: ServiceRequestStatus; q?: string }) => {
+  const { data } = await api.get('/admin/service-requests', { params });
+  return {
+    items: data.data as ServiceRequest[],
+    meta: data.meta as PageMeta & { counts: Record<ServiceRequestStatus, number> },
+  };
+};
+export const updateServiceRequest = async (
+  id: string,
+  body: { status?: ServiceRequestStatus; note?: string; customerNote?: string; adminNote?: string; quotedPrice?: number | null; assignedTo?: string },
+): Promise<ServiceRequest> => (await api.patch(`/admin/service-requests/${id}`, body)).data.data;
+export const logServiceRequestContact = async (id: string, via: 'call' | 'whatsapp' | 'email'): Promise<ServiceRequest> =>
+  (await api.post(`/admin/service-requests/${id}/contact`, { via })).data.data;
+export const deleteServiceRequest = async (id: string): Promise<void> => {
+  await api.delete(`/admin/service-requests/${id}`);
+};
+
 export const fetchEnquiries = (params: { page?: number; limit?: number; kind?: string }) => paged<Enquiry>('/admin/enquiries', params);
 export const deleteEnquiry = async (id: string): Promise<void> => {
   await api.delete(`/admin/enquiries/${id}`);
