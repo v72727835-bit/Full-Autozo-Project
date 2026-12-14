@@ -1,0 +1,43 @@
+# Read-only check of the crypto MCP connector: what Claude's connector requested (nginx log,
+# no client IPs) and how the public URLs answer from outside.
+name: Crypto MCP diagnose
+
+on:
+  push:
+    branches: [add-crypto-mcp]
+    paths:
+      - 'crypto-analysis-mcp/deploy/diagnose.sh'
+      - '.github/workflows/crypto-mcp-diagnose.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Public answers
+        run: |
+          for p in /.well-known/oauth-protected-resource/mcp/server /.well-known/oauth-protected-resource /.well-known/oauth-authorization-server /.well-known/openid-configuration /register; do
+            printf 'GET  %-52s %s\n' "$p" "$(curl -s -o /tmp/b -m 20 -w '%{http_code} %{content_type}' "https://autozo.org$p") $(head -c 80 /tmp/b | tr -d '\n')"
+          done
+          printf 'GET  /mcp/server (sse)  %s\n' "$(curl -s -o /dev/null -m 20 -w '%{http_code} %{content_type}' -H 'Accept: text/event-stream' https://autozo.org/mcp/server)"
+          printf 'POST initialize        %s\n' "$(curl -s -m 20 -D /tmp/h -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' https://autozo.org/mcp/server -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"diag","version":"1"}}}' | head -c 200)"
+          grep -i -E '^(HTTP|content-type|mcp-session)' /tmp/h
+      - name: Configure SSH
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SERVER_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Server logs
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
+        run: |
+          ssh -p "${SERVER_PORT:-22}" -i ~/.ssh/deploy_key -o BatchMode=yes "root@$SERVER_HOST" bash -s < crypto-analysis-mcp/deploy/diagnose.sh
