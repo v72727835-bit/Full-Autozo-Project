@@ -95,7 +95,8 @@ async function enrichPositions(positions: FuturesPosition[]) {
     });
 }
 
-export function createServer(): McpServer {
+export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
+  const publicMode = opts.publicMode ?? config.publicMode;
   const server = new McpServer({ name: SERVER_NAME, version: "1.0.0" }, { instructions: INSTRUCTIONS });
 
   /* ---------------------------- Market data ---------------------------- */
@@ -538,86 +539,89 @@ export function createServer(): McpServer {
   );
 
   /* --------------------- Account (read-only key) ---------------------- */
+  // Not registered at all in public mode, so no account data can ever be served.
+  if (!publicMode) {
 
-  server.registerTool(
-    "get_account_balances",
-    {
-      title: "CoinDCX balances (read-only)",
-      description: "Futures wallet balances (INR / USDT) and non-zero spot balances from CoinDCX, using a read-only API key.",
-      inputSchema: {},
-      annotations: { readOnlyHint: true, openWorldHint: true },
-    },
-    wrap(async () => {
-      if (!hasCoinDCXKeys()) return { configured: false, message: NO_KEYS };
-      const { data, errors } = await settle({ futuresWallets: () => coindcxFuturesWallets(), spot: () => coindcxSpotBalances() });
-      return { configured: true, ...data, errors };
-    }),
-  );
-
-  server.registerTool(
-    "get_futures_positions",
-    {
-      title: "Open futures positions (read-only)",
-      description: "Open CoinDCX futures positions with entry, live mark price, unrealized PnL, ROE, leverage, liquidation price, TP/SL and distance to liquidation and stop.",
-      inputSchema: { marginCurrencies: z.array(z.enum(["USDT", "INR"])).optional() },
-      annotations: { readOnlyHint: true, openWorldHint: true },
-    },
-    wrap(async ({ marginCurrencies }) => {
-      if (!hasCoinDCXKeys()) return { configured: false, message: NO_KEYS };
-      const positions = await enrichPositions(await coindcxPositions(marginCurrencies ?? config.coindcxMarginCurrencies));
-      return { configured: true, openPositions: positions.length, positions, note: "PnL is in the pair's quote currency (USDT); INR-margined positions settle at CoinDCX's INR rate." };
-    }),
-  );
-
-  server.registerTool(
-    "check_position_risk",
-    {
-      title: "Position risk check (read-only)",
-      description: "Flags open positions that are close to liquidation or to their stop loss, or that have no stop loss. Useful for a scheduled check.",
-      inputSchema: {
-        liquidationWarnPct: z.number().positive().default(5).describe("Warn when price is within this % of liquidation"),
-        stopWarnPct: z.number().positive().default(1).describe("Warn when price is within this % of the stop loss"),
+    server.registerTool(
+      "get_account_balances",
+      {
+        title: "CoinDCX balances (read-only)",
+        description: "Futures wallet balances (INR / USDT) and non-zero spot balances from CoinDCX, using a read-only API key.",
+        inputSchema: {},
+        annotations: { readOnlyHint: true, openWorldHint: true },
       },
-      annotations: { readOnlyHint: true, openWorldHint: true },
-    },
-    wrap(async ({ liquidationWarnPct, stopWarnPct }) => {
-      if (!hasCoinDCXKeys()) return { configured: false, message: NO_KEYS };
-      const positions = await enrichPositions(await coindcxPositions());
-      const alerts: { pair: string; level: "danger" | "warning" | "info"; message: string }[] = [];
-      for (const p of positions) {
-        if (p.distanceToLiquidationPct !== null && p.distanceToLiquidationPct <= liquidationWarnPct)
-          alerts.push({ pair: p.pair, level: "danger", message: `${p.side} ${p.pair}: price ${p.markPrice} is ${p.distanceToLiquidationPct}% from liquidation at ${p.liquidationPrice}.` });
-        if (p.distanceToStopPct !== null && p.distanceToStopPct <= stopWarnPct)
-          alerts.push({ pair: p.pair, level: "warning", message: `${p.side} ${p.pair}: price ${p.markPrice} is ${p.distanceToStopPct}% from the stop loss at ${p.stopLoss}.` });
-        if (!p.hasStopLoss) alerts.push({ pair: p.pair, level: "warning", message: `${p.side} ${p.pair} has no stop loss set.` });
-      }
-      return { checkedAt: new Date().toISOString(), openPositions: positions.length, alerts, allClear: alerts.length === 0, positions };
-    }),
-  );
+      wrap(async () => {
+        if (!hasCoinDCXKeys()) return { configured: false, message: NO_KEYS };
+        const { data, errors } = await settle({ futuresWallets: () => coindcxFuturesWallets(), spot: () => coindcxSpotBalances() });
+        return { configured: true, ...data, errors };
+      }),
+    );
 
-  server.registerTool(
-    "get_futures_trade_history",
-    {
-      title: "Futures trade history (read-only)",
-      description: "Recent CoinDCX futures fills, and optionally realized PnL / fee / funding transactions.",
-      inputSchema: {
-        pair: z.string().optional(),
-        fromDate: z.string().optional().describe("YYYY-MM-DD"),
-        toDate: z.string().optional().describe("YYYY-MM-DD"),
-        size: z.number().int().min(1).max(100).default(50),
-        includePnlTransactions: z.boolean().default(false),
+    server.registerTool(
+      "get_futures_positions",
+      {
+        title: "Open futures positions (read-only)",
+        description: "Open CoinDCX futures positions with entry, live mark price, unrealized PnL, ROE, leverage, liquidation price, TP/SL and distance to liquidation and stop.",
+        inputSchema: { marginCurrencies: z.array(z.enum(["USDT", "INR"])).optional() },
+        annotations: { readOnlyHint: true, openWorldHint: true },
       },
-      annotations: { readOnlyHint: true, openWorldHint: true },
-    },
-    wrap(async ({ pair, fromDate, toDate, size, includePnlTransactions }) => {
-      if (!hasCoinDCXKeys()) return { configured: false, message: NO_KEYS };
-      const { data, errors } = await settle({
-        trades: () => coindcxTradeHistory({ pair: pair ? normalizeSymbol(pair).coindcx : undefined, fromDate, toDate, size }),
-        ...(includePnlTransactions ? { pnlTransactions: () => coindcxPnlTransactions({ size }) } : {}),
-      });
-      return { configured: true, ...data, errors };
-    }),
-  );
+      wrap(async ({ marginCurrencies }) => {
+        if (!hasCoinDCXKeys()) return { configured: false, message: NO_KEYS };
+        const positions = await enrichPositions(await coindcxPositions(marginCurrencies ?? config.coindcxMarginCurrencies));
+        return { configured: true, openPositions: positions.length, positions, note: "PnL is in the pair's quote currency (USDT); INR-margined positions settle at CoinDCX's INR rate." };
+      }),
+    );
+
+    server.registerTool(
+      "check_position_risk",
+      {
+        title: "Position risk check (read-only)",
+        description: "Flags open positions that are close to liquidation or to their stop loss, or that have no stop loss. Useful for a scheduled check.",
+        inputSchema: {
+          liquidationWarnPct: z.number().positive().default(5).describe("Warn when price is within this % of liquidation"),
+          stopWarnPct: z.number().positive().default(1).describe("Warn when price is within this % of the stop loss"),
+        },
+        annotations: { readOnlyHint: true, openWorldHint: true },
+      },
+      wrap(async ({ liquidationWarnPct, stopWarnPct }) => {
+        if (!hasCoinDCXKeys()) return { configured: false, message: NO_KEYS };
+        const positions = await enrichPositions(await coindcxPositions());
+        const alerts: { pair: string; level: "danger" | "warning" | "info"; message: string }[] = [];
+        for (const p of positions) {
+          if (p.distanceToLiquidationPct !== null && p.distanceToLiquidationPct <= liquidationWarnPct)
+            alerts.push({ pair: p.pair, level: "danger", message: `${p.side} ${p.pair}: price ${p.markPrice} is ${p.distanceToLiquidationPct}% from liquidation at ${p.liquidationPrice}.` });
+          if (p.distanceToStopPct !== null && p.distanceToStopPct <= stopWarnPct)
+            alerts.push({ pair: p.pair, level: "warning", message: `${p.side} ${p.pair}: price ${p.markPrice} is ${p.distanceToStopPct}% from the stop loss at ${p.stopLoss}.` });
+          if (!p.hasStopLoss) alerts.push({ pair: p.pair, level: "warning", message: `${p.side} ${p.pair} has no stop loss set.` });
+        }
+        return { checkedAt: new Date().toISOString(), openPositions: positions.length, alerts, allClear: alerts.length === 0, positions };
+      }),
+    );
+
+    server.registerTool(
+      "get_futures_trade_history",
+      {
+        title: "Futures trade history (read-only)",
+        description: "Recent CoinDCX futures fills, and optionally realized PnL / fee / funding transactions.",
+        inputSchema: {
+          pair: z.string().optional(),
+          fromDate: z.string().optional().describe("YYYY-MM-DD"),
+          toDate: z.string().optional().describe("YYYY-MM-DD"),
+          size: z.number().int().min(1).max(100).default(50),
+          includePnlTransactions: z.boolean().default(false),
+        },
+        annotations: { readOnlyHint: true, openWorldHint: true },
+      },
+      wrap(async ({ pair, fromDate, toDate, size, includePnlTransactions }) => {
+        if (!hasCoinDCXKeys()) return { configured: false, message: NO_KEYS };
+        const { data, errors } = await settle({
+          trades: () => coindcxTradeHistory({ pair: pair ? normalizeSymbol(pair).coindcx : undefined, fromDate, toDate, size }),
+          ...(includePnlTransactions ? { pnlTransactions: () => coindcxPnlTransactions({ size }) } : {}),
+        });
+        return { configured: true, ...data, errors };
+      }),
+    );
+  }
 
   /* ------------------------------- Health ------------------------------- */
 
@@ -632,8 +636,10 @@ export function createServer(): McpServer {
     wrap(async () => ({
       name: SERVER_NAME,
       readOnly: true,
+      publicMode,
+      accountTools: publicMode ? "disabled (public mode): no account data is served" : "enabled",
       tradingCapability: "none: no order, TP/SL, leverage, margin or transfer endpoints exist in this server",
-      accountKeyConfigured: hasCoinDCXKeys(),
+      accountKeyConfigured: !publicMode && hasCoinDCXKeys(),
       marginCurrencies: config.coindcxMarginCurrencies,
       liquidations: liquidationStatus(),
       whaleStream: whaleSummary(1, 0).stream,

@@ -11,13 +11,22 @@ function list(v: string | undefined, def: string[]): string[] {
   return v.split(",").map((s) => s.trim()).filter(Boolean);
 }
 
+const publicMode = bool(process.env.PUBLIC_MODE, false);
+
 export const config = {
+  /**
+   * Public mode: the HTTP endpoint needs no secret, the CoinDCX account tools are not registered
+   * at all and the CoinDCX key is ignored, so no account data can ever be served. Market analysis only.
+   */
+  publicMode,
+  /** Max MCP requests per minute per client IP on the HTTP endpoint (0 = no limit). */
+  rateLimitPerMinute: Number(process.env.RATE_LIMIT_PER_MINUTE || 60),
   host: process.env.HOST || "127.0.0.1",
   port: Number(process.env.PORT || 3333),
   /** Secret that protects the HTTP endpoint: /mcp/<secret> or "Authorization: Bearer <secret>". */
   mcpSecret: process.env.MCP_SECRET || "",
-  coindcxApiKey: process.env.COINDCX_API_KEY || "",
-  coindcxApiSecret: process.env.COINDCX_API_SECRET || "",
+  coindcxApiKey: publicMode ? "" : process.env.COINDCX_API_KEY || "",
+  coindcxApiSecret: publicMode ? "" : process.env.COINDCX_API_SECRET || "",
   /** Margin currencies to read positions for (INR-M and USDT-M futures). */
   coindcxMarginCurrencies: list(process.env.COINDCX_MARGIN_CURRENCIES, ["USDT", "INR"]),
   enableLiquidationStream: bool(process.env.ENABLE_LIQUIDATION_STREAM, true),
@@ -32,5 +41,6 @@ export const config = {
 };
 
 export function hasCoinDCXKeys(): boolean {
+  if (config.publicMode) return false;
   return Boolean(config.coindcxApiKey && config.coindcxApiSecret);
 }

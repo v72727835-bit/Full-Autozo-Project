@@ -83,6 +83,12 @@ if [ ! -f .env ]; then
   chmod 600 .env
   say "Created $APP_DIR/.env with a new MCP_SECRET (port $PORT). Add the CoinDCX read-only key there yourself if you want account tools."
 fi
+# Public mode (no secret, account tools off) when the deploy asks for it.
+if [ -n "${SET_PUBLIC_MODE:-}" ]; then
+  if grep -qE '^PUBLIC_MODE=' .env; then sed -i "s/^PUBLIC_MODE=.*/PUBLIC_MODE=$SET_PUBLIC_MODE/" .env
+  else printf '\nPUBLIC_MODE=%s\n' "$SET_PUBLIC_MODE" >> .env; fi
+  say "PUBLIC_MODE=$SET_PUBLIC_MODE"
+fi
 PORT="$(grep -E '^PORT=' .env | cut -d= -f2)"
 mkdir -p data
 
@@ -135,6 +141,16 @@ summary="$(printf '%s' "$resp" | "$NODE" -e '
 printf '   %s\n' "$summary"
 [ "$live" = 1 ] || die "live market call failed"
 say "Live call: OK"
+
+if grep -qE '^PUBLIC_MODE=(1|true|yes|on)$' .env; then
+  tools="$(curl -sS -m 20 "http://127.0.0.1:$PORT/mcp" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+    -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' || true)"
+  printf '%s' "$tools" | grep -q '"get_price"' || die "public mode: tools/list without a secret did not work"
+  if printf '%s' "$tools" | grep -qE 'get_account_balances|get_futures_positions|check_position_risk|get_futures_trade_history'; then
+    die "public mode: account tools are still listed"
+  fi
+  say "Public mode: works without a secret, account tools are off"
+fi
 
 say "Done. App: $APP_DIR  Port: $PORT  PM2 name: $APP_NAME"
 say "Connector URL path: /mcp/<MCP_SECRET from $APP_DIR/.env> (needs an HTTPS subdomain in front of 127.0.0.1:$PORT)"

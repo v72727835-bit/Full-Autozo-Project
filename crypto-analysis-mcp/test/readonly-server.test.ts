@@ -7,7 +7,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { config } from "../src/config.js";
 import { createServer } from "../src/server.js";
-import { startHttp } from "../src/http.js";
+import { clientIp, createRateLimiter, startHttp } from "../src/http.js";
 import { READ_ONLY_ENDPOINTS, coindcxPositions, isAllowedPrivateCall, setPrivateTransport, signBody } from "../src/sources/coindcx.js";
 
 afterEach(() => {
@@ -130,5 +130,61 @@ describe("HTTP transport", () => {
   });
   it("refuses to start with a weak secret", () => {
     expect(() => startHttp({ host: "127.0.0.1", port: port + 1, secret: "short" })).toThrow();
+  });
+});
+
+describe("public mode", () => {
+  const port = 40100 + Math.floor(Math.random() * 800);
+  const http = startHttp({ host: "127.0.0.1", port, secret: "", publicMode: true, rateLimitPerMinute: 5 });
+  afterAll(() => new Promise<void>((r) => http.close(() => r())));
+
+  it("registers no account tools", async () => {
+    const server = createServer({ publicMode: true });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await server.connect(a);
+    const client = new Client({ name: "test", version: "1" });
+    await client.connect(b);
+    const names = (await client.listTools()).tools.map((t) => t.name);
+    for (const n of ["get_account_balances", "get_futures_positions", "check_position_risk", "get_futures_trade_history"]) expect(names).not.toContain(n);
+    expect(names).toContain("get_price");
+    const r = await client.callTool({ name: "server_status", arguments: {} });
+    expect(JSON.parse((r.content as { text: string }[])[0].text)).toMatchObject({ publicMode: true, accountKeyConfigured: false });
+  });
+  it("serves /mcp without a secret over HTTP, account tools absent", async () => {
+    const client = new Client({ name: "test", version: "1" });
+    await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`)));
+    const names = (await client.listTools()).tools.map((t) => t.name);
+    expect(names).not.toContain("get_futures_positions");
+    expect(names).toContain("calculate_trade_risk");
+    await client.close();
+  });
+  it("rate limits per IP with 429", async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 8; i++) {
+      const r = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "X-Forwarded-For": "203.0.113.9" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      });
+      statuses.push(r.status);
+    }
+    expect(statuses.slice(-1)[0]).toBe(429);
+    expect(statuses[0]).toBe(200);
+  });
+});
+
+describe("rate limiter and client IP", () => {
+  it("allows N per minute, then resets", () => {
+    let t = 0;
+    const allow = createRateLimiter(2, () => t);
+    expect([allow("a"), allow("a"), allow("a"), allow("b")]).toEqual([true, true, false, true]);
+    t = 60_000;
+    expect(allow("a")).toBe(true);
+  });
+  it("uses only the proxy-appended forwarded address from localhost", () => {
+    const mk = (remoteAddress: string, xff?: string) => ({ socket: { remoteAddress }, headers: xff ? { "x-forwarded-for": xff } : {} }) as never;
+    expect(clientIp(mk("127.0.0.1", "1.1.1.1, 9.9.9.9"))).toBe("9.9.9.9");
+    expect(clientIp(mk("8.8.8.8", "1.1.1.1"))).toBe("8.8.8.8");
+    expect(clientIp(mk("127.0.0.1"))).toBe("127.0.0.1");
   });
 });

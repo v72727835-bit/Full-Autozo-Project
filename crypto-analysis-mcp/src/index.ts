@@ -16,8 +16,20 @@ async function main() {
     console.error("crypto-analysis-mcp running on stdio (read-only)");
     return;
   }
-  const http = startHttp({ host: config.host, port: config.port, secret: config.mcpSecret });
-  http.on("listening", () => console.log(`crypto-analysis-mcp listening on http://${config.host}:${config.port}/mcp/<MCP_SECRET> (read-only)`));
+  const http = startHttp({
+    host: config.host,
+    port: config.port,
+    secret: config.mcpSecret,
+    publicMode: config.publicMode,
+    rateLimitPerMinute: config.rateLimitPerMinute,
+  });
+  http.on("listening", () =>
+    console.log(
+      config.publicMode
+        ? `crypto-analysis-mcp listening on http://${config.host}:${config.port}/mcp (PUBLIC mode: no secret, account tools off, read-only)`
+        : `crypto-analysis-mcp listening on http://${config.host}:${config.port}/mcp/<MCP_SECRET> (read-only)`,
+    ),
+  );
   const stop = () => http.close(() => process.exit(0));
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);

@@ -25,25 +25,64 @@ function send(res: ServerResponse, status: number, body: unknown) {
   res.end(JSON.stringify(body));
 }
 
+/** Fixed one-minute window per client IP. */
+export function createRateLimiter(perMinute: number, now: () => number = Date.now) {
+  const hits = new Map<string, { start: number; count: number }>();
+  return (ip: string): boolean => {
+    if (!perMinute || perMinute <= 0) return true;
+    const t = now();
+    const e = hits.get(ip);
+    if (!e || t - e.start >= 60_000) {
+      if (hits.size > 10_000) for (const [k, v] of hits) if (t - v.start >= 60_000) hits.delete(k);
+      hits.set(ip, { start: t, count: 1 });
+      return true;
+    }
+    e.count += 1;
+    return e.count <= perMinute;
+  };
+}
+
+/**
+ * The caller's IP. Only from a local reverse proxy is X-Forwarded-For used, and then only its
+ * last entry, which nginx appends itself (earlier entries can be faked by the client).
+ */
+export function clientIp(req: Pick<IncomingMessage, "headers" | "socket">): string {
+  const remote = req.socket.remoteAddress ?? "";
+  const local = remote === "127.0.0.1" || remote === "::1" || remote === "::ffff:127.0.0.1";
+  const fwd = req.headers["x-forwarded-for"];
+  if (local && fwd) return String(Array.isArray(fwd) ? fwd[fwd.length - 1] : fwd).split(",").pop()!.trim() || remote;
+  return remote;
+}
+
 /**
  * Stateless Streamable HTTP endpoint. Reachable at /mcp/<MCP_SECRET> (for clients that
  * only take a URL, like Claude custom connectors) or at /mcp with "Authorization: Bearer <MCP_SECRET>".
+ * In public mode /mcp needs no secret (the account tools are then not registered at all).
  */
-export function startHttp(opts: { host: string; port: number; secret: string }): Server {
-  if (!opts.secret || opts.secret.length < 24) {
+export function startHttp(opts: { host: string; port: number; secret: string; publicMode?: boolean; rateLimitPerMinute?: number }): Server {
+  const publicMode = opts.publicMode ?? false;
+  if (!publicMode && (!opts.secret || opts.secret.length < 24)) {
     throw new Error("MCP_SECRET must be set to a random string of at least 24 characters (e.g. `openssl rand -hex 32`).");
   }
+  const allow = createRateLimiter(opts.rateLimitPerMinute ?? 60);
   const http = createHttpServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (url.pathname === "/health") return send(res, 200, { ok: true });
 
     let authorized = false;
-    if (url.pathname === `/mcp/${opts.secret}`) authorized = true;
-    else if (url.pathname === "/mcp") {
-      const h = req.headers.authorization ?? "";
-      authorized = h.startsWith("Bearer ") && safeEqual(h.slice(7), opts.secret);
+    if (opts.secret && opts.secret.length >= 24 && url.pathname === `/mcp/${opts.secret}`) authorized = true;
+    else if (url.pathname === "/mcp" || url.pathname === "/mcp/") {
+      if (publicMode) authorized = true;
+      else {
+        const h = req.headers.authorization ?? "";
+        authorized = h.startsWith("Bearer ") && safeEqual(h.slice(7), opts.secret);
+      }
     } else return send(res, 404, { error: "not found" });
     if (!authorized) return send(res, 401, { error: "unauthorized" });
+    if (!allow(clientIp(req))) {
+      res.setHeader("Retry-After", "60");
+      return send(res, 429, { error: "too many requests, try again in a minute" });
+    }
 
     if (req.method !== "POST") {
       res.writeHead(405, { Allow: "POST" }).end();
@@ -51,7 +90,7 @@ export function startHttp(opts: { host: string; port: number; secret: string }):
     }
     try {
       const body = await readBody(req);
-      const server = createServer();
+      const server = createServer({ publicMode });
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       res.on("close", () => {
         void transport.close();

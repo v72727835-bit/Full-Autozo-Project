@@ -108,6 +108,13 @@ The server listens on `127.0.0.1:3333` only. To reach it from Claude it needs HT
 nginx server block for a new subdomain (see `deploy/nginx-mcp.conf.example`, it does not touch other
 sites), point the subdomain's DNS A record at the VPS, then run certbot for that subdomain.
 
+## Public mode
+
+With `PUBLIC_MODE=true` the endpoint `/mcp` needs no secret, the four CoinDCX account tools
+(balances, positions, position risk, trade history) are not registered at all and any CoinDCX key in
+`.env` is ignored, so no account data can be served. Each client IP gets `RATE_LIMIT_PER_MINUTE`
+requests per minute (default 60). On the Autozo server it runs this way at `https://autozo.org/mcp/server`.
+
 ## Connect to Claude
 
 **Custom connector (claude.ai / Claude app):** Settings → Connectors → Add custom connector, URL:
