@@ -1,0 +1,645 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { config, hasCoinDCXKeys } from "./config.js";
+import { normalizeSymbol } from "./lib/symbols.js";
+import { parseTimeframe } from "./lib/timeframes.js";
+import { TIMEFRAMES, type Timeframe } from "./lib/types.js";
+import { px, round, settle } from "./lib/http.js";
+import { getCandles, getPrices } from "./sources/market.js";
+import { binanceOrderbook } from "./sources/binance.js";
+import { bybitOrderbook } from "./sources/bybit.js";
+import {
+  coindcxActiveInstruments,
+  coindcxFuturesOrderbook,
+  coindcxFuturesPrices,
+  coindcxFuturesWallets,
+  coindcxInstrument,
+  coindcxPnlTransactions,
+  coindcxPositions,
+  coindcxSpotBalances,
+  coindcxTradeHistory,
+  type FuturesPosition,
+} from "./sources/coindcx.js";
+import { fearGreed, globalMarket } from "./sources/sentiment.js";
+import { getNews } from "./sources/news.js";
+import { estimateLiquidationZones, liquidationStatus, summarizeLiquidations } from "./sources/liquidations.js";
+import { analyzeOrderbook } from "./analysis/orderbook.js";
+import { derivativesSnapshot } from "./analysis/derivatives.js";
+import { marketReport, multiTimeframe } from "./analysis/report.js";
+import { tradeRisk } from "./analysis/risk.js";
+import { marketStructure } from "./analysis/structure.js";
+import { volumeProfile } from "./analysis/volumeProfile.js";
+import { volatilityRegime } from "./analysis/volatility.js";
+import { atrBracketBacktest, similarSetups } from "./analysis/backtest.js";
+import { liquidityMap, marketContext, positioningExtremes } from "./analysis/context.js";
+import { scanMarket, tradePlan } from "./analysis/plan.js";
+import { economicCalendar } from "./sources/macro.js";
+import { exchangeAnnouncements } from "./sources/announcements.js";
+import { whaleSummary } from "./sources/whales.js";
+import { socialTrends } from "./sources/social.js";
+import { whatChanged } from "./analysis/changes.js";
+
+export const SERVER_NAME = "crypto-analysis-mcp";
+
+export const INSTRUCTIONS = `Read-only crypto market analysis for perpetual futures (CoinDCX INR-M / USDT-M, cross-checked with Binance and Bybit).
+This server CANNOT place, modify or cancel orders, set TP/SL, change leverage or move funds. It only reads data.
+For a full professional-style read, call get_market_report. For one area use the focused tools.
+Always present results as probabilities and scenarios, never as guarantees, and remind the user to use a stop loss.`;
+
+type Content = { content: { type: "text"; text: string }[]; isError?: boolean };
+
+function ok(data: unknown): Content {
+  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+}
+function fail(err: unknown): Content {
+  return { content: [{ type: "text", text: `Error: ${(err as Error)?.message ?? String(err)}` }], isError: true };
+}
+function wrap<A>(fn: (args: A) => Promise<unknown>) {
+  return async (args: A): Promise<Content> => {
+    try {
+      return ok(await fn(args));
+    } catch (e) {
+      return fail(e);
+    }
+  };
+}
+
+const symbolArg = z.string().default(config.defaultSymbol).describe('Coin or pair, e.g. "BTC", "ETHUSDT", "B-SOL_USDT"');
+const tfEnum = z.enum(TIMEFRAMES);
+const sourceArg = z.enum(["auto", "coindcx", "binance", "bybit"]).default("auto").describe("Candle source. auto = CoinDCX futures, then Binance, Bybit, CoinDCX spot");
+const NO_KEYS = "CoinDCX account tools are not set up: put a READ-ONLY API key in COINDCX_API_KEY and COINDCX_API_SECRET in the server's .env and restart.";
+
+/** Adds live mark price, PnL and distances to stop / liquidation to each open position. */
+async function enrichPositions(positions: FuturesPosition[]) {
+  const prices = await coindcxFuturesPrices().catch(() => ({}) as Record<string, { markPrice: number; last: number }>);
+  return positions
+    .filter((p) => p.side !== "flat" && p.quantity > 0)
+    .map((p) => {
+      const live = (prices as Record<string, { markPrice: number; last: number }>)[p.pair];
+      const mark = live?.markPrice || p.markPrice;
+      const dir = p.side === "long" ? 1 : -1;
+      const pnl = (mark - p.avgPrice) * p.quantity * dir;
+      const distLiq = p.liquidationPrice > 0 ? ((mark - p.liquidationPrice) / mark) * 100 * dir : null;
+      const distSl = p.stopLoss ? ((mark - p.stopLoss) / mark) * 100 * dir : null;
+      return {
+        ...p,
+        markPrice: px(mark),
+        notionalUsdt: round(mark * p.quantity, 2),
+        unrealizedPnlUsdt: round(pnl, 2),
+        pnlPctOnPrice: round(((mark - p.avgPrice) / p.avgPrice) * 100 * dir, 3),
+        roePct: p.leverage ? round(((mark - p.avgPrice) / p.avgPrice) * 100 * dir * p.leverage, 2) : null,
+        distanceToLiquidationPct: distLiq === null ? null : round(distLiq, 3),
+        distanceToStopPct: distSl === null ? null : round(distSl, 3),
+        hasStopLoss: p.stopLoss !== null,
+      };
+    });
+}
+
+export function createServer(): McpServer {
+  const server = new McpServer({ name: SERVER_NAME, version: "1.0.0" }, { instructions: INSTRUCTIONS });
+
+  /* ---------------------------- Market data ---------------------------- */
+
+  server.registerTool(
+    "get_price",
+    {
+      title: "Live price across exchanges",
+      description: "Last price, mark price, 24h high/low/change and volume for a coin on CoinDCX futures, Binance and Bybit, plus the price gap between them.",
+      inputSchema: { symbol: symbolArg },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol }) => getPrices(symbol)),
+  );
+
+  server.registerTool(
+    "get_candles",
+    {
+      title: "OHLCV candles",
+      description: "Historical and live candles (open, high, low, close, volume) for any timeframe. The last candle is usually still forming.",
+      inputSchema: {
+        symbol: symbolArg,
+        timeframe: tfEnum.default("1h"),
+        limit: z.number().int().min(10).max(1000).default(200),
+        source: sourceArg,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, timeframe, limit, source }) => {
+      const r = await getCandles(symbol, timeframe, limit, source);
+      return { symbol: normalizeSymbol(symbol).linear, timeframe, source: r.source, count: r.candles.length, candles: r.candles.map((c) => ({ ...c, iso: new Date(c.time).toISOString() })), fallbackErrors: r.errors };
+    }),
+  );
+
+  server.registerTool(
+    "get_orderbook",
+    {
+      title: "Order book depth and walls",
+      description: "Order book depth within 0.25/0.5/1/2% of price, bid/ask imbalance and the biggest resting orders.",
+      inputSchema: { symbol: symbolArg, exchange: z.enum(["binance", "bybit", "coindcx"]).default("binance") },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, exchange }) => {
+      const s = normalizeSymbol(symbol);
+      const book = exchange === "coindcx" ? await coindcxFuturesOrderbook(s.coindcx, 50) : exchange === "bybit" ? await bybitOrderbook(s.linear, 200) : await binanceOrderbook(s.linear, 500);
+      return { exchange, symbol: s.linear, ...analyzeOrderbook(book) };
+    }),
+  );
+
+  server.registerTool(
+    "get_derivatives_data",
+    {
+      title: "Funding, open interest, long/short",
+      description: "Funding rates (CoinDCX, Binance, Bybit) with 7-day average, open interest and its 24h change, long/short account ratios, top-trader positioning and taker buy/sell flow, with a plain-language read.",
+      inputSchema: { symbol: symbolArg },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol }) => derivativesSnapshot(symbol)),
+  );
+
+  server.registerTool(
+    "get_liquidations",
+    {
+      title: "Liquidations",
+      description: "Long vs short liquidations recorded live from Binance and Bybit streams (5m/1h/4h/24h windows, largest events, price clusters), plus estimated liquidation zones for common leverages.",
+      inputSchema: { symbol: symbolArg },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol }) => {
+      const s = normalizeSymbol(symbol);
+      const { candles } = await getCandles(symbol, "4h", 60);
+      const recent = candles.slice(-30);
+      const price = candles[candles.length - 1].close;
+      return {
+        collector: liquidationStatus(),
+        recorded: summarizeLiquidations(s.linear),
+        estimatedZones: estimateLiquidationZones({ recentHigh: Math.max(...recent.map((c) => c.high)), recentLow: Math.min(...recent.map((c) => c.low)), price }),
+        note: "Recorded totals only cover the time since the server started. Add the symbol to LIQUIDATION_SYMBOLS to track it.",
+      };
+    }),
+  );
+
+  server.registerTool(
+    "get_sentiment",
+    {
+      title: "Market sentiment",
+      description: "Crypto Fear & Greed index (today and recent days) plus total market cap, 24h change and BTC dominance.",
+      inputSchema: { days: z.number().int().min(1).max(90).default(14) },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ days }) => {
+      const { data, errors } = await settle({ fearGreed: () => fearGreed(days), global: () => globalMarket() });
+      const fg = data.fearGreed ?? [];
+      const trend = fg.length > 1 ? fg[0].value - fg[fg.length - 1].value : null;
+      return {
+        fearGreedToday: fg[0] ?? null,
+        fearGreedChangeOverPeriod: trend,
+        fearGreedHistory: fg.map((d) => ({ ...d, date: new Date(d.time).toISOString().slice(0, 10) })),
+        globalMarket: data.global ?? null,
+        errors,
+      };
+    }),
+  );
+
+  server.registerTool(
+    "get_news",
+    {
+      title: "Crypto and US macro headlines",
+      description: "Recent headlines from CoinDesk, Cointelegraph, Decrypt and Google News (crypto + US macro: Fed, CPI, jobs, tariffs), with a rough keyword-based tone.",
+      inputSchema: {
+        coin: z.string().optional().describe("Filter crypto headlines to one coin, e.g. BTC. Macro headlines are always kept."),
+        kind: z.enum(["all", "crypto", "macro"]).default("all"),
+        hours: z.number().min(1).max(168).default(24),
+        limit: z.number().int().min(1).max(60).default(25),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async (a) => {
+      const r = await getNews(a);
+      return { ...r, headlines: r.headlines.map((h) => ({ ...h, publishedAt: new Date(h.publishedAt).toISOString() })) };
+    }),
+  );
+
+  server.registerTool(
+    "list_futures_instruments",
+    {
+      title: "CoinDCX futures instruments",
+      description: "Active CoinDCX futures pairs for a margin currency (INR or USDT), or the trading rules of one pair (tick size, min quantity, max leverage).",
+      inputSchema: { marginCurrency: z.enum(["USDT", "INR"]).default("USDT"), pair: z.string().optional().describe("Optional: a pair to get details for, e.g. BTC") },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ marginCurrency, pair }) => {
+      if (pair) return coindcxInstrument(normalizeSymbol(pair).coindcx, marginCurrency);
+      const list = await coindcxActiveInstruments(marginCurrency);
+      return { marginCurrency, count: list.length, instruments: list };
+    }),
+  );
+
+  /* ------------------------------ Analysis ------------------------------ */
+
+  server.registerTool(
+    "analyze_market",
+    {
+      title: "Multi-timeframe technical analysis",
+      description:
+        "Trend per timeframe (score -100..+100), EMA 9/21/50/200, SMA, RSI, MACD, Bollinger, ATR, ADX/DI, Stoch RSI, OBV, VWAP, volume, support/resistance, pivots, Fibonacci, RSI divergences and candle patterns, plus a weighted confluence across timeframes.",
+      inputSchema: {
+        symbol: symbolArg,
+        timeframes: z.array(z.string()).default(["15m", "1h", "4h", "1d"]).describe(`Any of ${TIMEFRAMES.join(", ")}`),
+        source: sourceArg,
+        limit: z.number().int().min(60).max(1000).default(300),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, timeframes, source, limit }) => {
+      const tfs = [...new Set(timeframes.map(parseTimeframe))] as Timeframe[];
+      const r = await multiTimeframe(symbol, tfs, source, limit);
+      return {
+        symbol: normalizeSymbol(symbol).linear,
+        confluence: r.confluence,
+        timeframes: r.analyses,
+        errors: r.errors,
+        disclaimer: "Indicator readings, not a guarantee of direction.",
+      };
+    }),
+  );
+
+  server.registerTool(
+    "get_market_report",
+    {
+      title: "Full professional market report",
+      description:
+        "One-call trader's report: multi-timeframe technicals and confluence, key support/resistance, if/then scenarios, funding and open interest, long/short ratios, order book, liquidations, Fear & Greed, BTC dominance, and crypto + US macro news. Each data source is fetched independently; failures are listed in errors.",
+      inputSchema: {
+        symbol: symbolArg,
+        timeframes: z.array(z.string()).default(["15m", "1h", "4h", "1d"]),
+        source: sourceArg,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, timeframes, source }) => marketReport(symbol, [...new Set(timeframes.map(parseTimeframe))] as Timeframe[], source)),
+  );
+
+  server.registerTool(
+    "calculate_trade_risk",
+    {
+      title: "Risk / reward and position size",
+      description:
+        "For a planned or open trade: reward:risk per target (with fees), loss at stop, ROI on margin, estimated liquidation price for the leverage, breakeven after fees, position size from account risk %, and warnings (stop beyond liquidation, poor R:R, high leverage). Pure math, no orders.",
+      inputSchema: {
+        side: z.enum(["long", "short"]),
+        entry: z.number().positive(),
+        stopLoss: z.number().positive(),
+        takeProfits: z.array(z.number().positive()).default([]),
+        leverage: z.number().positive().max(200).optional(),
+        quantity: z.number().positive().optional().describe("Size in coins, e.g. 0.01 BTC"),
+        accountBalance: z.number().positive().optional(),
+        riskPercent: z.number().positive().max(100).optional(),
+        feeRate: z.number().min(0).max(0.01).optional().describe("Per side, default 0.0005 (0.05%)"),
+        maintenanceMarginRate: z.number().min(0).max(0.5).optional(),
+        winRate: z.number().min(0).max(1).optional(),
+        currentPrice: z.number().positive().optional(),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    wrap(async (a) => tradeRisk(a)),
+  );
+
+  /* --------------------------- What's new --------------------------- */
+
+  server.registerTool(
+    "what_changed",
+    {
+      title: "What changed since the last check",
+      description:
+        "Compares the market now with the snapshot saved at the previous call and reports ONLY what is new, sorted by importance: price, funding and open-interest moves, trend/structure flips and broken levels on 1h/4h/1d, unseen headlines, new exchange announcements, new or removed CoinDCX futures, new whale transfers, and US data due within 24h. Saves a new snapshot each call. Use a checkpoint name to keep separate baselines (e.g. 'morning').",
+      inputSchema: {
+        symbol: symbolArg,
+        checkpoint: z.string().regex(/^[\w-]{1,32}$/).default("default"),
+        save: z.boolean().default(true).describe("false = peek without moving the baseline"),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, checkpoint, save }) => whatChanged(symbol, { checkpoint, save })),
+  );
+
+  server.registerTool(
+    "get_breaking_news",
+    {
+      title: "Breaking news (newest first)",
+      description: "Newest crypto and US macro headlines from the last few hours, newest first, each tagged with impact (high/medium/low) and tone (positive/negative), with minutes since publication.",
+      inputSchema: {
+        hours: z.number().min(0.5).max(48).default(6),
+        minImpact: z.enum(["low", "medium", "high"]).default("medium"),
+        coin: z.string().optional(),
+        limit: z.number().int().min(1).max(60).default(20),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ hours, minImpact, coin, limit }) => {
+      const r = await getNews({ hours, minImpact, coin, limit, kind: "all" });
+      const now = Date.now();
+      return {
+        headlines: r.headlines.map((x) => ({ ...x, publishedAt: new Date(x.publishedAt).toISOString(), minutesAgo: x.publishedAt ? Math.round((now - x.publishedAt) / 60_000) : null })),
+        highImpactCount: r.headlines.filter((x) => x.impact === "high").length,
+        toneCount: r.toneCount,
+        errors: r.errors,
+        note: "Impact and tone come from keywords in the headline, a quick filter rather than a judgment; open the link before acting.",
+      };
+    }),
+  );
+
+  server.registerTool(
+    "get_exchange_announcements",
+    {
+      title: "Exchange announcements",
+      description: "Recent Binance and Bybit announcements: new listings, delistings, new futures, maintenance, launchpool/airdrops. Optional filter by coin or category. (New or removed CoinDCX futures show up in what_changed.)",
+      inputSchema: {
+        hours: z.number().min(1).max(720).default(72),
+        coin: z.string().optional(),
+        category: z.enum(["listing", "delisting", "maintenance", "futures", "launchpool/airdrop", "other"]).optional(),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async (a) => exchangeAnnouncements(a)),
+  );
+
+  server.registerTool(
+    "get_whale_alerts",
+    {
+      title: "Large BTC transfers",
+      description: "Large Bitcoin transactions seen live on the network (default 100 BTC or more) in the last N hours, largest first, with a link to each.",
+      inputSchema: { hours: z.number().min(0.25).max(24).default(1), limit: z.number().int().min(1).max(50).default(15) },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ hours, limit }) => whaleSummary(hours, limit)),
+  );
+
+  server.registerTool(
+    "get_social_trends",
+    {
+      title: "Social trends",
+      description: "What people are searching and talking about: CoinGecko trending coins and the mood of hot posts on r/CryptoCurrency and r/Bitcoin, plus whether a coin is trending.",
+      inputSchema: { coin: z.string().optional() },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ coin }) => socialTrends(coin ? normalizeSymbol(coin).base : undefined)),
+  );
+
+  /* ------------------------- Deeper analysis ------------------------- */
+
+  server.registerTool(
+    "get_market_structure",
+    {
+      title: "Market structure, volume profile, volatility",
+      description:
+        "For one timeframe: swing structure (HH/HL/LH/LL), latest break of structure (BOS) or change of character (CHoCH), invalidation levels, volume profile (POC, value area, high/low volume nodes) and volatility regime (historical vol, ATR and Bollinger-width percentiles).",
+      inputSchema: { symbol: symbolArg, timeframe: tfEnum.default("4h"), limit: z.number().int().min(100).max(1000).default(300), source: sourceArg },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, timeframe, limit, source }) => {
+      const { candles, source: used } = await getCandles(symbol, timeframe, limit, source);
+      return {
+        symbol: normalizeSymbol(symbol).linear,
+        timeframe,
+        dataSource: used,
+        price: px(candles[candles.length - 1].close),
+        structure: marketStructure(candles),
+        volumeProfile: volumeProfile(candles.slice(-Math.min(candles.length, 200))),
+        volatility: volatilityRegime(candles, timeframe),
+      };
+    }),
+  );
+
+  server.registerTool(
+    "backtest_setup",
+    {
+      title: "Backtest: how did similar setups play out",
+      description:
+        "Looks back over up to 1000 past candles. (1) Finds bars with the same setup as now (EMA stack, RSI zone, MACD side, price vs EMAs) and reports how often price was higher after N bars, average/median move and typical dip/rally. (2) Optionally simulates a stop and target in ATR multiples and reports win rate and average R. Past data only, no guarantee.",
+      inputSchema: {
+        symbol: symbolArg,
+        timeframe: tfEnum.default("1h"),
+        horizons: z.array(z.number().int().min(1).max(200)).default([6, 12, 24]),
+        side: z.enum(["long", "short"]).optional().describe("Set to also run the ATR stop/target simulation"),
+        stopAtr: z.number().positive().max(10).default(1.5),
+        targetAtr: z.number().positive().max(20).default(3),
+        maxBars: z.number().int().min(10).max(500).default(48).describe("Close the simulated trade after this many bars"),
+        source: sourceArg,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, timeframe, horizons, side, stopAtr, targetAtr, maxBars, source }) => {
+      const { candles, source: used } = await getCandles(symbol, timeframe, 1000, source);
+      const out: Record<string, unknown> = {
+        symbol: normalizeSymbol(symbol).linear,
+        timeframe,
+        dataSource: used,
+        candles: candles.length,
+        period: { from: new Date(candles[0].time).toISOString(), to: new Date(candles[candles.length - 1].time).toISOString() },
+        similarSetups: similarSetups(candles, horizons),
+      };
+      if (side) {
+        out.bracketAllBars = atrBracketBacktest(candles, { side, stopAtr, targetAtr, horizon: maxBars });
+        out.bracketSimilarSetupsOnly = atrBracketBacktest(candles, { side, stopAtr, targetAtr, horizon: maxBars, onlySimilar: true });
+      }
+      out.disclaimer = "Historical statistics on one sample period. They describe the past, not a promise about the next move.";
+      return out;
+    }),
+  );
+
+  server.registerTool(
+    "get_trade_plan",
+    {
+      title: "Mechanical long and short plan",
+      description:
+        "Builds a long plan and a short plan from support/resistance and ATR (entry, stop beyond structure, 2-3 targets), with reward:risk, liquidation estimate, optional position size, higher-timeframe agreement and how the same stop/target distances did on past candles. Says which side the checklist favors. Educational only; it never places orders.",
+      inputSchema: {
+        symbol: symbolArg,
+        timeframe: tfEnum.default("1h"),
+        leverage: z.number().positive().max(200).optional(),
+        accountBalance: z.number().positive().optional(),
+        riskPercent: z.number().positive().max(100).optional(),
+        source: sourceArg,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, timeframe, leverage, accountBalance, riskPercent, source }) => tradePlan(symbol, timeframe, { leverage, accountBalance, riskPercent, source })),
+  );
+
+  server.registerTool(
+    "scan_market",
+    {
+      title: "Scan coins for the strongest and weakest",
+      description: "Scores many coins at once (default: CoinDCX's 15 most traded USDT futures) on one timeframe and ranks them, with RSI, structure, volatility, 24h change, funding, divergences, patterns and how similar setups did.",
+      inputSchema: {
+        symbols: z.array(z.string()).max(25).optional(),
+        timeframe: tfEnum.default("4h"),
+        top: z.number().int().min(3).max(25).default(15),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbols, timeframe, top }) => scanMarket(symbols, timeframe, top)),
+  );
+
+  server.registerTool(
+    "get_positioning_extremes",
+    {
+      title: "Funding extremes and OI vs price",
+      description: "How extreme current funding is versus the last ~90 days (percentile, z-score), and open interest vs price over 4h, 24h and 72h (new longs, new shorts, short covering or long liquidation).",
+      inputSchema: { symbol: symbolArg },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol }) => positioningExtremes(symbol)),
+  );
+
+  server.registerTool(
+    "get_liquidity_map",
+    {
+      title: "Combined order-book liquidity map",
+      description: "Merges the Binance, Bybit and CoinDCX order books into price zones within +/- N% and shows the strongest bid and ask zones in USD, overall imbalance, and estimated liquidation zones.",
+      inputSchema: { symbol: symbolArg, rangePct: z.number().min(0.5).max(10).default(3), bucketPct: z.number().min(0.02).max(1).default(0.1) },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, rangePct, bucketPct }) => liquidityMap(symbol, rangePct, bucketPct)),
+  );
+
+  server.registerTool(
+    "get_market_context",
+    {
+      title: "Macro and cross-market context",
+      description: "BTC dominance, ETH/BTC trend, 30 and 90-day correlation with BTC/ETH, S&P 500, Nasdaq, gold, dollar index and US 10-year yield, and their 5-day moves, with a plain-language read.",
+      inputSchema: { symbol: symbolArg },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol }) => marketContext(symbol)),
+  );
+
+  server.registerTool(
+    "get_economic_calendar",
+    {
+      title: "Economic calendar (this week)",
+      description: "This week's economic events (CPI, Fed/FOMC, jobs, GDP, PMI...) with impact, forecast, previous, time in IST and hours from now. Default: high-impact US events, which move crypto most.",
+      inputSchema: {
+        country: z.string().default("USD").describe('Currency code like USD, EUR, or "ALL"'),
+        minImpact: z.enum(["Low", "Medium", "High"]).default("High"),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ country, minImpact }) => {
+      const events = await economicCalendar({ country, minImpact });
+      const next = events.filter((e) => (e.hoursFromNow ?? -1) >= 0);
+      return {
+        upcoming: next,
+        alreadyReleased: events.filter((e) => (e.hoursFromNow ?? 0) < 0),
+        warning: next.some((e) => (e.hoursFromNow ?? 99) <= 24) ? "A high-impact release is within 24 hours: expect sharp wicks around it; many traders reduce size or widen stops." : null,
+        source: "ForexFactory weekly calendar (unofficial free feed)",
+      };
+    }),
+  );
+
+  /* --------------------- Account (read-only key) ---------------------- */
+
+  server.registerTool(
+    "get_account_balances",
+    {
+      title: "CoinDCX balances (read-only)",
+      description: "Futures wallet balances (INR / USDT) and non-zero spot balances from CoinDCX, using a read-only API key.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async () => {
+      if (!hasCoinDCXKeys()) return { configured: false, message: NO_KEYS };
+      const { data, errors } = await settle({ futuresWallets: () => coindcxFuturesWallets(), spot: () => coindcxSpotBalances() });
+      return { configured: true, ...data, errors };
+    }),
+  );
+
+  server.registerTool(
+    "get_futures_positions",
+    {
+      title: "Open futures positions (read-only)",
+      description: "Open CoinDCX futures positions with entry, live mark price, unrealized PnL, ROE, leverage, liquidation price, TP/SL and distance to liquidation and stop.",
+      inputSchema: { marginCurrencies: z.array(z.enum(["USDT", "INR"])).optional() },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ marginCurrencies }) => {
+      if (!hasCoinDCXKeys()) return { configured: false, message: NO_KEYS };
+      const positions = await enrichPositions(await coindcxPositions(marginCurrencies ?? config.coindcxMarginCurrencies));
+      return { configured: true, openPositions: positions.length, positions, note: "PnL is in the pair's quote currency (USDT); INR-margined positions settle at CoinDCX's INR rate." };
+    }),
+  );
+
+  server.registerTool(
+    "check_position_risk",
+    {
+      title: "Position risk check (read-only)",
+      description: "Flags open positions that are close to liquidation or to their stop loss, or that have no stop loss. Useful for a scheduled check.",
+      inputSchema: {
+        liquidationWarnPct: z.number().positive().default(5).describe("Warn when price is within this % of liquidation"),
+        stopWarnPct: z.number().positive().default(1).describe("Warn when price is within this % of the stop loss"),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ liquidationWarnPct, stopWarnPct }) => {
+      if (!hasCoinDCXKeys()) return { configured: false, message: NO_KEYS };
+      const positions = await enrichPositions(await coindcxPositions());
+      const alerts: { pair: string; level: "danger" | "warning" | "info"; message: string }[] = [];
+      for (const p of positions) {
+        if (p.distanceToLiquidationPct !== null && p.distanceToLiquidationPct <= liquidationWarnPct)
+          alerts.push({ pair: p.pair, level: "danger", message: `${p.side} ${p.pair}: price ${p.markPrice} is ${p.distanceToLiquidationPct}% from liquidation at ${p.liquidationPrice}.` });
+        if (p.distanceToStopPct !== null && p.distanceToStopPct <= stopWarnPct)
+          alerts.push({ pair: p.pair, level: "warning", message: `${p.side} ${p.pair}: price ${p.markPrice} is ${p.distanceToStopPct}% from the stop loss at ${p.stopLoss}.` });
+        if (!p.hasStopLoss) alerts.push({ pair: p.pair, level: "warning", message: `${p.side} ${p.pair} has no stop loss set.` });
+      }
+      return { checkedAt: new Date().toISOString(), openPositions: positions.length, alerts, allClear: alerts.length === 0, positions };
+    }),
+  );
+
+  server.registerTool(
+    "get_futures_trade_history",
+    {
+      title: "Futures trade history (read-only)",
+      description: "Recent CoinDCX futures fills, and optionally realized PnL / fee / funding transactions.",
+      inputSchema: {
+        pair: z.string().optional(),
+        fromDate: z.string().optional().describe("YYYY-MM-DD"),
+        toDate: z.string().optional().describe("YYYY-MM-DD"),
+        size: z.number().int().min(1).max(100).default(50),
+        includePnlTransactions: z.boolean().default(false),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ pair, fromDate, toDate, size, includePnlTransactions }) => {
+      if (!hasCoinDCXKeys()) return { configured: false, message: NO_KEYS };
+      const { data, errors } = await settle({
+        trades: () => coindcxTradeHistory({ pair: pair ? normalizeSymbol(pair).coindcx : undefined, fromDate, toDate, size }),
+        ...(includePnlTransactions ? { pnlTransactions: () => coindcxPnlTransactions({ size }) } : {}),
+      });
+      return { configured: true, ...data, errors };
+    }),
+  );
+
+  /* ------------------------------- Health ------------------------------- */
+
+  server.registerTool(
+    "server_status",
+    {
+      title: "Server status",
+      description: "Shows which features are configured (account key, liquidation streams) and the server's read-only guarantee.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    wrap(async () => ({
+      name: SERVER_NAME,
+      readOnly: true,
+      tradingCapability: "none: no order, TP/SL, leverage, margin or transfer endpoints exist in this server",
+      accountKeyConfigured: hasCoinDCXKeys(),
+      marginCurrencies: config.coindcxMarginCurrencies,
+      liquidations: liquidationStatus(),
+      whaleStream: whaleSummary(1, 0).stream,
+      time: new Date().toISOString(),
+    })),
+  );
+
+  return server;
+}

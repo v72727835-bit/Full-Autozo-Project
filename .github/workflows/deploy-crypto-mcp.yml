@@ -1,0 +1,49 @@
+# Deploys only the crypto-analysis-mcp folder to the Autozo VPS, into its own folder
+# /opt/crypto-analysis-mcp, and runs it under PM2 as "crypto-analysis-mcp".
+# Separate from deploy.yml: it never builds, stops or restarts the Autozo apps and changes
+# no web server config. Its .env (with MCP_SECRET) is created on the server and never printed.
+name: Deploy crypto MCP to Autozo VPS
+
+on:
+  push:
+    branches: [main, add-crypto-mcp]
+    paths:
+      - 'crypto-analysis-mcp/**'
+      - '.github/workflows/deploy-crypto-mcp.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crypto-mcp-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release archive
+        run: tar --exclude='node_modules' --exclude='dist' -czf /tmp/crypto-mcp.tar.gz -C crypto-analysis-mcp .
+      - name: Configure SSH
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+        run: |
+          test -n "$SERVER_SSH_KEY" || { echo 'SERVER_SSH_KEY secret is missing'; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SERVER_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Upload and deploy
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
+        run: |
+          test -n "$SERVER_HOST" || { echo 'SERVER_HOST secret is missing'; exit 1; }
+          P="${SERVER_PORT:-22}"
+          scp -q -P "$P" -i ~/.ssh/deploy_key /tmp/crypto-mcp.tar.gz crypto-analysis-mcp/deploy/server-deploy.sh "root@$SERVER_HOST:/tmp/"
+          ssh -p "$P" -i ~/.ssh/deploy_key -o BatchMode=yes -o ServerAliveInterval=30 "root@$SERVER_HOST" \
+            "bash /tmp/server-deploy.sh /tmp/crypto-mcp.tar.gz; rc=\$?; rm -f /tmp/crypto-mcp.tar.gz /tmp/server-deploy.sh; exit \$rc"
