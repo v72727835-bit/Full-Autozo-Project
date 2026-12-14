@@ -50,4 +50,4 @@ jobs:
         run: |
           for u in https://autozo.org/ https://api.autozo.org/ https://app-api.autozo.org/health; do printf '%-40s %s\n' "$u" "$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$u")"; done
           # Without the secret the MCP must answer 401 unauthorized (proves the route reaches it).
-          printf 'POST https://autozo.org/mcp/server (no token): %s\n' "$(curl -s -m 20 -X POST https://autozo.org/mcp/server)"
+          printf 'POST https://autozo.org/mcp/server (no token): %s\n' "$(curl -s -m 20 -X POST https://autozo.org/mcp/server | head -c 120)"

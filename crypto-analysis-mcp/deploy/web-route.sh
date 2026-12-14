@@ -52,7 +52,22 @@ for i in range(1,len(parts),2):
             hits.add(path)
 print("\n".join(sorted(hits)))
 ' "$DOMAIN")"
-[ -n "$FILES" ] || stop "no nginx HTTPS server block for $DOMAIN on this server (it may be hosted elsewhere)"
+if [ -z "$FILES" ]; then
+  say "Diagnostics (read-only):"
+  dip="$(getent ahostsv4 "$DOMAIN" | awk '{print $1}' | sort -u | head -3 | tr '\n' ' ')"
+  here=no; for ip in $dip; do ip -4 addr | grep -qw "$ip" && here=yes; done
+  echo "   $DOMAIN DNS points to an address on this server: $here"
+  echo "   listening on 80/443: $(ss -ltnpH 2>/dev/null | grep -E ':(80|443) ' | grep -oE 'users:\(\("[^"]+' | cut -d'"' -f2 | sort -u | tr '\n' ' ')"
+  echo "   nginx server_name lines mentioning autozo:"
+  nginx -T 2>/dev/null | awk '/^# configuration file /{f=$4} /server_name/ && /autozo/ {gsub(/^[ \t]+/,""); print "     " f " " $0}' | sort -u | head -20
+  echo "   listen lines in those files:"
+  for f in $(nginx -T 2>/dev/null | awk '/^# configuration file /{f=$4} /server_name/ && /autozo/ {print f}' | tr -d ':' | sort -u); do
+    echo "     $f: $(grep -E '^\s*listen' "$f" | sed 's/^\s*//' | sort -u | tr '\n' ' ')"
+  done
+  curl -sk -o /dev/null -w '   local https://'"$DOMAIN"'/ via nginx: %{http_code}\n' --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" || true
+  curl -s -o /dev/null -w '   local http://'"$DOMAIN"'/ via nginx: %{http_code} -> %{redirect_url}\n' --resolve "$DOMAIN:80:127.0.0.1" "http://$DOMAIN/" || true
+  stop "no nginx HTTPS server block with server_name $DOMAIN found; see diagnostics"
+fi
 say "nginx HTTPS block(s) for $DOMAIN found in $(echo "$FILES" | wc -l) file(s)"
 
 # Refuse if something already uses /mcp on this domain (other than our own include).

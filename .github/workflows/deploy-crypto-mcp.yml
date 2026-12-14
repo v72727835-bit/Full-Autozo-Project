@@ -9,6 +9,7 @@ on:
     branches: [main, add-crypto-mcp]
     paths:
       - 'crypto-analysis-mcp/**'
+      - '!crypto-analysis-mcp/deploy/web-route.sh'
       - '.github/workflows/deploy-crypto-mcp.yml'
   workflow_dispatch:
 
