@@ -48,7 +48,24 @@ jobs:
           P="${SERVER_PORT:-22}"
           scp -q -P "$P" -i ~/.ssh/deploy_key /tmp/crypto-mcp.tar.gz crypto-analysis-mcp/deploy/server-deploy.sh "root@$SERVER_HOST:/tmp/"
           ssh -p "$P" -i ~/.ssh/deploy_key -o BatchMode=yes -o ServerAliveInterval=30 "root@$SERVER_HOST" \
-            "SET_PUBLIC_MODE=true bash /tmp/server-deploy.sh /tmp/crypto-mcp.tar.gz; rc=\$?; rm -f /tmp/crypto-mcp.tar.gz /tmp/server-deploy.sh; exit \$rc"
+            "ROTATE_SECRET_ID=2026-12-14-a SET_PUBLIC_MODE=true bash /tmp/server-deploy.sh /tmp/crypto-mcp.tar.gz; rc=\$?; rm -f /tmp/crypto-mcp.tar.gz /tmp/server-deploy.sh; exit \$rc"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Real MCP client handshake from outside
+        run: |
+          mkdir -p /tmp/mcpc && cd /tmp/mcpc && npm init -y >/dev/null && npm i --silent @modelcontextprotocol/sdk@1 >/dev/null
+          cat > check.mjs <<'JS'
+          import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+          import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+          const c = new Client({ name: "handshake-check", version: "1" });
+          await c.connect(new StreamableHTTPClientTransport(new URL("https://autozo.org/mcp/server")));
+          const tools = (await c.listTools()).tools.map((t) => t.name);
+          const r = await c.callTool({ name: "get_price", arguments: { symbol: "BTC" } });
+          console.log(`connected to ${c.getServerVersion()?.name}, ${tools.length} tools, get_price ok: ${!r.isError}`);
+          await c.close();
+          JS
+          node check.mjs
       - name: Check from outside (no secret)
         run: |
           H=(-H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream')

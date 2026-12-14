@@ -61,7 +61,7 @@ STAGE="$(mktemp -d)"
 tar -xzf "$TARBALL" -C "$STAGE"
 # Replace code files, keep .env, data/, .node/, .pm2-bin/ and the marker.
 find "$APP_DIR" -mindepth 1 -maxdepth 1 \
-  ! -name .env ! -name data ! -name .node ! -name .crypto-analysis-mcp ! -name .pm2-bin ! -name node_modules \
+  ! -name .env ! -name data ! -name .node ! -name .crypto-analysis-mcp ! -name .secret-rotated ! -name backups ! -name .pm2-bin ! -name node_modules \
   -exec rm -rf {} +
 cp -a "$STAGE"/. "$APP_DIR"/
 rm -rf "$STAGE"
@@ -88,6 +88,14 @@ if [ -n "${SET_PUBLIC_MODE:-}" ]; then
   if grep -qE '^PUBLIC_MODE=' .env; then sed -i "s/^PUBLIC_MODE=.*/PUBLIC_MODE=$SET_PUBLIC_MODE/" .env
   else printf '\nPUBLIC_MODE=%s\n' "$SET_PUBLIC_MODE" >> .env; fi
   say "PUBLIC_MODE=$SET_PUBLIC_MODE"
+fi
+# One-time secret rotation, keyed by ROTATE_SECRET_ID so later deploys keep the same secret.
+if [ -n "${ROTATE_SECRET_ID:-}" ] && [ "$(cat .secret-rotated 2>/dev/null)" != "$ROTATE_SECRET_ID" ]; then
+  NEW="$(openssl rand -hex 32 2>/dev/null || "$NODE" -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
+  sed -i "s/^MCP_SECRET=.*/MCP_SECRET=$NEW/" .env
+  unset NEW
+  echo "$ROTATE_SECRET_ID" > .secret-rotated
+  say "MCP_SECRET replaced with a new one (not printed)"
 fi
 PORT="$(grep -E '^PORT=' .env | cut -d= -f2)"
 mkdir -p data

@@ -93,6 +93,11 @@ location = /mcp/server {
     proxy_buffering off;
     proxy_read_timeout 120s;
 }
+# OAuth discovery: this MCP needs no login, so answer these with a plain JSON 404.
+location = /.well-known/oauth-protected-resource/mcp/server { default_type application/json; return 404 '{"error":"not_found"}'; }
+location = /.well-known/oauth-protected-resource { default_type application/json; return 404 '{"error":"not_found"}'; }
+location = /.well-known/oauth-authorization-server { default_type application/json; return 404 '{"error":"not_found"}'; }
+location = /.well-known/oauth-authorization-server/mcp/server { default_type application/json; return 404 '{"error":"not_found"}'; }
 location ^~ /mcp/server/ {
     proxy_pass http://127.0.0.1:$PORT/mcp/;
     proxy_http_version 1.1;

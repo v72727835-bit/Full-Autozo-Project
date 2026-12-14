@@ -54,12 +54,32 @@ export function clientIp(req: Pick<IncomingMessage, "headers" | "socket">): stri
   return remote;
 }
 
+/** One line per MCP request (no client IP, no secret, no body) to debug connector handshakes. */
+function logRequest(req: IncomingMessage, res: ServerResponse, pathname: string) {
+  const path = pathname.replace(/^\/mcp\/.+$/, "/mcp/<secret>");
+  const h = req.headers;
+  const chunks: Buffer[] = [];
+  const keep = (c: unknown) => {
+    if (c && typeof c !== "function" && res.statusCode >= 400) chunks.push(Buffer.from(c as string));
+  };
+  const r = res as unknown as { end: (...a: unknown[]) => ServerResponse; write: (...a: unknown[]) => boolean };
+  const end = r.end.bind(res), write = r.write.bind(res);
+  r.write = (...a: unknown[]) => (keep(a[0]), write(...a));
+  r.end = (...a: unknown[]) => (keep(a[0]), end(...a));
+  res.on("finish", () => {
+    const err = res.statusCode >= 400 ? ` err=${Buffer.concat(chunks).toString("utf8").slice(0, 160)}` : "";
+    console.log(
+      `${new Date().toISOString()} ${req.method} ${path} ${res.statusCode} accept="${h.accept ?? ""}" ct="${h["content-type"] ?? ""}" proto="${h["mcp-protocol-version"] ?? ""}" session="${h["mcp-session-id"] ? "yes" : "no"}" ua="${String(h["user-agent"] ?? "").slice(0, 60)}"${err}`,
+    );
+  });
+}
+
 /**
  * Stateless Streamable HTTP endpoint. Reachable at /mcp/<MCP_SECRET> (for clients that
  * only take a URL, like Claude custom connectors) or at /mcp with "Authorization: Bearer <MCP_SECRET>".
  * In public mode /mcp needs no secret (the account tools are then not registered at all).
  */
-export function startHttp(opts: { host: string; port: number; secret: string; publicMode?: boolean; rateLimitPerMinute?: number }): Server {
+export function startHttp(opts: { host: string; port: number; secret: string; publicMode?: boolean; rateLimitPerMinute?: number; logRequests?: boolean }): Server {
   const publicMode = opts.publicMode ?? false;
   if (!publicMode && (!opts.secret || opts.secret.length < 24)) {
     throw new Error("MCP_SECRET must be set to a random string of at least 24 characters (e.g. `openssl rand -hex 32`).");
@@ -68,6 +88,7 @@ export function startHttp(opts: { host: string; port: number; secret: string; pu
   const http = createHttpServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (url.pathname === "/health") return send(res, 200, { ok: true });
+    if (opts.logRequests !== false) logRequest(req, res, url.pathname);
 
     let authorized = false;
     if (opts.secret && opts.secret.length >= 24 && url.pathname === `/mcp/${opts.secret}`) authorized = true;

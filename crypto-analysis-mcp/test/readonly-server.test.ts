@@ -109,7 +109,7 @@ describe("MCP server", () => {
 describe("HTTP transport", () => {
   const secret = "test-secret-0123456789abcdef0123";
   const port = 39000 + Math.floor(Math.random() * 1000);
-  const http = startHttp({ host: "127.0.0.1", port, secret });
+  const http = startHttp({ host: "127.0.0.1", port, secret, logRequests: false });
   afterAll(() => new Promise<void>((r) => http.close(() => r())));
 
   it("rejects requests without the secret", async () => {
@@ -135,7 +135,7 @@ describe("HTTP transport", () => {
 
 describe("public mode", () => {
   const port = 40100 + Math.floor(Math.random() * 800);
-  const http = startHttp({ host: "127.0.0.1", port, secret: "", publicMode: true, rateLimitPerMinute: 5 });
+  const http = startHttp({ host: "127.0.0.1", port, secret: "", publicMode: true, rateLimitPerMinute: 5, logRequests: false });
   afterAll(() => new Promise<void>((r) => http.close(() => r())));
 
   it("registers no account tools", async () => {
