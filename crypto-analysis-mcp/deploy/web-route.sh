@@ -46,9 +46,9 @@ for i in range(1,len(parts),2):
                 depth-=1
                 if depth==0: blk=body[j:k+1]; break
         else: continue
-        names=re.findall(r"^\s*server_name\s+([^;]+);", blk, flags=re.M)
+        names=re.findall(r"\bserver_name\s+([^;]+);", blk)
         tokens=" ".join(names).split()
-        if dom in tokens and re.search(r"^\s*listen\s+[^;]*443", blk, flags=re.M):
+        if dom in tokens and re.search(r"\blisten\s+[^;]*\b443\b", blk):
             hits.add(path)
 print("\n".join(sorted(hits)))
 ' "$DOMAIN")"
@@ -129,11 +129,11 @@ for m in re.finditer(r"\bserver\s*\{", s):
             if depth==0: end=k; break
     if end is None: continue
     blk=s[j:end+1]
-    names=" ".join(re.findall(r"^\s*server_name\s+([^;]+);", blk, flags=re.M)).split()
-    if dom in names and re.search(r"^\s*listen\s+[^;]*443", blk, flags=re.M):
-        sm=re.search(r"^(\s*)server_name\s+[^;]+;[^\n]*\n", blk, flags=re.M)
+    names=" ".join(re.findall(r"\bserver_name\s+([^;]+);", blk)).split()
+    if dom in names and re.search(r"\blisten\s+[^;]*\b443\b", blk):
+        sm=re.search(r"\bserver_name\s+[^;]+;", blk)
         ins=j+sm.end()
-        out.append(s[pos:ins]); out.append(f"{sm.group(1)}{line}\n"); pos=ins; changed+=1
+        out.append(s[pos:ins]); out.append(f" {line}"); pos=ins; changed+=1
 out.append(s[pos:])
 if changed==0: sys.exit("no block changed")
 open(path,"w").write("".join(out))
