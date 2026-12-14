@@ -1,0 +1,53 @@
+# Adds the https://autozo.org/mcp/server route for the crypto MCP (crypto-analysis-mcp/deploy/web-route.sh).
+# One new nginx snippet plus one include line in autozo.org's HTTPS block, backed up, tested and
+# rolled back on any problem. Prints no secret.
+name: Crypto MCP route on autozo.org
+
+on:
+  push:
+    branches: [add-crypto-mcp]
+    paths:
+      - 'crypto-analysis-mcp/deploy/web-route.sh'
+      - '.github/workflows/crypto-mcp-route.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crypto-mcp-deploy
+  cancel-in-progress: false
+
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sites before
+        run: for u in https://autozo.org/ https://api.autozo.org/ https://app-api.autozo.org/health; do printf '%-40s %s\n' "$u" "$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$u")"; done
+      - name: Configure SSH
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+        run: |
+          test -n "$SERVER_SSH_KEY" || { echo 'SERVER_SSH_KEY secret is missing'; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SERVER_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Add route on the server
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
+        run: |
+          P="${SERVER_PORT:-22}"
+          scp -q -P "$P" -i ~/.ssh/deploy_key crypto-analysis-mcp/deploy/web-route.sh "root@$SERVER_HOST:/tmp/crypto-mcp-web-route.sh"
+          ssh -p "$P" -i ~/.ssh/deploy_key -o BatchMode=yes "root@$SERVER_HOST" \
+            "bash /tmp/crypto-mcp-web-route.sh; rc=\$?; rm -f /tmp/crypto-mcp-web-route.sh; exit \$rc"
+      - name: Sites after, and the public route
+        if: always()
+        run: |
+          for u in https://autozo.org/ https://api.autozo.org/ https://app-api.autozo.org/health; do printf '%-40s %s\n' "$u" "$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$u")"; done
+          # Without the secret the MCP must answer 401 unauthorized (proves the route reaches it).
+          printf 'POST https://autozo.org/mcp/server (no token): %s\n' "$(curl -s -m 20 -X POST https://autozo.org/mcp/server)"
