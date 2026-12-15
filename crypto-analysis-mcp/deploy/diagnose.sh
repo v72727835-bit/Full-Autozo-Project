@@ -30,3 +30,8 @@ probe "https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&per
 probe "https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=2"
 probe "https://api.kraken.com/0/public/Ticker?pair=XBTUSD"
 probe "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
+echo "==> Autozo site still answering (status only)"
+for u in https://autozo.org/ https://www.autozo.org/ https://shop.autozo.org/ https://app-api.autozo.org/; do printf '%s %s\n' "$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$u")" "$u"; done
+PM2="$(command -v pm2 2>/dev/null || echo /opt/crypto-analysis-mcp/.pm2-bin/node_modules/.bin/pm2)"
+echo "==> PM2 processes (name, status, restarts)"
+"$PM2" jlist 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{for(const p of JSON.parse(s))console.log(p.name, p.pm2_env.status, "restarts="+p.pm2_env.restart_time)}catch(e){console.log("pm2 list unavailable")}})' 2>/dev/null || true
