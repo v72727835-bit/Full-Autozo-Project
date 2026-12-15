@@ -46,6 +46,12 @@ const LIMITS: Record<string, number> = {
   yahoo: 1000,
   reddit: 2000,
   announcements: 500,
+  deribit: 150,
+  okx: 150,
+  hyperliquid: 300,
+  coinbase: 200,
+  defillama: 2000,
+  mempool: 500,
 };
 const limiters = new Map<string, Limiter>();
 function limiter(source: string): Limiter {

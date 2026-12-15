@@ -88,6 +88,8 @@ describe("MCP server", () => {
         "get_market_structure", "backtest_setup", "get_trade_plan", "scan_market", "get_positioning_extremes", "get_liquidity_map",
         "get_market_context", "get_economic_calendar",
         "what_changed", "get_breaking_news", "get_exchange_announcements", "get_whale_alerts", "get_social_trends",
+        "get_signal_score", "get_options_data", "get_volume_delta", "get_aggregated_derivatives", "get_liquidation_heatmap",
+        "get_session_stats", "get_onchain_liquidity",
       ].sort(),
     );
     expect(names.some((n) => /order(?!book)|cancel|transfer|leverage|withdraw|tpsl|buy|sell/.test(n))).toBe(false);
@@ -120,7 +122,7 @@ describe("HTTP transport", () => {
   it("serves MCP at /mcp/<secret> and with a bearer token", async () => {
     const c1 = new Client({ name: "t", version: "1" });
     await c1.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp/${secret}`)));
-    expect((await c1.listTools()).tools.length).toBe(29);
+    expect((await c1.listTools()).tools.length).toBe(36);
     await c1.close();
     const c2 = new Client({ name: "t", version: "1" });
     await c2.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${secret}` } } }));

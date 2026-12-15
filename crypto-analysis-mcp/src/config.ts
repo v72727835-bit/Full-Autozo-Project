@@ -38,6 +38,8 @@ export const config = {
   dataDir: process.env.DATA_DIR || "./data",
   enableWhaleStream: bool(process.env.ENABLE_WHALE_STREAM, true),
   whaleMinBtc: Number(process.env.WHALE_MIN_BTC || 100),
+  /** Reddit refuses most server IPs, so it is off unless asked for. */
+  enableReddit: bool(process.env.ENABLE_REDDIT, false),
 };
 
 export function hasCoinDCXKeys(): boolean {

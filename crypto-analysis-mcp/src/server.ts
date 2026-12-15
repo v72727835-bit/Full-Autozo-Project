@@ -38,12 +38,19 @@ import { exchangeAnnouncements } from "./sources/announcements.js";
 import { whaleSummary } from "./sources/whales.js";
 import { socialTrends } from "./sources/social.js";
 import { whatChanged } from "./analysis/changes.js";
+import { optionsSnapshot } from "./analysis/options.js";
+import { orderFlow } from "./analysis/flow.js";
+import { aggregatedDerivatives } from "./analysis/aggregate.js";
+import { liquidationHeatmap } from "./analysis/heatmap.js";
+import { sessionStats } from "./analysis/sessions.js";
+import { signalScore } from "./analysis/signal.js";
+import { onchainLiquidity } from "./analysis/onchain.js";
 
 export const SERVER_NAME = "crypto-analysis-mcp";
 
 export const INSTRUCTIONS = `Read-only crypto market analysis for perpetual futures (CoinDCX INR-M / USDT-M, cross-checked with Binance and Bybit).
 This server CANNOT place, modify or cancel orders, set TP/SL, change leverage or move funds. It only reads data.
-For a full professional-style read, call get_market_report. For one area use the focused tools.
+For a full professional-style read, call get_market_report. For a quick bias with an estimated probability, call get_signal_score. For one area use the focused tools (options, order flow, liquidation heatmap, aggregated derivatives, sessions, on-chain liquidity...).
 Always present results as probabilities and scenarios, never as guarantees, and remind the user to use a stop loss.`;
 
 type Content = { content: { type: "text"; text: string }[]; isError?: boolean };
@@ -269,7 +276,7 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
     {
       title: "Full professional market report",
       description:
-        "One-call trader's report: multi-timeframe technicals and confluence, key support/resistance, if/then scenarios, funding and open interest, long/short ratios, order book, liquidations, Fear & Greed, BTC dominance, and crypto + US macro news. Each data source is fetched independently; failures are listed in errors.",
+        "One-call trader's report: a multi-factor signal score with an estimated 24h probability, multi-timeframe technicals and confluence, key support/resistance, if/then scenarios, funding and open interest across 6 venues, long/short ratios, spot and perp order flow (CVD) with the Coinbase premium, options (implied volatility, skew, put/call, max pain, expected move) for BTC/ETH, a modelled liquidation heatmap, order book, stablecoin liquidity, macro correlations, time-of-day stats, Fear & Greed, community mood, and crypto + US macro news. Each data source is fetched independently; failures are listed in errors.",
       inputSchema: {
         symbol: symbolArg,
         timeframes: z.array(z.string()).default(["15m", "1h", "4h", "1d"]),
@@ -379,7 +386,7 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
     "get_social_trends",
     {
       title: "Social trends",
-      description: "What people are searching and talking about: CoinGecko trending coins and the mood of hot posts on r/CryptoCurrency and r/Bitcoin, plus whether a coin is trending.",
+      description: "What people are searching and feeling: CoinGecko trending coins, whether a coin is trending, and CoinGecko's daily community bullish/bearish votes for the coin (crowd mood).",
       inputSchema: { coin: z.string().optional() },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
@@ -536,6 +543,90 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
         source: "ForexFactory weekly calendar (unofficial free feed)",
       };
     }),
+  );
+
+  /* ------------------------- Pro data (round 4) ------------------------- */
+
+  server.registerTool(
+    "get_signal_score",
+    {
+      title: "Signal score and probability",
+      description:
+        "Combines up to 9 independent factors (technicals, spot/perp order flow and Coinbase premium, funding across venues, crowd long/short, options skew and put/call, Fear & Greed, dollar and S&P 500, stablecoin liquidity, liquidation fuel) into one score from -100 to +100, a bias, an estimated chance that price is higher in about 24h (anchored on past similar setups, capped 22-78%), confidence, and the strongest reasons for and against.",
+      inputSchema: { symbol: symbolArg },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol }) => signalScore(symbol)),
+  );
+
+  server.registerTool(
+    "get_options_data",
+    {
+      title: "Options market (Deribit): IV, skew, max pain",
+      description:
+        "BTC or ETH options from Deribit: DVOL implied volatility and its 1-year percentile, IV term structure, 30-day skew (put vs call demand), put/call ratios, max pain and the biggest call/put strikes per major expiry, options-implied expected move, and annualized futures basis.",
+      inputSchema: { symbol: z.enum(["BTC", "ETH"]).default("BTC") },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol }) => optionsSnapshot(symbol)),
+  );
+
+  server.registerTool(
+    "get_volume_delta",
+    {
+      title: "Order flow: CVD and Coinbase premium",
+      description:
+        "Cumulative volume delta (aggressive buys minus sells) for Binance perp and spot over the last 4 / 24 bars and the whole window, with divergences (absorption), spot-vs-perp leadership, and the Coinbase premium (US spot demand) now, 24h and 7d.",
+      inputSchema: { symbol: symbolArg, timeframe: z.enum(["5m", "15m", "30m", "1h", "4h"]).default("1h"), limit: z.number().int().min(30).max(500).default(168) },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, timeframe, limit }) => orderFlow(symbol, timeframe, limit)),
+  );
+
+  server.registerTool(
+    "get_aggregated_derivatives",
+    {
+      title: "Open interest and funding across 6 venues",
+      description:
+        "Open interest and funding from Binance, Bybit, OKX, Hyperliquid, Deribit and CoinDCX: total open interest, OI-weighted funding (8h and annualized), 7-day average funding, funding spread between venues, and 4h/24h/72h open-interest change per venue and aggregated.",
+      inputSchema: { symbol: symbolArg },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol }) => aggregatedDerivatives(symbol)),
+  );
+
+  server.registerTool(
+    "get_liquidation_heatmap",
+    {
+      title: "Liquidation heatmap (model)",
+      description:
+        "Estimates where leveraged positions would be liquidated, from open-interest build-up, taker flow and typical leverage (5-100x): biggest short-liquidation clusters above price, long-liquidation clusters below, totals within 1/3/5%, nearest major cluster each side, plus liquidations actually recorded live.",
+      inputSchema: { symbol: symbolArg, period: z.enum(["15m", "1h"]).default("1h").describe("1h covers about 3 weeks, 15m about 5 days"), rangePct: z.number().min(2).max(30).default(12), bucketPct: z.number().min(0.1).max(2).default(0.5) },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, period, rangePct, bucketPct }) => liquidationHeatmap(symbol, { period, rangePct, bucketPct })),
+  );
+
+  server.registerTool(
+    "get_session_stats",
+    {
+      title: "Time-of-day and weekday stats",
+      description: "How the coin usually behaves by hour (IST), by session (Asia, Europe, US) and by weekday: average return, how often up, and average range, plus what the next 4 hours usually look like.",
+      inputSchema: { symbol: symbolArg },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol }) => sessionStats(symbol)),
+  );
+
+  server.registerTool(
+    "get_onchain_liquidity",
+    {
+      title: "Stablecoin liquidity and Bitcoin network",
+      description: "Total stablecoin supply and its 1/7/30-day change (fresh money entering or leaving crypto), top stablecoins, Bitcoin fees, mempool, hashrate trend and next difficulty adjustment, and large BTC transfers in the last 1h/24h.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async () => onchainLiquidity()),
   );
 
   /* --------------------- Account (read-only key) ---------------------- */

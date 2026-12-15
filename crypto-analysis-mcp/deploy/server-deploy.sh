@@ -59,6 +59,16 @@ say "Using Node $("$NODE" -v) from $NODE_BIN_DIR"
 # ---- 3. Code ---------------------------------------------------------------------
 STAGE="$(mktemp -d)"
 tar -xzf "$TARBALL" -C "$STAGE"
+# Back up the running version first (code, build and .env) so it can be restored by hand.
+if [ -d "$APP_DIR/dist" ]; then
+  BK="$APP_DIR/backups/code-$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "$BK"
+  for f in dist src package.json package-lock.json .env; do [ -e "$APP_DIR/$f" ] && cp -a "$APP_DIR/$f" "$BK/"; done
+  chmod 700 "$APP_DIR/backups" "$BK"
+  # keep the 5 newest code backups
+  ls -1dt "$APP_DIR"/backups/code-* 2>/dev/null | tail -n +6 | xargs -r rm -rf
+  say "Backed up the running version to $BK"
+fi
 # Replace code files, keep .env, data/, .node/, .pm2-bin/ and the marker.
 find "$APP_DIR" -mindepth 1 -maxdepth 1 \
   ! -name .env ! -name data ! -name .node ! -name .crypto-analysis-mcp ! -name .secret-rotated ! -name backups ! -name .pm2-bin ! -name node_modules \

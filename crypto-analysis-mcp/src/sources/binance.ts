@@ -102,3 +102,37 @@ export async function binanceSpotCandles(symbol: string, tf: Timeframe, limit = 
     rows.map((r) => ({ time: num(r[0]), open: num(r[1]), high: num(r[2]), low: num(r[3]), close: num(r[4]), volume: num(r[5]) })),
   );
 }
+
+/** A candle plus taker (aggressive) buy volume, from Binance klines field 9. */
+export interface FlowCandle {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  /** Base volume (coins). */
+  volume: number;
+  /** Base volume bought by aggressive buyers (market orders lifting the ask). */
+  takerBuyVolume: number;
+  quoteVolume: number;
+  trades: number;
+}
+
+export function parseFlowKlines(rows: unknown[][]): FlowCandle[] {
+  return rows
+    .map((r) => ({
+      time: num(r[0]), open: num(r[1]), high: num(r[2]), low: num(r[3]), close: num(r[4]), volume: num(r[5]),
+      quoteVolume: num(r[7]), trades: num(r[8]), takerBuyVolume: num(r[9]),
+    }))
+    .filter((c) => Number.isFinite(c.close) && Number.isFinite(c.takerBuyVolume))
+    .sort((a, b) => a.time - b.time);
+}
+
+/** Binance klines with taker buy volume, from futures (perp) or spot. */
+export async function binanceFlowCandles(market: "futures" | "spot", symbol: string, tf: Timeframe, limit = 500): Promise<FlowCandle[]> {
+  const url = market === "futures"
+    ? `${BASE}/fapi/v1/klines?${qs({ symbol, interval: tf, limit: Math.min(limit, 1500) })}`
+    : `https://api.binance.com/api/v3/klines?${qs({ symbol, interval: tf, limit: Math.min(limit, 1000) })}`;
+  const rows = await request<unknown[][]>(url, { source: src, ttlMs: candleTtl(tf) });
+  return parseFlowKlines(rows);
+}

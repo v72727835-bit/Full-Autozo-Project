@@ -14,13 +14,20 @@ Analysis is reported as scores, leans and if/then scenarios, never as guarantees
 
 | Tool | What it gives you |
 | --- | --- |
-| `get_market_report` | **One call, everything:** multi-timeframe technicals + confluence, market structure, volume profile, volatility regime, key support/resistance, if/then scenarios, how similar setups played out, funding extremes, OI vs price, upcoming US data, funding, open interest, long/short ratios, order book, liquidations, Fear & Greed, BTC dominance, crypto + US macro news, and a plain-language summary |
+| `get_market_report` | **One call, everything:** a multi-factor signal score with an estimated 24h probability, options (IV, skew, put/call, max pain), spot/perp order flow + Coinbase premium, OI and funding across 6 venues, a modelled liquidation heatmap, stablecoin liquidity, macro correlations, time-of-day stats, multi-timeframe technicals + confluence, market structure, volume profile, volatility regime, key support/resistance, if/then scenarios, how similar setups played out, funding extremes, OI vs price, upcoming US data, funding, open interest, long/short ratios, order book, liquidations, Fear & Greed, BTC dominance, crypto + US macro news, and a plain-language summary |
 | `analyze_market` | Per timeframe (1m to 1w): trend score -100..+100, EMA 9/21/50/200, SMA 20/50/200, RSI, MACD, Bollinger, ATR, ADX/+DI/-DI, Stoch RSI, OBV, VWAP, volume spikes, support/resistance (clustered swing levels), pivots, Fibonacci, RSI divergences, candle patterns, weighted confluence |
 | `what_changed` | **Only what's new since your last check:** price, funding and OI moves, trend/structure flips and broken levels (1h/4h/1d), unseen headlines, new Binance/Bybit announcements, new or removed CoinDCX futures, new whale transfers, US data due within 24h. Keeps a saved snapshot per symbol (and per checkpoint name) |
 | `get_breaking_news` | Newest headlines first, last few hours, tagged high/medium/low impact and positive/negative tone, with minutes ago |
 | `get_exchange_announcements` | Binance and Bybit listings, delistings, new futures, maintenance, launchpool/airdrops |
 | `get_whale_alerts` | Large BTC transfers (default 100+ BTC) seen live on the network, with links |
-| `get_social_trends` | CoinGecko trending coins and the mood of hot r/CryptoCurrency and r/Bitcoin posts |
+| `get_social_trends` | CoinGecko trending coins and CoinGecko's daily community bullish/bearish votes (crowd mood). Reddit only with `ENABLE_REDDIT=true` (it blocks most servers) |
+| `get_signal_score` | **Quick verdict:** up to 9 independent factors (technicals, order flow, funding, crowd long/short, options, Fear & Greed, dollar/S&P, stablecoins, liquidation fuel) combined into a score -100..+100, bias, estimated chance of a higher price in ~24h (anchored on similar past setups, capped 22-78%), confidence and the top reasons for/against |
+| `get_options_data` | BTC/ETH options from Deribit: DVOL and its 1-year percentile, IV term structure, 30-day skew, put/call ratios, max pain and biggest strikes per major expiry, expected move, futures basis |
+| `get_volume_delta` | Order flow: cumulative volume delta for Binance perp and spot (4/24 bars and the window), absorption divergences, spot-vs-perp leadership, Coinbase premium now/24h/7d |
+| `get_aggregated_derivatives` | Open interest and funding across Binance, Bybit, OKX, Hyperliquid, Deribit, CoinDCX: total OI, OI-weighted funding (8h + yearly), 7-day funding, spread between venues, 4h/24h/72h OI change |
+| `get_liquidation_heatmap` | Modelled liquidation clusters from OI build-up, taker flow and a 5-100x leverage mix: biggest short-liq zones above, long-liq zones below, totals within 1/3/5%, nearest major cluster |
+| `get_session_stats` | Behaviour by IST hour, Asia/Europe/US session and weekday (avg return, % up, avg range) and what the next 4 hours usually look like |
+| `get_onchain_liquidity` | Stablecoin supply and its 1/7/30-day change, Bitcoin fees, mempool, hashrate trend, difficulty adjustment, large BTC transfers |
 | `get_trade_plan` | Mechanical long **and** short plan from levels + ATR: entry, stop beyond structure, 2-3 targets, R:R, liquidation estimate, position size, higher-timeframe agreement, how the same stop/target did on past candles, and which side the checklist favors |
 | `backtest_setup` | Finds past bars with the same setup as now and shows how often price was higher after N bars (median move, typical dip/rally); optional ATR stop/target simulation with win rate and average R |
 | `get_market_structure` | HH/HL/LH/LL swings, break of structure (BOS) and change of character (CHoCH), invalidation levels, volume profile (POC, value area, HVN/LVN), volatility regime (historical vol, ATR & Bollinger-width percentiles) |
@@ -55,7 +62,11 @@ Symbols can be written `BTC`, `btcusdt`, `BTC/USDT` or `B-BTC_USDT`.
 - Economic calendar: ForexFactory's free weekly JSON (`nfs.faireconomy.media`, unofficial)
 - Exchange announcements: Bybit's official announcements API and Binance's public website feed (unofficial)
 - Whale transfers: blockchain.com's free unconfirmed-transaction websocket
-- Social: CoinGecko trending, Reddit public JSON (Reddit may refuse some server IPs)
+- Social: CoinGecko trending and community votes (Reddit public JSON only with `ENABLE_REDDIT=true`)
+- Options, DVOL and futures basis: Deribit public API; extra perps: OKX public API and Hyperliquid info API
+- US spot demand: Coinbase Exchange public candles (Coinbase premium); order flow from Binance klines' taker volume
+- Stablecoin supply: DefiLlama (`stablecoins.llama.fi`); Bitcoin network: `mempool.space`
+- Not included: spot ETF flows and exchange in/out flows (free sources block servers or need paid keys)
 - Stocks, gold, dollar, yields: Yahoo Finance public chart endpoint (unofficial); ETH/BTC from Binance spot
 
 Each request is rate-limited per API (well under published limits), cached briefly, retried on 429/5xx,

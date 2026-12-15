@@ -73,12 +73,21 @@ describe("whales", () => {
 });
 
 describe("social", () => {
-  it("trending + reddit mood, stickies dropped", async () => {
-    mockFetch(fixtureRoutes);
+  it("crowd mood from CoinGecko votes; Reddit off by default", async () => {
+    mockFetch([[/api\/v3\/coins\/bitcoin/, () => ({ sentiment_votes_up_percentage: 78.4, watchlist_portfolio_users: 2000000 })], ...fixtureRoutes]);
     const s = await socialTrends("BTC");
+    expect(s.community).toMatchObject({ coin: "bitcoin", bullishVotesPct: 78.4 });
+    expect(s.crowdMood).toBe("optimistic");
+    expect(s.redditMood).toBeUndefined();
+  });
+  it("trending + reddit mood when ENABLE_REDDIT is on, stickies dropped", async () => {
+    mockFetch(fixtureRoutes);
+    config.enableReddit = true;
+    const s = (await socialTrends("BTC")) as any;
+    config.enableReddit = false;
     expect(s.coinIsTrending).toBe(true);
     expect(s.trendingOnCoinGecko.map((t) => t.symbol)).toContain("PEPE");
-    expect(s.topRedditPosts.some((p) => p.title === "Daily discussion")).toBe(false);
+    expect(s.topRedditPosts.some((p: { title: string }) => p.title === "Daily discussion")).toBe(false);
     expect(s.redditMood).toBe("optimistic");
     expect(s.coinMentionsInHotPosts).toBeGreaterThan(0);
   });
@@ -134,6 +143,7 @@ describe("report", () => {
     expect(r.whatsNew.exchangeAnnouncements.length).toBeGreaterThan(0);
     expect(r.whatsNew.social?.coinIsTrending).toBe(true);
     expect(r.summary.join(" ")).toMatch(/Breaking \(last 6h/);
-    expect(r.errors).toEqual([]);
+    // Sources added later (options, OKX, Hyperliquid, Coinbase, stablecoins, community votes) are not in these fixtures.
+    expect(r.errors.filter((e) => !/deribit|okx|hyperliquid|coinbase|defillama|coingecko/.test(e))).toEqual([]);
   }, 30_000);
 });
