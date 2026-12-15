@@ -1,0 +1,196 @@
+import React, { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { CatalogItem, CategoryId, PartSource, Vehicle } from '../types/models';
+import { colors, radius, spacing } from '../theme';
+import { getFitment } from '../services/catalog.service';
+import { useAsync } from '../utils/useAsync';
+import { formatDuration, formatRange } from '../utils/format';
+import { AppText } from './AppText';
+import { Chip } from './Chip';
+import { Icon } from './Icon';
+import { EmptyState, ErrorState, SkeletonBlock } from './States';
+
+type Props = {
+  vehicle: Vehicle;
+  categoryId: CategoryId;
+  selected: Record<string, CatalogItem>;
+  onToggle: (item: CatalogItem) => void;
+};
+
+const SOURCES: (PartSource | 'All')[] = [
+  'All',
+  'OEM',
+  'Dealer',
+  'Distributor',
+  'Aftermarket',
+];
+
+/** Parts / services that fit the vehicle, grouped, with tap-to-select for an inquiry. */
+export function FitmentList({
+  vehicle,
+  categoryId,
+  selected,
+  onToggle,
+}: Props) {
+  const { data, loading, error, reload } = useAsync(
+    () => getFitment(vehicle, categoryId),
+    [vehicle.id, categoryId],
+  );
+  const [source, setSource] = useState<PartSource | 'All'>('All');
+  const hasSources = (data ?? []).some(i => i.sources?.length);
+
+  const groups = useMemo(() => {
+    const list = (data ?? []).filter(
+      i => source === 'All' || i.sources?.includes(source),
+    );
+    const map = new Map<string, CatalogItem[]>();
+    list.forEach(i => map.set(i.group, [...(map.get(i.group) ?? []), i]));
+    return [...map.entries()];
+  }, [data, source]);
+
+  if (loading)
+    return (
+      <View style={styles.pad}>
+        <SkeletonBlock height={72} />
+        <SkeletonBlock height={72} />
+        <SkeletonBlock height={72} />
+      </View>
+    );
+  if (error) return <ErrorState message={error} onRetry={reload} />;
+  if (!data?.length)
+    return (
+      <EmptyState
+        icon="cube-outline"
+        title="Nothing listed yet"
+        body="Send a request anyway. Partners near you will reply with what they have."
+      />
+    );
+
+  return (
+    <View>
+      {hasSources ? (
+        <View style={styles.sources}>
+          {SOURCES.map(s => (
+            <Chip
+              key={s}
+              size="sm"
+              label={s}
+              selected={source === s}
+              onPress={() => setSource(s)}
+            />
+          ))}
+        </View>
+      ) : null}
+      {groups.map(([group, items]) => (
+        <View key={group} style={styles.group}>
+          <AppText
+            variant="caption"
+            color={colors.textMuted}
+            style={styles.groupTitle}
+          >
+            {group.toUpperCase()}
+          </AppText>
+          {items.map(item => {
+            const on = !!selected[item.id];
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => onToggle(item)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={`${item.name}, ${formatRange(
+                  item.priceFrom,
+                  item.priceTo,
+                )}`}
+                style={({ pressed }) => [
+                  styles.item,
+                  on && styles.itemOn,
+                  { opacity: pressed ? 0.85 : 1 },
+                ]}
+              >
+                <View style={styles.flex}>
+                  <AppText variant="bodyStrong">{item.name}</AppText>
+                  <AppText variant="small" color={colors.textSecondary}>
+                    {formatRange(item.priceFrom, item.priceTo)}
+                    {item.durationMins
+                      ? ` · ${formatDuration(item.durationMins)}`
+                      : ''}
+                    {item.partNumber ? ` · ${item.partNumber}` : ''}
+                  </AppText>
+                  {item.note ? (
+                    <AppText variant="small" color={colors.violet}>
+                      {item.note}
+                    </AppText>
+                  ) : null}
+                  {item.sources?.length ? (
+                    <View style={styles.tags}>
+                      {item.sources.map(s => (
+                        <View key={s} style={styles.tag}>
+                          <AppText
+                            variant="caption"
+                            color={colors.textSecondary}
+                          >
+                            {s}
+                          </AppText>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+                <View style={[styles.check, on && styles.checkOn]}>
+                  {on ? (
+                    <Icon name="checkmark" size={18} color={colors.onPrimary} />
+                  ) : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  pad: { paddingTop: spacing.md },
+  sources: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  group: { marginBottom: spacing.md },
+  groupTitle: { marginBottom: spacing.sm, marginTop: spacing.sm },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.sm,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  itemOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  flex: { flex: 1, gap: 2 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  tag: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    paddingHorizontal: 8,
+    height: 22,
+    justifyContent: 'center',
+  },
+  check: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+});

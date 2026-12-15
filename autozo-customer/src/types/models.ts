@@ -1,0 +1,195 @@
+export type FuelType = 'Petrol' | 'Diesel' | 'CNG' | 'Electric' | 'Hybrid';
+export type VehicleType = 'Car' | 'Bike' | 'Commercial';
+
+export interface UserProfile {
+  id: string;
+  phone: string;
+  name: string;
+  email?: string;
+}
+
+export interface GeoLocation {
+  latitude: number;
+  longitude: number;
+  pincode: string;
+  area: string;
+  city: string;
+  state: string;
+  source: 'gps' | 'manual';
+}
+
+export interface Address {
+  id: string;
+  label: 'Home' | 'Work' | 'Other';
+  line1: string;
+  line2?: string;
+  pincode: string;
+  city: string;
+  state: string;
+  isDefault?: boolean;
+}
+
+/** One vehicle as decoded from the vehicle master database (plate / VIN / brand-model-year). */
+export interface Vehicle {
+  id: string;
+  type: VehicleType;
+  brand: string;
+  model: string;
+  variant: string;
+  year: number;
+  fuel: FuelType;
+  engine: string;
+  transmission: 'Manual' | 'Automatic';
+  plateNumber?: string;
+  vin?: string;
+  color?: string;
+}
+
+export interface SavedVehicle extends Vehicle {
+  nickname?: string;
+  isDefault?: boolean;
+}
+
+export type SearchMode = 'plate' | 'vin' | 'bmy';
+
+export type CategoryId =
+  | 'spare_parts'
+  | 'garage'
+  | 'washing'
+  | 'tyres'
+  | 'battery'
+  | 'towing'
+  | 'rto'
+  | 'insurance'
+  | 'warranty'
+  | 'accessories';
+
+export interface Category {
+  id: CategoryId;
+  name: string;
+  short: string;
+  icon: string;
+  tint: string;
+  /** product = parts delivered, service = work done by a partner, document = RTO/insurance style paperwork */
+  kind: 'product' | 'service' | 'document' | 'emergency';
+  description: string;
+}
+
+export type PartSource = 'OEM' | 'Dealer' | 'Distributor' | 'Aftermarket';
+
+/** A part or service that fits the selected vehicle (fitment). */
+export interface CatalogItem {
+  id: string;
+  categoryId: CategoryId;
+  name: string;
+  group: string;
+  partNumber?: string;
+  priceFrom: number;
+  priceTo: number;
+  sources?: PartSource[];
+  durationMins?: number;
+  note?: string;
+}
+
+export interface Business {
+  id: string;
+  name: string;
+  type: string;
+  rating: number;
+  reviews: number;
+  distanceKm: number;
+  verified: boolean;
+  specialist?: string;
+}
+
+export interface Quote {
+  id: string;
+  inquiryId: string;
+  business: Business;
+  price: number;
+  deliveryFee: number;
+  etaMins: number;
+  partSource?: PartSource;
+  warrantyMonths?: number;
+  note?: string;
+}
+
+export type InquiryStatus =
+  | 'Sent'
+  | 'Quoted'
+  | 'Booked'
+  | 'Expired'
+  | 'Cancelled';
+
+export interface Inquiry {
+  id: string;
+  categoryId: CategoryId;
+  vehicle: Vehicle;
+  items: CatalogItem[];
+  note?: string;
+  fulfilment: 'delivery' | 'pickup' | 'at_location' | 'visit';
+  status: InquiryStatus;
+  createdAt: string;
+  quoteCount: number;
+}
+
+/** Category status engine from the meeting: the same steps for every category. */
+export type OrderStatus =
+  | 'Received'
+  | 'Accepted'
+  | 'PaymentPending'
+  | 'Paid'
+  | 'Processing'
+  | 'OutForDelivery'
+  | 'Completed'
+  | 'Closed'
+  | 'Cancelled';
+
+export interface OrderEvent {
+  status: OrderStatus;
+  at?: string;
+  note?: string;
+}
+
+export type PaymentMethod = 'upi' | 'card' | 'netbanking' | 'cod';
+
+export interface Order {
+  id: string;
+  inquiryId: string;
+  categoryId: CategoryId;
+  vehicle: Vehicle;
+  business: Business;
+  items: { name: string; qty: number; price: number }[];
+  subtotal: number;
+  deliveryFee: number;
+  gst: number;
+  total: number;
+  status: OrderStatus;
+  timeline: OrderEvent[];
+  paymentMethod?: PaymentMethod;
+  deliveryOtp: string;
+  rider?: { name: string; phone: string; vehicle: string; rating: number };
+  address: string;
+  slot?: string;
+  createdAt: string;
+  rated?: number;
+}
+
+export interface AppNotification {
+  id: string;
+  categoryId: CategoryId;
+  title: string;
+  body: string;
+  status: OrderStatus | 'Quote' | 'Reminder';
+  orderId?: string;
+  inquiryId?: string;
+  at: string;
+  read: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  from: 'me' | 'business' | 'system';
+  text: string;
+  at: string;
+}
