@@ -1,6 +1,8 @@
 import { binanceFundingHistory, binanceOpenInterestHist, binanceSpotCandles, binanceOrderbook } from "../sources/binance.js";
 import { bybitOrderbook } from "../sources/bybit.js";
 import { coindcxFuturesOrderbook } from "../sources/coindcx.js";
+import { okxOrderbook } from "../sources/okx.js";
+import { coinbaseOrderbook, krakenOrderbook } from "../sources/coinbase.js";
 import { globalMarket } from "../sources/sentiment.js";
 import { MACRO_ASSETS, returnCorrelation, yahooDaily } from "../sources/macro.js";
 import { getCandles } from "../sources/market.js";
@@ -130,9 +132,12 @@ export async function liquidityMap(symbol: string, rangePct = 3, bucketPct = 0.1
     binance: () => binanceOrderbook(s.linear, 1000),
     bybit: () => bybitOrderbook(s.linear, 200),
     coindcx: () => coindcxFuturesOrderbook(s.coindcx, 50),
+    okx: () => okxOrderbook(s.base, 400),
+    coinbase: () => coinbaseOrderbook(s.base),
+    kraken: () => krakenOrderbook(s.base, 500),
     candles: (): Promise<Candle[]> => getCandles(s.base, "4h", 60).then((r) => r.candles),
   });
-  const books = (["binance", "bybit", "coindcx"] as const).filter((k) => data[k]).map((k) => ({ ex: k, book: data[k]! }));
+  const books = (["binance", "bybit", "okx", "coinbase", "kraken", "coindcx"] as const).filter((k) => data[k]).map((k) => ({ ex: k, book: data[k]! }));
   if (!books.length) throw new Error(`No order book data. ${errors.join(" | ")}`);
   const mids = books.map((b) => (b.book.bids[0][0] + b.book.asks[0][0]) / 2);
   const mid = mids.reduce((a, b) => a + b, 0) / mids.length;
@@ -168,6 +173,6 @@ export async function liquidityMap(symbol: string, rangePct = 3, bucketPct = 0.1
     strongestAskZones: all.filter((x) => x.askUsd > 0).sort((a, b) => b.askUsd - a.askUsd).slice(0, 6).map(({ bidUsd, ...x }) => x),
     estimatedLiquidationZones: zones,
     errors,
-    note: "Resting orders can be pulled at any time. Binance shows up to 1000 levels, Bybit 200, CoinDCX 50, so deeper zones mostly reflect Binance.",
+    note: "Resting orders can be pulled at any time. Perps: Binance (1000 levels), Bybit (200), OKX (400), CoinDCX (50); spot USD: Coinbase (full book) and Kraken (500). Mid price is the average of all books.",
   };
 }

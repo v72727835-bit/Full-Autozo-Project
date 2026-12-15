@@ -116,3 +116,26 @@ export async function deribitDvol(currency: "BTC" | "ETH", resolution: "3600" | 
   const r = await get<{ data: number[][] }>("get_volatility_index_data", { currency, start_timestamp: start, end_timestamp: end, resolution }, resolution === "1D" ? 3_600_000 : 300_000);
   return (r.data ?? []).map((d) => ({ time: num(d[0]), value: num(d[4]) })).filter((d) => Number.isFinite(d.value)).sort((a, b) => a.time - b.time);
 }
+
+export interface OptionTrade { time: number; instrument: string; type: "call" | "put"; strike: number; expiry: number; direction: "buy" | "sell"; amount: number; premiumUsd: number; iv: number; block: boolean }
+
+export function parseOptionTrades(rows: Record<string, unknown>[]): OptionTrade[] {
+  const out: OptionTrade[] = [];
+  for (const t of rows) {
+    const name = String(t.instrument_name ?? "");
+    const m = /^([A-Z]+)-(\w+)-(\d+(?:d\d+)?)-([CP])$/.exec(name);
+    if (!m) continue;
+    const amount = num(t.amount), price = num(t.price), index = num(t.index_price);
+    out.push({
+      time: num(t.timestamp), instrument: name, type: m[4] === "C" ? "call" : "put", strike: num(m[3].replace("d", ".")), expiry: parseDeribitDate(m[2]),
+      direction: t.direction === "sell" ? "sell" : "buy", amount, premiumUsd: amount * price * index, iv: num(t.iv), block: Boolean(t.block_trade_id),
+    });
+  }
+  return out;
+}
+
+/** Most recent option trades (up to 1000). direction is the taker's side. */
+export async function deribitOptionTrades(currency: "BTC" | "ETH"): Promise<OptionTrade[]> {
+  const r = await get<{ trades: Record<string, unknown>[] }>("get_last_trades_by_currency", { currency, kind: "option", count: 1000 }, 120_000);
+  return parseOptionTrades(r.trades ?? []);
+}

@@ -52,6 +52,11 @@ const LIMITS: Record<string, number> = {
   coinbase: 200,
   defillama: 2000,
   mempool: 500,
+  coinmetrics: 1200,
+  bitcoindata: 3000,
+  fed: 1000,
+  kraken: 1000,
+  research: 500,
 };
 const limiters = new Map<string, Limiter>();
 function limiter(source: string): Limiter {

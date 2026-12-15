@@ -1,6 +1,8 @@
 import { binanceFundingHistory, binanceOpenInterestHist, binancePremium } from "../sources/binance.js";
 import { bybitFundingHistory, bybitOpenInterestHist, bybitTicker } from "../sources/bybit.js";
-import { okxFunding, okxFundingHistory, okxOpenInterest, okxOpenInterestHist } from "../sources/okx.js";
+import { okxFunding, okxFundingHistory, okxLongShort, okxOpenInterest, okxOpenInterestHist } from "../sources/okx.js";
+import { binanceGlobalLongShort } from "../sources/binance.js";
+import { bybitLongShort } from "../sources/bybit.js";
 import { hyperliquidAsset } from "../sources/hyperliquid.js";
 import { deribitFutures } from "../sources/deribit.js";
 import { coindcxFuturesPrice } from "../sources/coindcx.js";
@@ -46,7 +48,17 @@ export async function aggregatedDerivatives(symbol: string) {
       return deribitFutures(s.base);
     },
     coindcx: () => coindcxFuturesPrice(s.coindcx),
+    lsBinance: () => binanceGlobalLongShort(s.linear, "1h", 24),
+    lsBybit: () => bybitLongShort(s.linear, "1h", 24),
+    lsOkx: () => okxLongShort(s.base),
   });
+  const lsNow = (a?: { time: number; ratio: number }[]) => (a?.length ? round(a[a.length - 1].ratio, 3) : null);
+  const ls24 = (a?: { time: number; ratio: number }[]) => (a && a.length > 24 ? round(a[a.length - 1].ratio - a[a.length - 25].ratio, 3) : a && a.length > 1 ? round(a[a.length - 1].ratio - a[0].ratio, 3) : null);
+  const longShort = {
+    binance: { now: lsNow(data.lsBinance), change24h: ls24(data.lsBinance) },
+    bybit: { now: lsNow(data.lsBybit), change24h: ls24(data.lsBybit) },
+    okx: { now: lsNow(data.lsOkx), change24h: ls24(data.lsOkx) },
+  };
   const pct = (x: number | undefined | null) => (x === undefined || x === null || !Number.isFinite(x) ? null : round(x * 100, 4));
   const lastOf = <T,>(a?: T[]) => (a && a.length ? a[a.length - 1] : undefined);
   const price = data.bybit?.markPrice ?? data.binance?.markPrice ?? data.hyperliquid?.markPrice ?? NaN;
@@ -83,6 +95,11 @@ export async function aggregatedDerivatives(symbol: string) {
   if (avg7 !== null && wf !== null) read.push(`7-day average funding ${avg7}%: current funding is ${wf > avg7 + 0.005 ? "rising, leverage building on the long side" : wf < avg7 - 0.005 ? "falling, longs cooling off" : "in line with the week"}.`);
   if (agg24 !== null) read.push(`Aggregated open interest ${agg24 > 0 ? "up" : "down"} ${Math.abs(agg24)}% in 24h across Binance/Bybit/OKX (total tracked ${round(totalOi / 1e9, 2)}B USD).`);
   if (dispersion !== null && dispersion > 0.02) read.push(`Funding differs by ${dispersion} pts between venues: positioning is uneven, watch the outlier venue.`);
+  const lsVals = Object.values(longShort).map((x) => x.now).filter((x): x is number => x !== null);
+  if (lsVals.length) {
+    const avgLs = round(lsVals.reduce((a, b) => a + b, 0) / lsVals.length, 2);
+    read.push(`Long/short account ratio across ${lsVals.length} exchanges about ${avgLs}: ${avgLs > 2 ? "retail is heavily long, a contrarian warning" : avgLs < 0.9 ? "retail is leaning short, squeeze fuel" : "no extreme"}.`);
+  }
   const hl = venues.find((v) => v.venue === "hyperliquid");
   if (hl?.funding8hPct !== null && hl?.funding8hPct !== undefined && wf !== null && Math.abs(hl.funding8hPct - wf) > 0.01) read.push(`Hyperliquid (on-chain traders) funding ${hl.funding8hPct}% vs average ${wf}%: on-chain traders are ${hl.funding8hPct > wf ? "more bullish" : "more bearish"} than the CEX crowd.`);
 
@@ -97,6 +114,7 @@ export async function aggregatedDerivatives(symbol: string) {
     fundingSpreadPts: dispersion,
     openInterestChange: oiChanges,
     openInterestChange24hAggregatedPct: agg24,
+    longShortAccountRatio: longShort,
     read,
     errors,
     note: "Funding is shown as an 8-hour equivalent (Hyperliquid pays hourly, multiplied by 8). CoinDCX shows funding only; its open interest is not public.",

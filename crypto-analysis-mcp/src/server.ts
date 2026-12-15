@@ -45,6 +45,9 @@ import { liquidationHeatmap } from "./analysis/heatmap.js";
 import { sessionStats } from "./analysis/sessions.js";
 import { signalScore } from "./analysis/signal.js";
 import { onchainLiquidity } from "./analysis/onchain.js";
+import { onchainFlows } from "./analysis/onchainFlows.js";
+import { macroLiquidity } from "./analysis/macroLiquidity.js";
+import { researchFeed } from "./sources/research.js";
 
 export const SERVER_NAME = "crypto-analysis-mcp";
 
@@ -504,7 +507,7 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
     "get_liquidity_map",
     {
       title: "Combined order-book liquidity map",
-      description: "Merges the Binance, Bybit and CoinDCX order books into price zones within +/- N% and shows the strongest bid and ask zones in USD, overall imbalance, and estimated liquidation zones.",
+      description: "Merges the Binance, Bybit, OKX, CoinDCX perp books and the Coinbase and Kraken USD spot books into price zones within +/- N% and shows the strongest bid and ask zones in USD, overall imbalance, and estimated liquidation zones.",
       inputSchema: { symbol: symbolArg, rangePct: z.number().min(0.5).max(10).default(3), bucketPct: z.number().min(0.02).max(1).default(0.1) },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
@@ -564,7 +567,7 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
     {
       title: "Options market (Deribit): IV, skew, max pain",
       description:
-        "BTC or ETH options from Deribit: DVOL implied volatility and its 1-year percentile, IV term structure, 30-day skew (put vs call demand), put/call ratios, max pain and the biggest call/put strikes per major expiry, options-implied expected move, and annualized futures basis.",
+        "BTC or ETH options from Deribit: DVOL implied volatility and its 1-year percentile, IV term structure, 30-day skew (put vs call demand), put/call ratios, max pain and the biggest call/put strikes per major expiry, options-implied expected move, dealer gamma exposure with the gamma-flip level, options flow from the latest 1000 trades (who bought calls vs puts, block trades, biggest prints), and annualized futures basis.",
       inputSchema: { symbol: z.enum(["BTC", "ETH"]).default("BTC") },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
@@ -627,6 +630,41 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     wrap(async () => onchainLiquidity()),
+  );
+
+  server.registerTool(
+    "get_onchain_flows",
+    {
+      title: "On-chain: exchange flows, MVRV, activity",
+      description:
+        "BTC or ETH on-chain data (Coin Metrics free tier, daily): coins flowing onto and off exchanges (1d/7d/30d net flow), exchange balance change, MVRV with its 4-year percentile and the realized price (holders' average cost), active addresses and transactions vs their 90-day average, hashrate trend, plus BTC SOPR and NUPL (free data about 7 days old).",
+      inputSchema: { symbol: z.enum(["BTC", "ETH"]).default("BTC") },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol }) => onchainFlows(symbol)),
+  );
+
+  server.registerTool(
+    "get_macro_liquidity",
+    {
+      title: "Dollar liquidity (Fed, Treasury, dollar)",
+      description:
+        "The liquidity picture big macro traders watch: net dollar liquidity proxy (Fed securities holdings minus the Treasury cash account minus reverse repo) and its 4/13-week change, Fed holdings trend (QT), Treasury cash moves, dollar index and US 10-year yield over 4 weeks, next to the coin's own 4/13-week move.",
+      inputSchema: { symbol: symbolArg },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol }) => macroLiquidity(symbol)),
+  );
+
+  server.registerTool(
+    "get_research_feed",
+    {
+      title: "Latest research from pro analysts",
+      description: "Newest posts from Arthur Hayes' essays (macro and liquidity), Glassnode Insights (Week On-chain) and Checkmate's Checkonchain newsletter: title, date, link and opening lines.",
+      inputSchema: { perSource: z.number().int().min(1).max(10).default(3) },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ perSource }) => researchFeed(perSource)),
   );
 
   /* --------------------- Account (read-only key) ---------------------- */

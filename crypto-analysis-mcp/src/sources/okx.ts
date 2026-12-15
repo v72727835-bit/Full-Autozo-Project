@@ -34,3 +34,30 @@ export async function okxOpenInterestHist(base: string, period: "5m" | "1H" | "1
   const d = await get<string[][]>("/rubik/stat/contracts/open-interest-volume", { ccy: base.toUpperCase(), period }, 120_000);
   return d.map((x) => ({ time: num(x[0]), openInterestUsd: num(x[1]) })).filter((x) => Number.isFinite(x.openInterestUsd)).sort((a, b) => a.time - b.time);
 }
+
+async function okxContractValue(base: string): Promise<number> {
+  const d = await get<Record<string, string>[]>("/public/instruments", { instType: "SWAP", instId: okxSwapId(base) }, 86_400_000);
+  const v = num(d[0]?.ctVal);
+  if (!(v > 0)) throw new SourceError(src, `no contract size for ${base}`);
+  return v;
+}
+
+/** OKX perp order book, sizes converted from contracts to coins. */
+export async function okxOrderbook(base: string, depth = 400) {
+  const [ct, d] = await Promise.all([
+    okxContractValue(base),
+    get<{ bids: string[][]; asks: string[][] }[]>("/market/books", { instId: okxSwapId(base), sz: depth }, 3_000),
+  ]);
+  const b = d[0];
+  if (!b) throw new SourceError(src, "empty book");
+  return {
+    bids: b.bids.map((x) => [num(x[0]), num(x[1]) * ct] as [number, number]),
+    asks: b.asks.map((x) => [num(x[0]), num(x[1]) * ct] as [number, number]),
+  };
+}
+
+/** OKX-wide long/short account ratio (newest last). */
+export async function okxLongShort(base: string) {
+  const d = await get<string[][]>("/rubik/stat/contracts/long-short-account-ratio", { ccy: base.toUpperCase(), period: "1H" }, 120_000);
+  return d.map((x) => ({ time: num(x[0]), ratio: num(x[1]) })).filter((x) => Number.isFinite(x.ratio)).sort((a, b) => a.time - b.time);
+}

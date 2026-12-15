@@ -27,6 +27,9 @@ import { stablecoins } from "../sources/onchain.js";
 import { marketContext } from "./context.js";
 import { computeSignal, signalInputs } from "./signal.js";
 import { hourlyStats } from "./sessions.js";
+import { onchainFlows } from "./onchainFlows.js";
+import { macroLiquidity } from "./macroLiquidity.js";
+import { researchFeed } from "../sources/research.js";
 
 export async function multiTimeframe(symbol: string, timeframes: Timeframe[], source: CandleSource = "auto", limit = 300) {
   const results = await Promise.allSettled(
@@ -87,6 +90,9 @@ export async function marketReport(symbol: string, timeframes: Timeframe[], sour
     stables: async () => stablecoinSummary(await stablecoins()),
     heatmap: () => liquidationHeatmap(symbol),
     context: () => marketContext(symbol),
+    onchain: async () => (s.base === "BTC" || s.base === "ETH" ? onchainFlows(symbol) : null),
+    liquidity: () => macroLiquidity(symbol),
+    research: () => researchFeed(2),
     orderbook: async () => {
       try { return { exchange: "binance", ...analyzeOrderbook(await binanceOrderbook(s.linear, 500)) }; }
       catch {
@@ -155,7 +161,9 @@ export async function marketReport(symbol: string, timeframes: Timeframe[], sour
   if (data.social?.community?.bullishVotesPct !== null && data.social?.community?.bullishVotesPct !== undefined) summary.push(`CoinGecko community: ${data.social.community.bullishVotesPct}% bullish votes today (${data.social.crowdMood}).`);
   if (data.aggregated) summary.push(...data.aggregated.read.slice(0, 3));
   if (data.flow) summary.push(...data.flow.read);
-  if (data.options) summary.push(...data.options.read.slice(0, 4));
+  if (data.options) summary.push(...data.options.read.slice(0, 7));
+  if (data.onchain) summary.push(...data.onchain.read.map((x) => `On-chain: ${x}`));
+  if (data.liquidity) summary.push(...data.liquidity.read.slice(0, 3));
   if (data.heatmap) summary.push(...data.heatmap.read.map((x) => `Liquidation map: ${x}`));
   if (data.stables) summary.push(`Stablecoin supply ${data.stables.change7dPct}% in 7 days: ${data.stables.read}.`);
   if (data.context) summary.push(...data.context.read.slice(1));
@@ -173,6 +181,8 @@ export async function marketReport(symbol: string, timeframes: Timeframe[], sour
     ctx: data.context,
     stables: data.stables ?? null,
     heat: data.heatmap,
+    onchain: data.onchain ?? null,
+    liquidity: data.liquidity ?? null,
   }));
   summary.unshift(`Signal score ${signal.compositeScore} (${signal.bias}), estimated chance of higher price in ~24h: ${signal.probabilityUp24hPct}% (confidence ${signal.confidence}, ${signal.factorAgreementPct}% of factors agree).`);
   const hourly = tech?.candlesByTf["1h"];
@@ -206,16 +216,19 @@ export async function marketReport(symbol: string, timeframes: Timeframe[], sour
     signal,
     aggregatedDerivatives: data.aggregated ? { venues: data.aggregated.venues, oiWeightedFunding8hPct: data.aggregated.oiWeightedFunding8hPct, openInterestChange24hAggregatedPct: data.aggregated.openInterestChange24hAggregatedPct, totalOpenInterestUsd: data.aggregated.totalOpenInterestUsd } : null,
     orderFlow: data.flow ? { perp: data.flow.perp, spot: data.flow.spot, coinbasePremium: data.flow.coinbasePremium } : null,
-    options: data.options ? { dvol: data.options.dvol, putCallRatio: data.options.putCallRatio, termStructure: data.options.termStructure, majorExpiries: data.options.majorExpiries.map((e) => ({ expiry: e.expiry, openInterestUsd: e.openInterestUsd, maxPain: e.maxPain, biggestCallStrikes: e.biggestCallStrikes, biggestPutStrikes: e.biggestPutStrikes })), futuresBasis: data.options.futuresBasis.slice(0, 3) } : null,
+    options: data.options ? { gammaExposure: data.options.gammaExposure ? { totalGexUsdPer1Pct: data.options.gammaExposure.totalGexUsdPer1Pct, gammaFlipLevel: data.options.gammaExposure.gammaFlipLevel, regime: data.options.gammaExposure.regime } : null, optionsFlow: data.options.optionsFlow ? { window: data.options.optionsFlow.window, netCallPremiumBoughtUsd: data.options.optionsFlow.netCallPremiumBoughtUsd, netPutPremiumBoughtUsd: data.options.optionsFlow.netPutPremiumBoughtUsd, blockTrades: data.options.optionsFlow.blockTrades } : null, dvol: data.options.dvol, putCallRatio: data.options.putCallRatio, termStructure: data.options.termStructure, majorExpiries: data.options.majorExpiries.map((e) => ({ expiry: e.expiry, openInterestUsd: e.openInterestUsd, maxPain: e.maxPain, biggestCallStrikes: e.biggestCallStrikes, biggestPutStrikes: e.biggestPutStrikes })), futuresBasis: data.options.futuresBasis.slice(0, 3) } : null,
     liquidationHeatmap: data.heatmap ? { withinPct: data.heatmap.withinPct, nearestMajor: data.heatmap.nearestMajor, shortLiquidationsAbove: data.heatmap.shortLiquidationsAbove.slice(0, 4), longLiquidationsBelow: data.heatmap.longLiquidationsBelow.slice(0, 4) } : null,
     stablecoins: data.stables ?? null,
     macroContext: data.context ? { correlations: data.context.correlations, macroAssets: data.context.macroAssets, ethBtc: data.context.ethBtc } : null,
     timing,
+    onchain: data.onchain ? { exchangeFlows: (data.onchain as Record<string, unknown>).exchangeFlows ?? null, valuation: (data.onchain as Record<string, unknown>).valuation ?? null, holderProfitability: (data.onchain as Record<string, unknown>).holderProfitability ?? null } : null,
+    dollarLiquidity: data.liquidity ? { netLiquidity: data.liquidity.netLiquidity, fedHoldings: data.liquidity.fedHoldings, treasuryCash: data.liquidity.treasuryCash } : null,
+    latestResearch: data.research ? data.research.posts.slice(0, 5).map((p) => ({ source: p.source, title: p.title, publishedAt: p.publishedAt, link: p.link })) : null,
     similarSetups: setupStats ? { timeframe: setupTf, ...setupStats } : null,
     economicCalendar: data.calendar ? data.calendar.filter((e) => (e.hoursFromNow ?? -1) >= 0).slice(0, 8) : null,
     sentiment: { fearGreed: data.fearGreed ?? null, globalMarket: data.global ?? null },
     news: data.news ? { toneCount: data.news.toneCount, headlines: data.news.headlines.map((h) => ({ title: h.title, source: h.source, kind: h.kind, tone: h.tone, publishedAt: new Date(h.publishedAt).toISOString(), link: h.link })) } : null,
-    errors: [...errors, ...(tech?.errors ?? []), ...(data.derivatives?.errors ?? []), ...(data.positioning?.errors ?? []), ...(data.announcements?.errors ?? []), ...(data.social?.errors ?? []), ...(data.prices?.errors ?? []), ...(data.news?.errors ?? []), ...(data.aggregated?.errors ?? []), ...(data.flow?.errors ?? []), ...(data.options?.errors ?? []), ...(data.heatmap?.errors ?? []), ...(data.context?.errors ?? [])],
+    errors: [...errors, ...(tech?.errors ?? []), ...(data.derivatives?.errors ?? []), ...(data.positioning?.errors ?? []), ...(data.announcements?.errors ?? []), ...(data.social?.errors ?? []), ...(data.prices?.errors ?? []), ...(data.news?.errors ?? []), ...(data.aggregated?.errors ?? []), ...(data.flow?.errors ?? []), ...(data.options?.errors ?? []), ...(data.heatmap?.errors ?? []), ...(data.context?.errors ?? []), ...((data.onchain?.errors as string[] | undefined) ?? []), ...(data.liquidity?.errors ?? []), ...(data.research?.errors ?? [])],
     disclaimer: "Analysis of public data, not financial advice. Markets can move against every indicator; nothing here is a guarantee. Always use a stop loss and size positions so a loss is affordable.",
     atrPct4h: slow && price ? round((atrV / price) * 100, 3) : null,
   };

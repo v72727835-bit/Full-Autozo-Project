@@ -221,6 +221,7 @@ describe("signal score", () => {
       fundingWeighted8hPct: -0.01, longShortRatio: 0.9, perpBuyPressurePct: 5, spotBuyPressurePct: 6, coinbasePremiumPct: 0.08,
       optionsSkew30d: -2, putCallOi: 0.5, fearGreed: 25, dxyChange5dPct: -1, spxChange5dPct: 2, spxCorrelation30d: 0.5,
       stablecoinChange7dPct: 0.6, liqAboveUsd3pct: 3e8, liqBelowUsd3pct: 1e8,
+      exchangeNetflow7dPctOfBalance: -1, mvrv: 0.9, netLiquidityChange4wPct: 1.5,
     });
     expect(bull.bias).toBe("bullish");
     expect(bull.confidence).toBe("high");
@@ -234,5 +235,104 @@ describe("signal score", () => {
     expect(bear.strongestAgainst.length).toBeGreaterThan(0);
     const none = computeSignal({});
     expect(none).toMatchObject({ compositeScore: 0, probabilityUp24hPct: 50, confidence: "low" });
+  });
+});
+
+import { parseCoinMetrics } from "../src/sources/coinmetrics.js";
+import { activitySummary, exchangeFlowSummary, valuationSummary } from "../src/analysis/onchainFlows.js";
+import { bsGamma, gammaExposure, optionsFlowSummary } from "../src/analysis/options.js";
+import { parseOptionTrades } from "../src/sources/deribit.js";
+import { netLiquidity } from "../src/analysis/macroLiquidity.js";
+import { treasuryGeneralAccount } from "../src/sources/fed.js";
+import { parseResearch } from "../src/sources/research.js";
+import { okxOrderbook } from "../src/sources/okx.js";
+
+describe("on-chain flows (Coin Metrics)", () => {
+  const days = (n: number, f: (i: number) => Record<string, string>) => ({ data: Array.from({ length: n }, (_, i) => ({ asset: "btc", time: new Date(Date.UTC(2026, 8, 1) + i * DAY).toISOString(), ...f(i) })) });
+  it("parses string metrics and sums netflows", () => {
+    const rows = parseCoinMetrics(days(40, (i) => ({ FlowInExNtv: "1000", FlowOutExNtv: i >= 33 ? "1200" : "1000", SplyExNtv: String(2_000_000 - (i >= 33 ? (i - 32) * 200 : 0)) })), ["FlowInExNtv", "FlowOutExNtv", "SplyExNtv"]);
+    expect(rows).toHaveLength(40);
+    const f = exchangeFlowSummary(rows, 50000);
+    expect(f.netflow7dCoins).toBe(-1400);
+    expect(f.netflow7dUsd).toBe(-70_000_000);
+    expect(f.exchangeBalanceChange7dPct).toBeLessThan(0);
+    expect(f.read).toMatch(/left exchanges/);
+  });
+  it("derives realized price from MVRV and reads activity", () => {
+    const v = valuationSummary(parseCoinMetrics(days(100, (i) => ({ PriceUSD: "45000", CapMVRVCur: String(1.5 - i * 0.006) })), ["PriceUSD", "CapMVRVCur"]));
+    expect(v.mvrv).toBe(0.906);
+    expect(v.realizedPrice).toBeCloseTo(45000 / 0.906, 0);
+    expect(v.mvrvPercentile4y).toBe(1);
+    expect(v.read).toMatch(/below the average cost/);
+    const a = activitySummary(parseCoinMetrics(days(100, (i) => ({ AdrActCnt: String(i >= 93 ? 800000 : 600000), TxCnt: "400000", HashRate: "1000" })), ["AdrActCnt", "TxCnt", "HashRate"]));
+    expect(a.activeAddressesVs90dPct).toBeGreaterThan(10);
+    expect(a.read).toMatch(/picking up/);
+  });
+});
+
+describe("dealer gamma and options flow", () => {
+  it("gamma peaks at the money and is positive when calls dominate", () => {
+    expect(bsGamma(100, 100, 0.5, 0.1)).toBeGreaterThan(bsGamma(100, 130, 0.5, 0.1));
+    expect(bsGamma(100, 100, 0, 0.1)).toBe(0);
+    const exp = Date.now() + 10 * DAY;
+    const rows = parseOptionSummaries(chain(code(exp)));
+    const g = gammaExposure(rows, 100000);
+    expect(g.biggestPositiveStrikes.length).toBeGreaterThan(0);
+    expect(["positive", "negative"]).toContain(g.regime);
+    const callsOnly = gammaExposure(rows.filter((r) => r.type === "call"), 100000);
+    expect(callsOnly.regime).toBe("positive");
+    expect(callsOnly.gammaFlipLevel).toBeNull();
+  });
+  it("summarizes taker option flow", () => {
+    const t = parseOptionTrades([
+      { timestamp: 1000, instrument_name: "BTC-25DEC26-50000-C", direction: "buy", amount: 10, price: 0.05, index_price: 45000, iv: 70 },
+      { timestamp: 2000, instrument_name: "BTC-25DEC26-40000-P", direction: "buy", amount: 100, price: 0.02, index_price: 45000, iv: 80, block_trade_id: "x" },
+      { timestamp: 3600_000, instrument_name: "BTC-PERPETUAL", direction: "buy", amount: 1, price: 1, index_price: 1 },
+    ]);
+    expect(t).toHaveLength(2);
+    const f = optionsFlowSummary(t, 45000);
+    expect(f.premiumUsd.putsBought).toBe(90000);
+    expect(f.blockTrades.count).toBe(1);
+    expect(f.read).toMatch(/puts/);
+    expect(f.biggestTrades[0].instrument).toBe("BTC-25DEC26-40000-P");
+  });
+});
+
+describe("dollar liquidity", () => {
+  it("net liquidity = Fed holdings - Treasury cash - reverse repo", () => {
+    const t0 = Date.UTC(2026, 8, 1);
+    const soma = Array.from({ length: 20 }, (_, i) => ({ time: t0 + i * 7 * DAY, totalUsd: 6e12 - i * 1e10 }));
+    const tga = Array.from({ length: 140 }, (_, i) => ({ time: t0 + i * DAY, balanceUsd: 8e11 }));
+    const n = netLiquidity(soma, tga, [{ time: t0, amountUsd: 1e11 }]);
+    expect(n.netLiquidityUsd).toBe(6e12 - 19e10 - 8e11 - 1e11);
+    expect(n.change4w?.usd).toBe(-4e10);
+  });
+  it("reads the Treasury cash account from Fiscal Data rows", async () => {
+    mockFetch([[/fiscaldata/, () => ({ data: [
+      { record_date: "2026-12-10", account_type: "Treasury General Account (TGA) Opening Balance", open_today_bal: "800000", close_today_bal: "null" },
+      { record_date: "2026-12-10", account_type: "Treasury General Account (TGA) Closing Balance", open_today_bal: "null", close_today_bal: "810000" },
+      { record_date: "2026-12-11", account_type: "Treasury General Account (TGA) Opening Balance", open_today_bal: "810000", close_today_bal: "null" },
+      { record_date: "2026-12-11", account_type: "Federal Reserve Account", open_today_bal: "null", close_today_bal: "null" },
+    ] })]]);
+    const r = await treasuryGeneralAccount();
+    expect(r.map((x) => x.balanceUsd)).toEqual([810_000_000_000, 810_000_000_000]);
+  });
+});
+
+describe("research feed and extra order books", () => {
+  it("parses RSS with a short summary", () => {
+    const xml = `<rss><channel><item><title>The Ugly</title><link>https://example.com/a</link><pubDate>Mon, 14 Dec 2026 10:00:00 GMT</pubDate><description><![CDATA[<p>Liquidity is <b>everything</b>.</p>]]></description></item></channel></rss>`;
+    const p = parseResearch(xml, { name: "Arthur Hayes (essays)", topic: "macro & liquidity" });
+    expect(p[0]).toMatchObject({ title: "The Ugly", link: "https://example.com/a", summary: "Liquidity is everything ." });
+    expect(p[0].publishedAt).toBe("2026-12-14T10:00:00.000Z");
+  });
+  it("converts OKX contracts to coins", async () => {
+    mockFetch([
+      [/public\/instruments/, () => ({ code: "0", data: [{ ctVal: "0.01" }] })],
+      [/market\/books/, () => ({ code: "0", data: [{ bids: [["100", "300", "0", "1"]], asks: [["101", "100", "0", "1"]] }] })],
+    ]);
+    const b = await okxOrderbook("BTC");
+    expect(b.bids[0]).toEqual([100, 3]);
+    expect(b.asks[0]).toEqual([101, 1]);
   });
 });

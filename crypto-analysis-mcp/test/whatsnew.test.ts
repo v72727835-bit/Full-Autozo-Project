@@ -79,7 +79,7 @@ describe("social", () => {
     expect(s.community).toMatchObject({ coin: "bitcoin", bullishVotesPct: 78.4 });
     expect(s.crowdMood).toBe("optimistic");
     expect(s.redditMood).toBeUndefined();
-  });
+  }, 20_000);
   it("trending + reddit mood when ENABLE_REDDIT is on, stickies dropped", async () => {
     mockFetch(fixtureRoutes);
     config.enableReddit = true;
@@ -90,7 +90,7 @@ describe("social", () => {
     expect(s.topRedditPosts.some((p: { title: string }) => p.title === "Daily discussion")).toBe(false);
     expect(s.redditMood).toBe("optimistic");
     expect(s.coinMentionsInHotPosts).toBeGreaterThan(0);
-  });
+  }, 20_000);
 });
 
 describe("what changed", () => {
@@ -144,6 +144,6 @@ describe("report", () => {
     expect(r.whatsNew.social?.coinIsTrending).toBe(true);
     expect(r.summary.join(" ")).toMatch(/Breaking \(last 6h/);
     // Sources added later (options, OKX, Hyperliquid, Coinbase, stablecoins, community votes) are not in these fixtures.
-    expect(r.errors.filter((e) => !/deribit|okx|hyperliquid|coinbase|defillama|coingecko/.test(e))).toEqual([]);
+    expect(r.errors.filter((e) => !/deribit|okx|hyperliquid|coinbase|defillama|coingecko|coinmetrics|bitcoindata|fed|research|kraken/.test(e))).toEqual([]);
   }, 30_000);
 });

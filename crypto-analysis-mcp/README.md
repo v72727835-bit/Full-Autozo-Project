@@ -27,6 +27,9 @@ Analysis is reported as scores, leans and if/then scenarios, never as guarantees
 | `get_aggregated_derivatives` | Open interest and funding across Binance, Bybit, OKX, Hyperliquid, Deribit, CoinDCX: total OI, OI-weighted funding (8h + yearly), 7-day funding, spread between venues, 4h/24h/72h OI change |
 | `get_liquidation_heatmap` | Modelled liquidation clusters from OI build-up, taker flow and a 5-100x leverage mix: biggest short-liq zones above, long-liq zones below, totals within 1/3/5%, nearest major cluster |
 | `get_session_stats` | Behaviour by IST hour, Asia/Europe/US session and weekday (avg return, % up, avg range) and what the next 4 hours usually look like |
+| `get_onchain_flows` | BTC/ETH on-chain (Coin Metrics free tier): exchange inflow/outflow and net flow (1d/7d/30d), exchange balance change, MVRV with 4-year percentile and realized price, active addresses and transactions vs 90-day average, hashrate trend, BTC SOPR/NUPL (free data ~7 days old) |
+| `get_macro_liquidity` | Dollar liquidity: Fed securities holdings (SOMA) minus Treasury cash (TGA) minus reverse repo, 4/13-week change, QT trend, dollar index and US 10Y over 4 weeks, next to the coin's move |
+| `get_research_feed` | Newest posts from Arthur Hayes' essays, Glassnode Insights (Week On-chain) and Checkmate's Checkonchain newsletter |
 | `get_onchain_liquidity` | Stablecoin supply and its 1/7/30-day change, Bitcoin fees, mempool, hashrate trend, difficulty adjustment, large BTC transfers |
 | `get_trade_plan` | Mechanical long **and** short plan from levels + ATR: entry, stop beyond structure, 2-3 targets, R:R, liquidation estimate, position size, higher-timeframe agreement, how the same stop/target did on past candles, and which side the checklist favors |
 | `backtest_setup` | Finds past bars with the same setup as now and shows how often price was higher after N bars (median move, typical dip/rally); optional ATR stop/target simulation with win rate and average R |
@@ -66,7 +69,11 @@ Symbols can be written `BTC`, `btcusdt`, `BTC/USDT` or `B-BTC_USDT`.
 - Options, DVOL and futures basis: Deribit public API; extra perps: OKX public API and Hyperliquid info API
 - US spot demand: Coinbase Exchange public candles (Coinbase premium); order flow from Binance klines' taker volume
 - Stablecoin supply: DefiLlama (`stablecoins.llama.fi`); Bitcoin network: `mempool.space`
-- Not included: spot ETF flows and exchange in/out flows (free sources block servers or need paid keys)
+- On-chain: Coin Metrics community API (exchange flows, MVRV, activity), bitcoin-data.com free tier (SOPR, NUPL, delayed ~7 days)
+- Dollar liquidity: New York Fed SOMA holdings and reverse repo API, US Treasury Fiscal Data (TGA)
+- Options flow and dealer gamma: Deribit public trades and option book; extra books: OKX, Coinbase, Kraken
+- Research: Arthur Hayes (Medium RSS), Glassnode Insights RSS, Checkonchain newsletter RSS
+- Not included: spot ETF flows, long-term-holder supply, per-exchange reserves, Coinglass, Laevitas, CryptoQuant and X posts (they need paid keys or block servers)
 - Stocks, gold, dollar, yields: Yahoo Finance public chart endpoint (unofficial); ETH/BTC from Binance spot
 
 Each request is rate-limited per API (well under published limits), cached briefly, retried on 429/5xx,

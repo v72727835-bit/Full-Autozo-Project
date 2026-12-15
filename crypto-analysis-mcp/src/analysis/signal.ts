@@ -7,6 +7,8 @@ import { marketContext } from "./context.js";
 import { liquidationHeatmap } from "./heatmap.js";
 import { stablecoinSummary } from "./onchain.js";
 import { similarSetups } from "./backtest.js";
+import { onchainFlows } from "./onchainFlows.js";
+import { macroLiquidity } from "./macroLiquidity.js";
 import { fearGreed } from "../sources/sentiment.js";
 import { stablecoins } from "../sources/onchain.js";
 import { normalizeSymbol } from "../lib/symbols.js";
@@ -32,9 +34,14 @@ export interface SignalInputs {
   stablecoinChange7dPct?: number | null;
   liqAboveUsd3pct?: number | null;
   liqBelowUsd3pct?: number | null;
+  /** Exchange netflow over 7 days as % of exchange balance (negative = coins leaving). */
+  exchangeNetflow7dPctOfBalance?: number | null;
+  mvrv?: number | null;
+  netLiquidityChange4wPct?: number | null;
+  dealerGammaPositive?: boolean | null;
 }
 
-const WEIGHTS: Record<string, number> = { technical: 0.28, orderFlow: 0.14, funding: 0.1, options: 0.1, macro: 0.1, crowdPositioning: 0.07, sentiment: 0.07, liquidity: 0.07, liquidationFuel: 0.07 };
+const WEIGHTS: Record<string, number> = { technical: 0.25, orderFlow: 0.12, funding: 0.08, options: 0.08, macro: 0.08, crowdPositioning: 0.06, sentiment: 0.06, liquidity: 0.06, liquidationFuel: 0.06, onchain: 0.08, fedLiquidity: 0.07 };
 
 /**
  * Combines independent evidence into one score (-100..+100) and an estimated chance that price
@@ -72,6 +79,12 @@ export function computeSignal(i: SignalInputs) {
     const r = (i.liqAboveUsd3pct - i.liqBelowUsd3pct) / (i.liqAboveUsd3pct + i.liqBelowUsd3pct);
     add("liquidationFuel", r * 40, `${round(i.liqAboveUsd3pct / 1e6, 1)}M short liquidations within 3% above vs ${round(i.liqBelowUsd3pct / 1e6, 1)}M long below`);
   }
+
+  const oc: number[] = [], ocWhy: string[] = [];
+  if (fin(i.exchangeNetflow7dPctOfBalance)) { oc.push(clamp(-i.exchangeNetflow7dPctOfBalance * 40, -50, 50)); ocWhy.push(`7d exchange netflow ${i.exchangeNetflow7dPctOfBalance}% of exchange balance`); }
+  if (fin(i.mvrv)) { oc.push(clamp((1.6 - i.mvrv) * 30, -50, 40)); ocWhy.push(`MVRV ${i.mvrv}`); }
+  if (oc.length) add("onchain", oc.reduce((a, b) => a + b, 0), ocWhy.join("; "));
+  if (fin(i.netLiquidityChange4wPct)) add("fedLiquidity", clamp(i.netLiquidityChange4wPct * 15, -50, 50), `net dollar liquidity ${i.netLiquidityChange4wPct}% in 4 weeks`);
 
   const wSum = factors.reduce((a, f) => a + f.weight, 0);
   const composite = wSum ? Math.round(factors.reduce((a, f) => a + f.score * f.weight, 0) / wSum) : 0;
@@ -127,6 +140,8 @@ export async function signalScore(symbol: string) {
     ctx: () => marketContext(symbol),
     stables: () => stablecoins(),
     heat: () => liquidationHeatmap(symbol),
+    onchain: async () => (isOpt ? onchainFlows(symbol) : null),
+    liquidity: () => macroLiquidity(symbol),
   });
   const inputs = signalInputs({ ...data, setup: data.tech?.candlesByTf["1h"] ? safeSetups(data.tech.candlesByTf["1h"]!) : null, stables: data.stables ? stablecoinSummary(data.stables) : null });
   const sig = computeSignal(inputs);
@@ -163,6 +178,8 @@ type Pieces = {
   ctx?: Awaited<ReturnType<typeof marketContext>>;
   stables?: ReturnType<typeof stablecoinSummary> | null;
   heat?: Awaited<ReturnType<typeof liquidationHeatmap>>;
+  onchain?: Awaited<ReturnType<typeof onchainFlows>> | null;
+  liquidity?: Awaited<ReturnType<typeof macroLiquidity>> | null;
 };
 
 /** Pulls the numbers the score needs out of the tools' outputs. */
@@ -188,5 +205,12 @@ export function signalInputs(p: Pieces): SignalInputs {
     stablecoinChange7dPct: p.stables?.change7dPct ?? null,
     liqAboveUsd3pct: w3?.above ?? null,
     liqBelowUsd3pct: w3?.below ?? null,
+    exchangeNetflow7dPctOfBalance: (() => {
+      const f = (p.onchain as { exchangeFlows?: { netflow7dCoins: number; exchangeBalanceCoins: number | null } | null } | null | undefined)?.exchangeFlows;
+      return f && f.exchangeBalanceCoins ? round((f.netflow7dCoins / f.exchangeBalanceCoins) * 100, 3) : null;
+    })(),
+    mvrv: (p.onchain as { valuation?: { mvrv: number } | null } | null | undefined)?.valuation?.mvrv ?? null,
+    netLiquidityChange4wPct: p.liquidity?.netLiquidity?.change4w?.pct ?? null,
+    dealerGammaPositive: p.options?.gammaExposure ? p.options.gammaExposure.regime === "positive" : null,
   };
 }
