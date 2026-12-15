@@ -7,6 +7,7 @@ on:
     branches: [add-crypto-mcp]
     paths:
       - 'crypto-analysis-mcp/deploy/diagnose.sh'
+      - 'crypto-analysis-mcp/deploy/live-check.mjs'
       - '.github/workflows/crypto-mcp-diagnose.yml'
   workflow_dispatch:
 
@@ -27,6 +28,13 @@ jobs:
           printf 'GET  /mcp/server (sse)  %s\n' "$(curl -s -o /dev/null -m 20 -w '%{http_code} %{content_type}' -H 'Accept: text/event-stream' https://autozo.org/mcp/server)"
           printf 'POST initialize        %s\n' "$(curl -s -m 20 -D /tmp/h -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' https://autozo.org/mcp/server -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"diag","version":"1"}}}' | head -c 200)"
           grep -i -E '^(HTTP|content-type|mcp-session)' /tmp/h
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Live check of the new tools from outside
+        run: |
+          mkdir -p /tmp/lc && cp crypto-analysis-mcp/deploy/live-check.mjs /tmp/lc/ && cd /tmp/lc && npm init -y >/dev/null && npm i --silent @modelcontextprotocol/sdk@1 >/dev/null
+          node live-check.mjs https://autozo.org/mcp/server
       - name: Configure SSH
         env:
           SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}

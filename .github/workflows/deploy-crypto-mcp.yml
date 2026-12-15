@@ -11,6 +11,7 @@ on:
       - 'crypto-analysis-mcp/**'
       - '!crypto-analysis-mcp/deploy/web-route.sh'
       - '!crypto-analysis-mcp/deploy/diagnose.sh'
+      - '!crypto-analysis-mcp/deploy/live-check.mjs'
       - '.github/workflows/deploy-crypto-mcp.yml'
   workflow_dispatch:
 
