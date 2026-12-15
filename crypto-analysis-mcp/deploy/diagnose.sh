@@ -23,3 +23,12 @@ if [ -n "$NB" ]; then
   echo "Diff of autozo nginx config now vs the backup taken before the MCP route was added ($NB):"
   for f in "$NB"/*; do b="$(basename "$f")"; t="/etc/nginx/sites-enabled/$b"; [ -f "$t" ] || t="/etc/nginx/sites-available/$b"; [ -f "$t" ] && diff <(tr ';' '\n' < "$f") <(tr ';' '\n' < "$t") | grep -E '^[<>]' | head -10 || echo "  ($b not found)"; done
 fi
+echo "==> Treasury / NY Fed reachability from Node and curl (read-only)"
+TGA_URL='https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/dts/operating_cash_balance?fields=record_date%2Caccount_type%2Copen_today_bal%2Cclose_today_bal&filter=record_date%3Agte%3A2026-11-01&sort=record_date&page%5Bsize%5D=1000'
+RRP_URL='https://markets.newyorkfed.org/api/rp/reverserepo/propositions/search.json?startDate=2026-11-01&endDate=2026-12-15'
+RRP2_URL='https://markets.newyorkfed.org/api/rp/reverserepo/all/results/lastTwoWeeks.json'
+for u in "$TGA_URL" "$RRP_URL" "$RRP2_URL"; do
+  printf 'curl %s  %s\n' "$(curl -s -o /tmp/d.out -m 25 -A 'crypto-analysis-mcp/1.0' -w '%{http_code} %{time_total}s' "$u")" "$(head -c 160 /tmp/d.out | tr -d '\n')"
+  /usr/local/bin/node -e 'const u=process.argv[1];const t=Date.now();fetch(u,{headers:{"User-Agent":"crypto-analysis-mcp/1.0",Accept:"application/json, text/xml, */*"},signal:AbortSignal.timeout(25000)}).then(async r=>console.log("node",r.status,(Date.now()-t)+"ms",(await r.text()).slice(0,120).replace(/\n/g," "))).catch(e=>console.log("node error",(Date.now()-t)+"ms",e.message,e.cause&&(e.cause.code||e.cause.message)))' "$u"
+done
+getent ahosts api.fiscaldata.treasury.gov | awk '{print $1}' | sort -u | head -4
