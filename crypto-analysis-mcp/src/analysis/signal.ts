@@ -206,8 +206,8 @@ export function signalInputs(p: Pieces): SignalInputs {
     liqAboveUsd3pct: w3?.above ?? null,
     liqBelowUsd3pct: w3?.below ?? null,
     exchangeNetflow7dPctOfBalance: (() => {
-      const f = (p.onchain as { exchangeFlows?: { netflow7dCoins: number; exchangeBalanceCoins: number | null } | null } | null | undefined)?.exchangeFlows;
-      return f && f.exchangeBalanceCoins ? round((f.netflow7dCoins / f.exchangeBalanceCoins) * 100, 3) : null;
+      const f = (p.onchain as { exchangeFlows?: { netflow7dExcludingUnusualCoins: number; exchangeBalanceCoins: number | null } | null } | null | undefined)?.exchangeFlows;
+      return f && f.exchangeBalanceCoins ? round((f.netflow7dExcludingUnusualCoins / f.exchangeBalanceCoins) * 100, 3) : null;
     })(),
     mvrv: (p.onchain as { valuation?: { mvrv: number } | null } | null | undefined)?.valuation?.mvrv ?? null,
     netLiquidityChange4wPct: p.liquidity?.netLiquidity?.change4w?.pct ?? null,

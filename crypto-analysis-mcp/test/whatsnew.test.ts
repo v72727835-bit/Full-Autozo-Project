@@ -144,6 +144,6 @@ describe("report", () => {
     expect(r.whatsNew.social?.coinIsTrending).toBe(true);
     expect(r.summary.join(" ")).toMatch(/Breaking \(last 6h/);
     // Sources added later (options, OKX, Hyperliquid, Coinbase, stablecoins, community votes) are not in these fixtures.
-    expect(r.errors.filter((e) => !/deribit|okx|hyperliquid|coinbase|defillama|coingecko|coinmetrics|bitcoindata|fed|research|kraken/.test(e))).toEqual([]);
+    expect(r.errors.filter((e) => !/deribit|okx|hyperliquid|coinbase|defillama|coingecko|coinmetrics|bitcoindata|fed|treasury|nyfed|research|kraken/.test(e))).toEqual([]);
   }, 30_000);
 });

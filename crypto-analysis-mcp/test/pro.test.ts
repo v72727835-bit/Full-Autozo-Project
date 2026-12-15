@@ -336,3 +336,14 @@ describe("research feed and extra order books", () => {
     expect(b.asks[0]).toEqual([101, 1]);
   });
 });
+
+describe("exchange-flow outliers", () => {
+  it("leaves out a one-day wallet reshuffle from the 7-day read", () => {
+    const rows = Array.from({ length: 60 }, (_, i) => ({ time: Date.UTC(2026, 9, 1) + i * DAY, FlowInExNtv: 1000, FlowOutExNtv: i === 57 ? 201000 : 1010, SplyExNtv: 2_500_000 - (i >= 57 ? 200000 : 0) }));
+    const f = exchangeFlowSummary(rows as never, 45000);
+    expect(f.unusualDays30d).toHaveLength(1);
+    expect(f.netflow7dCoins).toBeLessThan(-190000);
+    expect(f.netflow7dExcludingUnusualCoins).toBe(-60);
+    expect(f.read).toMatch(/unusual day/);
+  });
+});

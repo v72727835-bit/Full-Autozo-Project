@@ -20,6 +20,13 @@ export function exchangeFlowSummary(rows: CmRow[], price: number) {
   const n7 = net(7), n30 = net(30);
   const nets = ok.map((r) => r.FlowInExNtv - r.FlowOutExNtv);
   const last = ok[ok.length - 1];
+  // A single huge day is usually an exchange moving its own wallets or a data relabel, not real buying/selling.
+  const abs90 = nets.slice(-90).map(Math.abs).sort((a, b) => a - b);
+  const med = abs90[Math.floor(abs90.length / 2)] || 0;
+  const limit = Math.max(med * 5, Number.isFinite(balNow) ? balNow * 0.005 : 0);
+  const unusual = ok.slice(-30).filter((r) => Math.abs(r.FlowInExNtv - r.FlowOutExNtv) > limit).map((r) => ({ date: new Date(r.time).toISOString().slice(0, 10), netCoins: round(r.FlowInExNtv - r.FlowOutExNtv, 0) }));
+  const clean7 = round(ok.slice(-7).map((r) => r.FlowInExNtv - r.FlowOutExNtv).filter((x) => Math.abs(x) <= limit).reduce((a, b) => a + b, 0), 1);
+  const use7 = unusual.some((u) => Date.parse(u.date) >= ok[Math.max(0, ok.length - 7)].time) ? clean7 : n7;
   return {
     latestDay: new Date(last.time).toISOString().slice(0, 10),
     netflowLastDayCoins: round(last.FlowInExNtv - last.FlowOutExNtv, 1),
@@ -32,7 +39,11 @@ export function exchangeFlowSummary(rows: CmRow[], price: number) {
     exchangeBalanceCoins: Number.isFinite(balNow) ? Math.round(balNow) : null,
     exchangeBalanceChange7dPct: balCh(7),
     exchangeBalanceChange30dPct: balCh(30),
-    read: n7 < 0 ? `net ${Math.abs(n7)} coins left exchanges in 7 days: holders are moving coins into their own wallets, less supply ready to sell (supportive)` : `net ${n7} coins moved onto exchanges in 7 days: more supply available to sell (a headwind)`,
+    unusualDays30d: unusual,
+    netflow7dExcludingUnusualCoins: clean7,
+    read:
+      (unusual.length ? `${unusual.length} unusual day(s) in 30 days (largest ${unusual.sort((a, b) => Math.abs(b.netCoins) - Math.abs(a.netCoins))[0].netCoins} coins), likely exchanges moving their own wallets, so they are left out of the read; ` : "") +
+      (use7 < 0 ? `net ${Math.abs(use7)} coins left exchanges in 7 days: holders are moving coins into their own wallets, less supply ready to sell (supportive)` : `net ${use7} coins moved onto exchanges in 7 days: more supply available to sell (a headwind)`),
   };
 }
 

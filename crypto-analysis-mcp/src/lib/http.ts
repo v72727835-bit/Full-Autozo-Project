@@ -55,6 +55,8 @@ const LIMITS: Record<string, number> = {
   coinmetrics: 1200,
   bitcoindata: 3000,
   fed: 1000,
+  treasury: 1000,
+  nyfed: 1000,
   kraken: 1000,
   research: 500,
 };
