@@ -31,6 +31,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Autozo sites from outside (status only)
+        run: |
+          for u in https://autozo.org/ https://www.autozo.org/ https://shop.autozo.org/ https://app-api.autozo.org/ https://api.autozo.org/; do
+            printf '%s %s\n' "$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$u")" "$u"
+          done
       - name: Live check of the new tools from outside
         run: |
           mkdir -p /tmp/lc && cp crypto-analysis-mcp/deploy/live-check.mjs /tmp/lc/ && cd /tmp/lc && npm init -y >/dev/null && npm i --silent @modelcontextprotocol/sdk@1 >/dev/null
