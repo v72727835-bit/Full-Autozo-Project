@@ -135,7 +135,15 @@ export async function signalScore(symbol: string) {
     symbol: s.linear,
     price: px(data.tech?.analyses[0]?.close ?? NaN),
     ...sig,
-    keyLevels4h: t4 ? { support: t4.levels.supports[0]?.price ?? null, resistance: t4.levels.resistances[0]?.price ?? null, invalidation: t4.structure } : null,
+    keyLevels4h: t4
+      ? {
+          support: t4.levels.supports[0]?.price ?? null,
+          resistance: t4.levels.resistances[0]?.price ?? null,
+          structureBias: t4.structure.currentBias,
+          lastBreak: t4.structure.lastBreak,
+          viewFlips: t4.structure.invalidation,
+        }
+      : null,
     errors: [...errors, ...(data.tech?.errors ?? [])],
   };
 }

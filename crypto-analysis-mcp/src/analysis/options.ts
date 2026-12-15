@@ -70,7 +70,7 @@ export function summarizeExpiry(rows: OptionRow[], now = Date.now()): ExpirySumm
 /** Annualized premium of dated futures over the index (cash-and-carry basis). */
 export function futuresBasis(rows: FutureRow[], now = Date.now()) {
   return rows
-    .filter((f) => !f.perpetual && f.expiry && f.expiry > now + DAY && f.indexPrice > 0)
+    .filter((f) => !f.perpetual && f.expiry && f.expiry > now + 3 * DAY && f.indexPrice > 0 && f.openInterestUsd >= 1e6)
     .sort((a, b) => (a.expiry as number) - (b.expiry as number))
     .map((f) => {
       const days = ((f.expiry as number) - now) / DAY;

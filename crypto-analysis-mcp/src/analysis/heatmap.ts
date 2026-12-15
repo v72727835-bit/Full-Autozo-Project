@@ -90,6 +90,6 @@ export async function liquidationHeatmap(symbol: string, opts: { period?: "15m" 
     heatmap: buckets.filter((b) => b.longLiqUsd + b.shortLiqUsd > 0),
     read,
     errors,
-    note: "An estimate built from open-interest changes and typical leverage, scaled up from Binance only, not exchange data. Use the clusters as areas where stops and liquidations probably sit.",
+    note: "An estimate built from Binance open-interest changes and typical leverage, not exchange data; amounts cover Binance only (roughly 40% of the market), so the whole market holds more. Use the clusters as areas where stops and liquidations probably sit.",
   };
 }
