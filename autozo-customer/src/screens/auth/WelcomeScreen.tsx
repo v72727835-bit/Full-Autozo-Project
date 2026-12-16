@@ -1,8 +1,16 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppText, Button, Gradient, Icon, Screen } from '../../components';
+import {
+  AppText,
+  Button,
+  Gradient,
+  Icon,
+  LanguageToggle,
+  Screen,
+} from '../../components';
 import { colors, heroGradient, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
+import { useT } from '../../i18n';
 
 const POINTS = [
   { icon: 'search', text: 'Find parts by number plate, VIN or model' },
@@ -11,6 +19,7 @@ const POINTS = [
 ];
 
 export function WelcomeScreen({ navigation }: ScreenProps<'Welcome'>) {
+  const t = useT();
   return (
     <Screen
       edges={['top', 'bottom']}
@@ -27,6 +36,7 @@ export function WelcomeScreen({ navigation }: ScreenProps<'Welcome'>) {
           <Icon name="car-sport" size={22} color={colors.textOnLight} />
         </View>
         <AppText variant="h2">AUTOZO</AppText>
+        <LanguageToggle />
       </View>
 
       <View style={styles.hero}>
@@ -39,7 +49,7 @@ export function WelcomeScreen({ navigation }: ScreenProps<'Welcome'>) {
           color={colors.textOnLight}
           style={styles.heroTitle}
         >
-          Parts, garage, towing, RTO &amp; insurance
+          {t('Parts, garage, towing, RTO & insurance')}
         </AppText>
         <View style={styles.heroIcon}>
           <Icon name="car-sport" size={96} color="rgba(11,11,18,0.85)" />

@@ -75,7 +75,14 @@ export interface Category {
   description: string;
 }
 
-export type PartSource = 'OEM' | 'Dealer' | 'Distributor' | 'Aftermarket';
+/**
+ * Part quality, as the blueprint compares it.
+ * OEM = genuine, carmaker-branded. OES = same factory supplier, own brand. Aftermarket = other brands.
+ * Who sells it (dealer, distributor, retailer) is the business type, not this.
+ */
+export type PartSource = 'OEM' | 'OES' | 'Aftermarket';
+
+export type StockStatus = 'in_stock' | 'limited' | 'out_of_stock';
 
 /** A part or service that fits the selected vehicle (fitment). */
 export interface CatalogItem {
@@ -87,6 +94,8 @@ export interface CatalogItem {
   priceFrom: number;
   priceTo: number;
   sources?: PartSource[];
+  /** Part brands available, e.g. Bosch, Castrol. Used by text search. */
+  brands?: string[];
   durationMins?: number;
   note?: string;
 }
@@ -110,6 +119,11 @@ export interface Quote {
   deliveryFee: number;
   etaMins: number;
   partSource?: PartSource;
+  /** Part number the partner will supply (OEM number, or the brand's own number for OES/aftermarket). */
+  partNumber?: string;
+  partBrand?: string;
+  stock?: StockStatus;
+  stockQty?: number;
   warrantyMonths?: number;
   note?: string;
 }
@@ -192,4 +206,19 @@ export interface ChatMessage {
   from: 'me' | 'business' | 'system';
   text: string;
   at: string;
+}
+
+export type ComplaintStatus = 'Open' | 'InReview' | 'Resolved';
+
+export interface Complaint {
+  id: string;
+  orderId: string;
+  categoryId: CategoryId;
+  businessName: string;
+  reason: string;
+  details: string;
+  photoUri?: string;
+  status: ComplaintStatus;
+  createdAt: string;
+  updates: { status: ComplaintStatus; at: string; note: string }[];
 }

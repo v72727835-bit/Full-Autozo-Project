@@ -2,6 +2,7 @@ import React, { forwardRef, useState } from 'react';
 import { StyleSheet, TextInput, TextInputProps, View } from 'react-native';
 import { colors, radius, spacing, typography } from '../theme';
 import { AppText } from './AppText';
+import { useT } from '../i18n';
 import { Icon } from './Icon';
 
 type Props = TextInputProps & {
@@ -20,6 +21,7 @@ export const Input = forwardRef<React.ComponentRef<typeof TextInput>, Props>(
     ref,
   ) {
     const [focused, setFocused] = useState(false);
+    const t = useT();
     const borderColor = error
       ? colors.danger
       : focused
@@ -63,8 +65,9 @@ export const Input = forwardRef<React.ComponentRef<typeof TextInput>, Props>(
             }}
             style={[styles.input, big ? typography.h3 : typography.body, style]}
             {...rest}
+            placeholder={rest.placeholder ? t(rest.placeholder) : undefined}
           />
-          {right}
+          {right ? <View style={styles.right}>{right}</View> : null}
         </View>
         {error ? (
           <View style={styles.msg}>
@@ -97,7 +100,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   big: { minHeight: 60 },
-  input: { flex: 1, color: colors.text, paddingVertical: spacing.md },
+  right: { alignSelf: 'center' },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    color: colors.text,
+    paddingVertical: spacing.md,
+  },
   msg: {
     flexDirection: 'row',
     alignItems: 'center',

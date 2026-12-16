@@ -6,11 +6,13 @@ import { ScreenProps } from '../../navigation/types';
 import { getOrder } from '../../services/marketplace.service';
 import { useAsync } from '../../utils/useAsync';
 import { formatINR } from '../../utils/format';
+import { useT } from '../../i18n';
 
 export function PaymentSuccessScreen({
   route,
   navigation,
 }: ScreenProps<'PaymentSuccess'>) {
+  const t = useT();
   const { orderId } = route.params;
   const { data: order } = useAsync(() => getOrder(orderId), [orderId]);
   return (
@@ -42,7 +44,10 @@ export function PaymentSuccessScreen({
         </AppText>
         <AppText variant="body" color={colors.textSecondary} align="center">
           {order
-            ? `${formatINR(order.total)} paid to ${order.business.name}`
+            ? t('{amount} paid to {name}', {
+                amount: formatINR(order.total),
+                name: order.business.name,
+              })
             : 'Payment received'}
         </AppText>
       </View>

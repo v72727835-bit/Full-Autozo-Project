@@ -17,6 +17,7 @@ import { categoryById } from '../../mocks/catalog';
 import { PaymentMethod } from '../../types/models';
 import { useAsync } from '../../utils/useAsync';
 import { formatINR } from '../../utils/format';
+import { useT } from '../../i18n';
 
 const METHODS: {
   key: PaymentMethod;
@@ -54,6 +55,7 @@ const METHODS: {
 
 /** Payment step. Mock today; production uses the backend's Razorpay order + signature verify. */
 export function PaymentScreen({ route, navigation }: ScreenProps<'Payment'>) {
+  const t = useT();
   const { orderId } = route.params;
   const {
     data: order,
@@ -103,7 +105,9 @@ export function PaymentScreen({ route, navigation }: ScreenProps<'Payment'>) {
       footer={
         <Button
           title={
-            method === 'cod' ? 'Confirm order' : `Pay ${formatINR(order.total)}`
+            method === 'cod'
+              ? 'Confirm order'
+              : t('Pay {amount}', { amount: formatINR(order.total) })
           }
           icon="lock-closed"
           onPress={pay}
@@ -117,7 +121,7 @@ export function PaymentScreen({ route, navigation }: ScreenProps<'Payment'>) {
         </AppText>
         <AppText variant="hero">{formatINR(order.total)}</AppText>
         <AppText variant="small" color={colors.textSecondary}>
-          {order.business.name} · Booking {order.id}
+          {order.business.name} · {t('Booking')} {order.id}
         </AppText>
       </View>
 

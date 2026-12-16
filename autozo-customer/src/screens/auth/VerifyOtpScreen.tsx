@@ -14,6 +14,7 @@ import { formatPhone } from '../../utils/format';
 import { sendOtp, verifyOtp } from '../../services/auth.service';
 import { useAppStore } from '../../store/useAppStore';
 import { ENV } from '../../config/env';
+import { useT } from '../../i18n';
 
 const RESEND_SECONDS = 30;
 
@@ -21,6 +22,7 @@ export function VerifyOtpScreen({
   route,
   navigation,
 }: ScreenProps<'VerifyOtp'>) {
+  const t = useT();
   const { phone } = route.params;
   const signIn = useAppStore(s => s.signIn);
   const [code, setCode] = useState('');
@@ -30,8 +32,8 @@ export function VerifyOtpScreen({
 
   useEffect(() => {
     if (seconds <= 0) return;
-    const t = setTimeout(() => setSeconds(s => s - 1), 1000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setSeconds(s => s - 1), 1000);
+    return () => clearTimeout(timer);
   }, [seconds]);
 
   const verify = async (value = code) => {
@@ -77,7 +79,7 @@ export function VerifyOtpScreen({
       </AppText>
       <View style={styles.subRow}>
         <AppText variant="body" color={colors.textSecondary}>
-          Sent to {formatPhone(phone)}{' '}
+          {t('Sent to {phone}', { phone: formatPhone(phone) })}{' '}
         </AppText>
         <Pressable
           onPress={() => navigation.goBack()}
@@ -110,7 +112,9 @@ export function VerifyOtpScreen({
       <View style={styles.resend}>
         {seconds > 0 ? (
           <AppText variant="body" color={colors.textSecondary}>
-            Resend OTP in 0:{String(seconds).padStart(2, '0')}
+            {t('Resend OTP in {time}', {
+              time: `0:${String(seconds).padStart(2, '0')}`,
+            })}
           </AppText>
         ) : (
           <Pressable onPress={resend} hitSlop={8} accessibilityRole="button">
@@ -123,7 +127,10 @@ export function VerifyOtpScreen({
 
       {!ENV.USE_FIREBASE_OTP ? (
         <InfoBanner
-          text={`Demo mode: use OTP ${ENV.DEMO_OTP}. Real Firebase OTP turns on in config.`}
+          text={t(
+            'Demo mode: use OTP {otp}. Real Firebase OTP turns on in config.',
+            { otp: ENV.DEMO_OTP },
+          )}
         />
       ) : null}
     </Screen>

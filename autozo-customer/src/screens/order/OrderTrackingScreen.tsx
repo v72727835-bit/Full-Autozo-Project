@@ -28,6 +28,7 @@ import {
 import { categoryById } from '../../mocks/catalog';
 import { Order } from '../../types/models';
 import { formatINR } from '../../utils/format';
+import { useT } from '../../i18n';
 
 const POLL_MS = 4000;
 
@@ -35,6 +36,7 @@ export function OrderTrackingScreen({
   route,
   navigation,
 }: ScreenProps<'OrderTracking'>) {
+  const t = useT();
   const { orderId } = route.params;
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,8 +55,8 @@ export function OrderTrackingScreen({
   useFocusEffect(
     useCallback(() => {
       load();
-      const t = setInterval(load, POLL_MS);
-      return () => clearInterval(t);
+      const timer = setInterval(load, POLL_MS);
+      return () => clearInterval(timer);
     }, [load]),
   );
 
@@ -87,21 +89,21 @@ export function OrderTrackingScreen({
 
   const confirmCancel = () =>
     Alert.alert(
-      'Cancel this booking?',
+      t('Cancel this booking?'),
       order.paymentMethod && order.paymentMethod !== 'cod'
-        ? 'Your money will be refunded to the same account.'
+        ? t('Your money will be refunded to the same account.')
         : undefined,
       [
-        { text: 'Keep booking', style: 'cancel' },
+        { text: t('Keep booking'), style: 'cancel' },
         {
-          text: 'Cancel booking',
+          text: t('Cancel booking'),
           style: 'destructive',
           onPress: async () => {
             setCancelling(true);
             try {
               setOrder(await cancelOrder(order.id));
             } catch (e: any) {
-              Alert.alert('Could not cancel', e?.message);
+              Alert.alert(t('Could not cancel'), e?.message);
             } finally {
               setCancelling(false);
             }
@@ -115,7 +117,7 @@ export function OrderTrackingScreen({
       header={
         <Header
           title={category.name}
-          subtitle={`Booking ${order.id}`}
+          subtitle={`${t('Booking')} ${order.id}`}
           onBack={() =>
             navigation.canGoBack()
               ? navigation.goBack()
@@ -191,7 +193,7 @@ export function OrderTrackingScreen({
           <View style={styles.flex}>
             <AppText variant="bodyStrong">{order.rider.name}</AppText>
             <AppText variant="small" color={colors.textSecondary}>
-              Rider · ★ {order.rider.rating} · {order.rider.vehicle}
+              {t('Rider')} · ★ {order.rider.rating} · {order.rider.vehicle}
             </AppText>
           </View>
           <IconButton
@@ -283,6 +285,16 @@ export function OrderTrackingScreen({
             variant="outline"
             onPress={() =>
               navigation.navigate('Invoice', { orderId: order.id })
+            }
+          />
+        ) : null}
+        {order.status !== 'PaymentPending' ? (
+          <Button
+            title="Report a problem"
+            icon="flag-outline"
+            variant="ghost"
+            onPress={() =>
+              navigation.navigate('RaiseComplaint', { orderId: order.id })
             }
           />
         ) : null}

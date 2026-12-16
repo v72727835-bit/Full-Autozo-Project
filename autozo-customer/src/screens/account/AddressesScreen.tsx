@@ -13,11 +13,13 @@ import {
 import { colors, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
+import { useT } from '../../i18n';
 
 export function AddressesScreen({
   route,
   navigation,
 }: ScreenProps<'Addresses'>) {
+  const t = useT();
   const pick = route.params?.pick;
   const addresses = useAppStore(s => s.addresses);
   const remove = useAppStore(s => s.removeAddress);
@@ -67,7 +69,7 @@ export function AddressesScreen({
             <View style={styles.flex}>
               <AppText variant="bodyStrong">
                 {a.label}
-                {a.isDefault ? '  ·  Default' : ''}
+                {a.isDefault ? `  ·  ${t('Default')}` : ''}
               </AppText>
               <AppText variant="small" color={colors.textSecondary}>
                 {[a.line1, a.line2, a.city, a.pincode]
@@ -81,10 +83,10 @@ export function AddressesScreen({
                 label={`Remove ${a.label} address`}
                 size={40}
                 onPress={() =>
-                  Alert.alert('Remove address?', undefined, [
-                    { text: 'Keep', style: 'cancel' },
+                  Alert.alert(t('Remove address?'), undefined, [
+                    { text: t('Keep'), style: 'cancel' },
                     {
-                      text: 'Remove',
+                      text: t('Remove'),
                       style: 'destructive',
                       onPress: () => remove(a.id),
                     },

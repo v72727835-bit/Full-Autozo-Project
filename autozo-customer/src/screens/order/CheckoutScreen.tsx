@@ -19,11 +19,13 @@ import { categoryById } from '../../mocks/catalog';
 import { useAppStore, useDefaultAddress } from '../../store/useAppStore';
 import { bookQuote } from '../../services/marketplace.service';
 import { formatINR } from '../../utils/format';
+import { useT } from '../../i18n';
 
 const DAYS = ['Today', 'Tomorrow', 'Day after'];
 const SLOTS = ['9–11 AM', '11 AM–1 PM', '2–4 PM', '4–6 PM', '6–8 PM'];
 
 export function CheckoutScreen({ route, navigation }: ScreenProps<'Checkout'>) {
+  const t = useT();
   const { quote, categoryId } = route.params;
   const kind = categoryById(categoryId).kind;
   const address = useDefaultAddress();
@@ -67,7 +69,7 @@ export function CheckoutScreen({ route, navigation }: ScreenProps<'Checkout'>) {
       header={<Header title="Confirm booking" />}
       footer={
         <Button
-          title={`Confirm · ${formatINR(total)}`}
+          title={t('Confirm · {amount}', { amount: formatINR(total) })}
           onPress={confirm}
           loading={loading}
         />
@@ -160,7 +162,10 @@ export function CheckoutScreen({ route, navigation }: ScreenProps<'Checkout'>) {
         <View style={styles.warranty}>
           <Icon name="shield-checkmark" size={18} color={colors.success} />
           <AppText variant="small" color={colors.textSecondary}>
-            {quote.warrantyMonths}-month warranty from {quote.business.name}
+            {t('{n}-month warranty from {name}', {
+              n: quote.warrantyMonths,
+              name: quote.business.name,
+            })}
           </AppText>
         </View>
       ) : null}

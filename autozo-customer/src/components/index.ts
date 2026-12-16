@@ -19,3 +19,5 @@ export * from './CategoryTile';
 export * from './VehicleHero';
 export * from './FitmentList';
 export * from './RouteMap';
+export * from './ComplaintBadge';
+export * from './LanguageToggle';

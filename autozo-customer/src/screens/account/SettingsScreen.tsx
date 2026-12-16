@@ -77,9 +77,6 @@ export function SettingsScreen() {
           />
         ))}
       </View>
-      <AppText variant="small" color={colors.textMuted} style={styles.note}>
-        Hindi screens are planned; the choice is saved now.
-      </AppText>
     </Screen>
   );
 }
@@ -94,5 +91,4 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1 },
   chips: { flexDirection: 'row', gap: spacing.sm },
-  note: { marginTop: spacing.sm },
 });

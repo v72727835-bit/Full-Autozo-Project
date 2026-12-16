@@ -16,9 +16,11 @@ import {
 import { colors, spacing } from '../../theme';
 import { RootStackParamList } from '../../navigation/types';
 import { useAppStore, useDefaultVehicle } from '../../store/useAppStore';
+import { useT } from '../../i18n';
 
 /** My vehicles: saved cars/bikes, pick the default one used across the app. */
 export function GarageScreen() {
+  const t = useT();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const vehicles = useAppStore(s => s.vehicles);
@@ -27,10 +29,14 @@ export function GarageScreen() {
   const current = useDefaultVehicle();
 
   const askRemove = (id: string, name: string) =>
-    Alert.alert(`Remove ${name}?`, 'You can add it again any time.', [
-      { text: 'Keep', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => remove(id) },
-    ]);
+    Alert.alert(
+      t('Remove {name}?', { name }),
+      t('You can add it again any time.'),
+      [
+        { text: t('Keep'), style: 'cancel' },
+        { text: t('Remove'), style: 'destructive', onPress: () => remove(id) },
+      ],
+    );
 
   return (
     <Screen>
@@ -66,7 +72,7 @@ export function GarageScreen() {
             }
           />
           <AppText variant="h3" style={styles.section}>
-            All vehicles ({vehicles.length})
+            {t('All vehicles ({n})', { n: vehicles.length })}
           </AppText>
           {vehicles.map(v => {
             const on = v.isDefault;

@@ -21,7 +21,10 @@ export type RootStackParamList = {
   Welcome: undefined;
   PhoneLogin: undefined;
   VerifyOtp: { phone: string };
-  LocationSetup: { mode: 'onboarding' | 'change' };
+  /** First-time location step (own route name, so it is not kept when the signed-in screens mount). */
+  SetupLocation: undefined;
+  /** Change location later from Home / Account. */
+  LocationSetup: { mode: 'change' } | undefined;
   // Split screen from the meeting: Customer half / Business Partner half
   Gateway: undefined;
   BusinessPartner: undefined;
@@ -29,6 +32,7 @@ export type RootStackParamList = {
   Main: NavigatorScreenParams<TabParamList>;
   VehicleSearch: { mode?: SearchMode } | undefined;
   VehicleDetail: { vehicle: Vehicle };
+  PartSearch: { query?: string } | undefined;
   Category: { categoryId: CategoryId; vehicle?: Vehicle };
   CreateInquiry: {
     categoryId: CategoryId;
@@ -48,6 +52,9 @@ export type RootStackParamList = {
   Chat: { orderId: string; businessName: string };
   Invoice: { orderId: string };
   Rate: { orderId: string };
+  RaiseComplaint: { orderId?: string } | undefined;
+  Complaints: undefined;
+  ComplaintDetail: { complaintId: string };
   Addresses: { pick?: boolean } | undefined;
   AddAddress: undefined;
   EditProfile: undefined;

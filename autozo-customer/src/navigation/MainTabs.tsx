@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../components';
 import { colors, typography } from '../theme';
 import { TabParamList } from './types';
+import { useT } from '../i18n';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { GarageScreen } from '../screens/vehicle/GarageScreen';
 import { OrdersScreen } from '../screens/order/OrdersScreen';
@@ -50,6 +51,7 @@ function TabIcon({
 }
 
 export function MainTabs() {
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
@@ -57,7 +59,7 @@ export function MainTabs() {
         headerShown: false,
         tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabel: LABELS[route.name],
+        tabBarLabel: t(LABELS[route.name]),
         tabBarLabelStyle: {
           ...typography.caption,
           letterSpacing: 0,

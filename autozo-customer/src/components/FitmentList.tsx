@@ -17,13 +17,7 @@ type Props = {
   onToggle: (item: CatalogItem) => void;
 };
 
-const SOURCES: (PartSource | 'All')[] = [
-  'All',
-  'OEM',
-  'Dealer',
-  'Distributor',
-  'Aftermarket',
-];
+const SOURCES: (PartSource | 'All')[] = ['All', 'OEM', 'OES', 'Aftermarket'];
 
 /** Parts / services that fit the vehicle, grouped, with tap-to-select for an inquiry. */
 export function FitmentList({

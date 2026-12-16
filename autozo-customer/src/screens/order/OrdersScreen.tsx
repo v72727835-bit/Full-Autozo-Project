@@ -19,10 +19,12 @@ import { listInquiries, listOrders } from '../../services/marketplace.service';
 import { categoryById } from '../../mocks/catalog';
 import { Inquiry, Order } from '../../types/models';
 import { formatINR, timeAgo } from '../../utils/format';
+import { useT } from '../../i18n';
 
 type Tab = 'active' | 'requests' | 'past';
 
 export function OrdersScreen() {
+  const t = useT();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [tab, setTab] = useState<Tab>('active');
@@ -71,11 +73,13 @@ export function OrdersScreen() {
         tabs={[
           {
             key: 'active',
-            label: `Active${active.length ? ` (${active.length})` : ''}`,
+            label: `${t('Active')}${
+              active.length ? ` (${active.length})` : ''
+            }`,
           },
           {
             key: 'requests',
-            label: `Requests${
+            label: `${t('Requests')}${
               inquiries.length ? ` (${inquiries.length})` : ''
             }`,
           },
@@ -121,7 +125,7 @@ export function OrdersScreen() {
                 <View style={styles.foot}>
                   <View style={styles.quotePill}>
                     <AppText variant="smallStrong" color={colors.violet}>
-                      {i.quoteCount} quotes · compare
+                      {t('{n} quotes · compare', { n: i.quoteCount })}
                     </AppText>
                   </View>
                   <AppText variant="small" color={colors.textMuted}>

@@ -15,8 +15,10 @@ import { RootStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { formatPhone } from '../../utils/format';
 import { signOut as authSignOut } from '../../services/auth.service';
+import { useT } from '../../i18n';
 
 export function AccountScreen() {
+  const t = useT();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const user = useAppStore(s => s.user);
@@ -26,10 +28,10 @@ export function AccountScreen() {
   const signOut = useAppStore(s => s.signOut);
 
   const logout = () =>
-    Alert.alert('Log out?', 'Your saved vehicles stay on this phone.', [
-      { text: 'Stay', style: 'cancel' },
+    Alert.alert(t('Log out?'), t('Your saved vehicles stay on this phone.'), [
+      { text: t('Stay'), style: 'cancel' },
       {
-        text: 'Log out',
+        text: t('Log out'),
         style: 'destructive',
         onPress: async () => {
           await authSignOut();
@@ -70,7 +72,7 @@ export function AccountScreen() {
         <ListRow
           icon="car-sport-outline"
           title="My vehicles"
-          subtitle={`${vehicles} saved`}
+          subtitle={t('{n} saved', { n: vehicles })}
           onPress={() => navigation.navigate('Main', { screen: 'Garage' })}
         />
         <Divider />
@@ -90,7 +92,7 @@ export function AccountScreen() {
         <ListRow
           icon="home-outline"
           title="Saved addresses"
-          subtitle={`${addresses} saved`}
+          subtitle={t('{n} saved', { n: addresses })}
           onPress={() => navigation.navigate('Addresses')}
         />
         <Divider />
@@ -107,6 +109,13 @@ export function AccountScreen() {
           title="Settings"
           subtitle="Alerts, language"
           onPress={() => navigation.navigate('Settings')}
+        />
+        <Divider />
+        <ListRow
+          icon="flag-outline"
+          title="My complaints"
+          subtitle="Report a problem, see its status"
+          onPress={() => navigation.navigate('Complaints')}
         />
         <Divider />
         <ListRow

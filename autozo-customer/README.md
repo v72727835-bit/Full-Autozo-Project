@@ -15,20 +15,26 @@ React Native CLI 0.87 (no Expo), TypeScript, React Navigation 7, Zustand.
 | Customer home: vehicle card, search, all categories, roadside SOS | `Home` (tab) |
 | Search by number plate / VIN (chassis) / Brand-Model-Year | `VehicleSearch` |
 | Result: vehicle + parts and services that fit it | `VehicleDetail`, `Category` |
+| Search by part name, part number, part brand or service | `PartSearch` (search bar on Home) |
 | Inquiry to nearby partners (5–50 km) | `CreateInquiry` |
 | Towing / roadside help (vehicle stopped on a flyover) | `Roadside` |
 | RTO, insurance, warranty | `DocumentService` |
-| Quote compare (cheapest ↔ costliest, distance, rating, warranty) | `Quotes` |
+| Quote compare (cheapest ↔ costliest, distance, rating, warranty, OEM / OES / Aftermarket, part number, stock) | `Quotes` |
 | Booking (address, time slot for services, GST breakdown) | `Checkout` |
 | Payment (UPI, card, net banking, pay on delivery for parts) | `Payment` → `PaymentSuccess` |
 | Live status: Received → Accepted → Payment → Processing → On the way → Completed → Closed, delivery OTP, rider | `OrderTracking` |
 | Two-way communication with partner | `Chat` |
 | Invoice (CGST/SGST) | `Invoice` |
 | Feedback & rating | `Rate` |
+| Complaint on a booking (reason, details, photo) with status Open → In review → Resolved | `RaiseComplaint`, `Complaints`, `ComplaintDetail` |
 | Category-wise notifications | `Alerts` (tab) |
 | My vehicles (garage) | `Garage` (tab) |
 | Bookings, open requests, history | `Orders` (tab) |
 | Profile, addresses, settings, help | `Account` (tab) + `EditProfile`, `Addresses`, `AddAddress`, `Settings`, `Help` |
+
+## Language
+
+English and Hindi. Pick it on the first screen (EN | हिं) or in Settings. English text is the key and Hindi lives in `src/i18n/hi.ts`; `AppText` translates plain strings by itself, and `useT()` handles text with values like `{amount}`. A missing Hindi line shows in English.
 
 ## Run it
 
@@ -60,7 +66,8 @@ Everything in `src/services/*` has the final function signatures. Each function 
 | GPS → pincode | Real device GPS; reverse-geocode is mocked unless a key is set | Set `GOOGLE_MAPS_API_KEY` (Geocoding API) in `env.ts`. |
 | Vehicle master DB, plate & VIN decode | `src/mocks/vehicles.ts` | Client's licensed provider (registration lookup / VIN decoder / TecDoc-style catalogue). Swap bodies in `vehicle.service.ts` and `catalog.service.ts`. |
 | Inquiry, quotes, booking, orders, notifications, chat | In-memory store in `marketplace.service.ts`; paid orders move one status every 12 s so tracking looks live | New backend endpoints listed in comments, push/socket for status. |
-| Payment | Simulated success | Backend Razorpay order + signature verify (already in the existing backend). |
+| Payment | Simulated success |
+| Complaints | In-memory; an open complaint moves to "In review" after 20 s | `POST /complaints` with photo upload, support panel replies. | Backend Razorpay order + signature verify (already in the existing backend). |
 | Live map | Stylised route (`RouteMap`) | `react-native-maps` + rider GPS once the Maps key is set. |
 
 Set `USE_MOCK_API` in `src/config/env.ts` once endpoints are ready. Never commit keys: `google-services.json` and `.env*` are git-ignored.

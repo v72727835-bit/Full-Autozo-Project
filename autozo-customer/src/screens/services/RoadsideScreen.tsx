@@ -15,9 +15,11 @@ import { ROADSIDE_PROBLEMS } from '../../mocks/catalog';
 import { useAppStore, useDefaultVehicle } from '../../store/useAppStore';
 import { createInquiry } from '../../services/marketplace.service';
 import { detectLocation } from '../../services/location.service';
+import { useT } from '../../i18n';
 
 /** Towing & roadside help, e.g. vehicle stopped on a flyover. Uses live GPS so help finds the exact spot. */
 export function RoadsideScreen({ navigation }: ScreenProps<'Roadside'>) {
+  const t = useT();
   const vehicle = useDefaultVehicle();
   const saved = useAppStore(s => s.location);
   const setLocation = useAppStore(s => s.setLocation);
@@ -160,8 +162,11 @@ export function RoadsideScreen({ navigation }: ScreenProps<'Roadside'>) {
 
       {vehicle ? (
         <AppText variant="small" color={colors.textSecondary}>
-          For {vehicle.brand} {vehicle.model}{' '}
-          {vehicle.plateNumber ? `(${vehicle.plateNumber})` : ''}
+          {t('For {vehicle}', {
+            vehicle: `${vehicle.brand} ${vehicle.model}${
+              vehicle.plateNumber ? ` (${vehicle.plateNumber})` : ''
+            }`,
+          })}
         </AppText>
       ) : null}
 

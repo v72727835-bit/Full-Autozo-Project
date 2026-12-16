@@ -18,6 +18,7 @@ import { GatewayScreen } from '../screens/gateway/GatewayScreen';
 import { BusinessPartnerScreen } from '../screens/gateway/BusinessPartnerScreen';
 import { VehicleSearchScreen } from '../screens/vehicle/VehicleSearchScreen';
 import { VehicleDetailScreen } from '../screens/vehicle/VehicleDetailScreen';
+import { PartSearchScreen } from '../screens/vehicle/PartSearchScreen';
 import { CategoryScreen } from '../screens/vehicle/CategoryScreen';
 import { CreateInquiryScreen } from '../screens/inquiry/CreateInquiryScreen';
 import { QuotesScreen } from '../screens/inquiry/QuotesScreen';
@@ -30,6 +31,9 @@ import { OrderTrackingScreen } from '../screens/order/OrderTrackingScreen';
 import { ChatScreen } from '../screens/order/ChatScreen';
 import { InvoiceScreen } from '../screens/order/InvoiceScreen';
 import { RateScreen } from '../screens/order/RateScreen';
+import { RaiseComplaintScreen } from '../screens/complaint/RaiseComplaintScreen';
+import { ComplaintsScreen } from '../screens/complaint/ComplaintsScreen';
+import { ComplaintDetailScreen } from '../screens/complaint/ComplaintDetailScreen';
 import { AddressesScreen } from '../screens/account/AddressesScreen';
 import { AddAddressScreen } from '../screens/account/AddAddressScreen';
 import { EditProfileScreen } from '../screens/account/EditProfileScreen';
@@ -78,11 +82,7 @@ export function RootNavigator() {
             <Stack.Screen name="VerifyOtp" component={VerifyOtpScreen} />
           </Stack.Group>
         ) : !location ? (
-          <Stack.Screen
-            name="LocationSetup"
-            component={LocationSetupScreen}
-            initialParams={{ mode: 'onboarding' }}
-          />
+          <Stack.Screen name="SetupLocation" component={LocationSetupScreen} />
         ) : (
           <Stack.Group>
             <Stack.Screen
@@ -111,6 +111,7 @@ export function RootNavigator() {
               name="VehicleDetail"
               component={VehicleDetailScreen}
             />
+            <Stack.Screen name="PartSearch" component={PartSearchScreen} />
             <Stack.Screen name="Category" component={CategoryScreen} />
             <Stack.Screen
               name="CreateInquiry"
@@ -139,6 +140,15 @@ export function RootNavigator() {
               name="Rate"
               component={RateScreen}
               options={{ presentation: 'modal' }}
+            />
+            <Stack.Screen
+              name="RaiseComplaint"
+              component={RaiseComplaintScreen}
+            />
+            <Stack.Screen name="Complaints" component={ComplaintsScreen} />
+            <Stack.Screen
+              name="ComplaintDetail"
+              component={ComplaintDetailScreen}
             />
             <Stack.Screen name="Addresses" component={AddressesScreen} />
             <Stack.Screen name="AddAddress" component={AddAddressScreen} />

@@ -13,14 +13,15 @@ import {
   RatingStars,
   Screen,
 } from '../../components';
-import { colors, heroGradient, radius, spacing } from '../../theme';
+import { colors, heroGradient, palette, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import {
   getQuotes,
   markInquiryAbandoned,
 } from '../../services/marketplace.service';
 import { categoryById } from '../../mocks/catalog';
-import { Quote } from '../../types/models';
+import { PartSource, Quote, StockStatus } from '../../types/models';
+import { useT } from '../../i18n';
 import { useAsync } from '../../utils/useAsync';
 import { formatDuration, formatINR } from '../../utils/format';
 import { Gradient } from '../../components/Gradient';
@@ -37,6 +38,7 @@ const total = (q: Quote) => q.price + q.deliveryFee;
 
 /** Quote comparison: cheapest vs costliest, distance, rating, warranty. */
 export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
+  const t = useT();
   const { inquiryId } = route.params;
   const { data, loading, error, reload } = useAsync(
     () => getQuotes(inquiryId),
@@ -77,10 +79,11 @@ export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
       </Screen>
     );
 
-  const prices = data.quotes.map(total);
+  const available = data.quotes.filter(q => q.stock !== 'out_of_stock');
+  const prices = (available.length ? available : data.quotes).map(total);
   const min = Math.min(...prices);
   const max = Math.max(...prices);
-  const cheapestId = data.quotes.find(q => total(q) === min)?.id;
+  const cheapestId = available.find(q => total(q) === min)?.id;
   const category = categoryById(data.inquiry.categoryId);
 
   return (
@@ -88,7 +91,7 @@ export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
       header={
         <Header
           title="Compare quotes"
-          subtitle={`${category.name} · ${data.inquiry.vehicle.model}`}
+          subtitle={`${t(category.name)} · ${data.inquiry.vehicle.model}`}
           onBack={() => navigation.navigate('Main', { screen: 'Home' })}
         />
       }
@@ -98,7 +101,7 @@ export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
           <View style={styles.summary}>
             <Gradient colors={heroGradient} angle="horizontal" />
             <AppText variant="caption" color={colors.textOnLightSecondary}>
-              {data.quotes.length} QUOTES RECEIVED
+              {t('{n} QUOTES RECEIVED', { n: data.quotes.length })}
             </AppText>
             <View style={styles.sumRow}>
               <AppText variant="hero" color={colors.textOnLight}>
@@ -109,14 +112,16 @@ export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
                 color={colors.textOnLightSecondary}
                 style={styles.sumTo}
               >
-                to {formatINR(max)}
+                {t('to {amount}', { amount: formatINR(max) })}
               </AppText>
             </View>
             {max > min ? (
               <View style={styles.save}>
                 <Icon name="trending-down" size={16} color={colors.text} />
                 <AppText variant="smallStrong" color={colors.text}>
-                  Save up to {formatINR(max - min)} by comparing
+                  {t('Save up to {amount} by comparing', {
+                    amount: formatINR(max - min),
+                  })}
                 </AppText>
               </View>
             ) : null}
@@ -174,6 +179,8 @@ function QuoteCard({
   cheapest: boolean;
   onBook: () => void;
 }) {
+  const t = useT();
+  const outOfStock = quote.stock === 'out_of_stock';
   const b = quote.business;
   return (
     <Card style={[styles.card, cheapest && styles.cardBest]}>
@@ -194,7 +201,7 @@ function QuoteCard({
           <View style={styles.nameRow}>
             <AppText
               variant="bodyStrong"
-              numberOfLines={1}
+              numberOfLines={2}
               style={styles.shrink}
             >
               {b.name}
@@ -221,20 +228,49 @@ function QuoteCard({
           <AppText variant="h2">{formatINR(total(quote))}</AppText>
           <AppText variant="small" color={colors.textSecondary}>
             {quote.deliveryFee
-              ? `incl. ${formatINR(quote.deliveryFee)} delivery`
+              ? t('incl. {fee} delivery', { fee: formatINR(quote.deliveryFee) })
               : 'no extra fee'}
           </AppText>
         </View>
       </View>
+      {quote.partSource ? (
+        <View style={styles.partRow}>
+          <View
+            style={[
+              styles.typePill,
+              { backgroundColor: SOURCE_TONE[quote.partSource].bg },
+            ]}
+          >
+            <AppText variant="caption" color={SOURCE_TONE[quote.partSource].fg}>
+              {quote.partSource}
+            </AppText>
+          </View>
+          <View style={styles.flex}>
+            <AppText variant="smallStrong" numberOfLines={1}>
+              {quote.partBrand ?? ''}
+            </AppText>
+            {quote.partNumber ? (
+              <AppText
+                variant="small"
+                color={colors.textSecondary}
+                numberOfLines={1}
+                translate={false}
+              >
+                {t('Part no.')} {quote.partNumber}
+              </AppText>
+            ) : null}
+          </View>
+          {quote.stock ? (
+            <StockBadge stock={quote.stock} qty={quote.stockQty} />
+          ) : null}
+        </View>
+      ) : null}
       <View style={styles.facts}>
         <Fact icon="time-outline" text={formatDuration(quote.etaMins)} />
-        {quote.partSource ? (
-          <Fact icon="pricetag-outline" text={quote.partSource} />
-        ) : null}
         {quote.warrantyMonths ? (
           <Fact
             icon="shield-checkmark-outline"
-            text={`${quote.warrantyMonths} mo warranty`}
+            text={t('{n} mo warranty', { n: quote.warrantyMonths })}
           />
         ) : null}
       </View>
@@ -244,13 +280,41 @@ function QuoteCard({
         </AppText>
       ) : null}
       <Button
-        title="Book this"
+        title={outOfStock ? 'Out of stock' : 'Book this'}
         size="md"
         variant={cheapest ? 'primary' : 'light'}
+        disabled={outOfStock}
         onPress={onBook}
         style={styles.book}
       />
     </Card>
+  );
+}
+
+const SOURCE_TONE: Record<PartSource, { fg: string; bg: string }> = {
+  OEM: { fg: colors.onAccent, bg: colors.accent },
+  OES: { fg: colors.textOnLight, bg: palette.sky100 },
+  Aftermarket: { fg: colors.textOnLight, bg: palette.grey300 },
+};
+
+function StockBadge({ stock, qty }: { stock: StockStatus; qty?: number }) {
+  const t = useT();
+  const tone =
+    stock === 'in_stock'
+      ? { fg: colors.success, bg: colors.successSoft, label: t('In stock') }
+      : stock === 'limited'
+      ? {
+          fg: colors.warning,
+          bg: colors.warningSoft,
+          label: t('Only {n} left', { n: qty ?? 1 }),
+        }
+      : { fg: colors.danger, bg: colors.dangerSoft, label: t('Out of stock') };
+  return (
+    <View style={[styles.stock, { backgroundColor: tone.bg }]}>
+      <AppText variant="caption" color={tone.fg} translate={false}>
+        {tone.label}
+      </AppText>
+    </View>
   );
 }
 
@@ -321,6 +385,27 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   priceCol: { alignItems: 'flex-end', marginTop: spacing.lg },
+  partRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.divider,
+  },
+  typePill: {
+    paddingHorizontal: spacing.sm,
+    height: 22,
+    borderRadius: radius.sm,
+    justifyContent: 'center',
+  },
+  stock: {
+    paddingHorizontal: spacing.sm,
+    height: 22,
+    borderRadius: radius.pill,
+    justifyContent: 'center',
+  },
   facts: {
     flexDirection: 'row',
     flexWrap: 'wrap',

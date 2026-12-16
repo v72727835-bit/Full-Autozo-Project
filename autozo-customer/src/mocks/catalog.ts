@@ -87,7 +87,7 @@ export const CATEGORIES: Category[] = [
   {
     id: 'accessories',
     name: 'Accessories',
-    short: 'Accessories',
+    short: 'Accessory',
     icon: 'sparkles',
     tint: palette.mint200,
     kind: 'product',
@@ -125,7 +125,11 @@ export const CATALOG: CatalogItem[] = [
     'Brakes',
     1450,
     2900,
-    { partNumber: '55810M68P00', sources: ['OEM', 'Dealer', 'Aftermarket'] },
+    {
+      partNumber: '55810M68P00',
+      sources: ['OEM', 'OES', 'Aftermarket'],
+      brands: ['Bosch', 'Brembo', 'TVS Girling'],
+    },
   ),
   item(
     'spare_parts',
@@ -134,15 +138,21 @@ export const CATALOG: CatalogItem[] = [
     'Brakes',
     2200,
     3800,
-    { partNumber: '55311M68P00', sources: ['OEM', 'Distributor'] },
+    {
+      partNumber: '55311M68P00',
+      sources: ['OEM', 'OES', 'Aftermarket'],
+      brands: ['Brembo', 'Bosch'],
+    },
   ),
   item('spare_parts', 'p_oil_filter', 'Engine oil filter', 'Engine', 240, 520, {
     partNumber: '16510M68K00',
-    sources: ['OEM', 'Dealer', 'Aftermarket'],
+    sources: ['OEM', 'OES', 'Aftermarket'],
+    brands: ['Bosch', 'Mann', 'Purolator'],
   }),
   item('spare_parts', 'p_air_filter', 'Air filter', 'Engine', 380, 760, {
     partNumber: '13780M68K00',
-    sources: ['OEM', 'Aftermarket'],
+    sources: ['OEM', 'OES', 'Aftermarket'],
+    brands: ['Mann', 'Bosch'],
   }),
   item(
     'spare_parts',
@@ -151,10 +161,16 @@ export const CATALOG: CatalogItem[] = [
     'Engine',
     1650,
     2600,
-    { sources: ['OEM', 'Distributor'] },
+    {
+      partNumber: '99000M21A00',
+      sources: ['OEM', 'Aftermarket'],
+      brands: ['Castrol', 'Mobil', 'Shell'],
+    },
   ),
   item('spare_parts', 'p_coolant', 'Coolant (1 L)', 'Engine', 320, 640, {
-    sources: ['OEM', 'Distributor', 'Aftermarket'],
+    partNumber: '99000M24120',
+    sources: ['OEM', 'Aftermarket'],
+    brands: ['Castrol', 'Prestone'],
   }),
   item(
     'spare_parts',
@@ -163,7 +179,11 @@ export const CATALOG: CatalogItem[] = [
     'Transmission',
     5600,
     8900,
-    { partNumber: '22400M68P10', sources: ['OEM', 'Dealer'] },
+    {
+      partNumber: '22400M68P10',
+      sources: ['OEM', 'OES', 'Aftermarket'],
+      brands: ['Valeo', 'Exedy', 'LuK'],
+    },
   ),
   item(
     'spare_parts',
@@ -172,7 +192,11 @@ export const CATALOG: CatalogItem[] = [
     'Body & Lights',
     4200,
     9800,
-    { sources: ['OEM', 'Dealer', 'Aftermarket'] },
+    {
+      partNumber: '35120M68P00',
+      sources: ['OEM', 'OES', 'Aftermarket'],
+      brands: ['Lumax', 'Hella'],
+    },
   ),
   item(
     'spare_parts',
@@ -181,7 +205,11 @@ export const CATALOG: CatalogItem[] = [
     'Body & Lights',
     450,
     990,
-    { sources: ['OEM', 'Aftermarket'] },
+    {
+      partNumber: '38340M68P00',
+      sources: ['OEM', 'Aftermarket'],
+      brands: ['Bosch', 'Valeo'],
+    },
   ),
   item(
     'spare_parts',
@@ -190,7 +218,11 @@ export const CATALOG: CatalogItem[] = [
     'Suspension',
     2900,
     5200,
-    { sources: ['OEM', 'Distributor'] },
+    {
+      partNumber: '41602M68P00',
+      sources: ['OEM', 'OES', 'Aftermarket'],
+      brands: ['Gabriel', 'Monroe'],
+    },
   ),
 
   item('garage', 's_general', 'General service', 'Service', 2499, 4499, {
@@ -241,7 +273,8 @@ export const CATALOG: CatalogItem[] = [
   }),
 
   item('tyres', 't_tyre', 'Tyre 185/65 R15', 'Tyres', 3900, 6200, {
-    sources: ['OEM', 'Distributor'],
+    sources: ['OEM', 'Aftermarket'],
+    brands: ['MRF', 'Apollo', 'CEAT', 'Bridgestone'],
   }),
   item('tyres', 't_align', 'Wheel alignment & balancing', 'Service', 499, 899, {
     durationMins: 45,
@@ -264,7 +297,8 @@ export const CATALOG: CatalogItem[] = [
     3800,
     5600,
     {
-      sources: ['OEM', 'Distributor'],
+      sources: ['OEM', 'Aftermarket'],
+      brands: ['Amaron', 'Exide'],
       note: 'Old battery exchange price included',
     },
   ),

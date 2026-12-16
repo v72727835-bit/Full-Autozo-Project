@@ -5,8 +5,10 @@ import { colors, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { formatPhone } from '../../utils/format';
+import { useT } from '../../i18n';
 
 export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
+  const t = useT();
   const user = useAppStore(s => s.user);
   const update = useAppStore(s => s.updateProfile);
   const [name, setName] = useState(user?.name ?? '');
@@ -36,8 +38,8 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
       <Input
         label="Email (optional)"
         value={email}
-        onChangeText={t => {
-          setEmail(t);
+        onChangeText={v => {
+          setEmail(v);
           setError(null);
         }}
         placeholder="you@example.com"
@@ -50,8 +52,9 @@ export function EditProfileScreen({ navigation }: ScreenProps<'EditProfile'>) {
         color={colors.textSecondary}
         style={styles.phone}
       >
-        Mobile number {user ? formatPhone(user.phone) : ''} is verified and used
-        to log in.
+        {t('Mobile number {phone} is verified and used to log in.', {
+          phone: user ? formatPhone(user.phone) : '',
+        })}
       </AppText>
     </Screen>
   );

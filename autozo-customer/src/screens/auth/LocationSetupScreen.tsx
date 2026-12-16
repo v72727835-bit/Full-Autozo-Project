@@ -11,17 +11,22 @@ import {
   Screen,
 } from '../../components';
 import { colors, radius, spacing } from '../../theme';
-import { ScreenProps } from '../../navigation/types';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/types';
 import { detectLocation, lookupPincode } from '../../services/location.service';
 import { useAppStore } from '../../store/useAppStore';
 import { GeoLocation } from '../../types/models';
 import { isValidPincode } from '../../utils/validators';
+import { useT } from '../../i18n';
 
-export function LocationSetupScreen({
-  route,
-  navigation,
-}: ScreenProps<'LocationSetup'>) {
-  const mode = route.params?.mode ?? 'onboarding';
+type Props = NativeStackScreenProps<
+  RootStackParamList,
+  'SetupLocation' | 'LocationSetup'
+>;
+
+export function LocationSetupScreen({ route, navigation }: Props) {
+  const t = useT();
+  const mode = route.name === 'SetupLocation' ? 'onboarding' : 'change';
   const saved = useAppStore(s => s.location);
   const setLocation = useAppStore(s => s.setLocation);
   const [place, setPlace] = useState<GeoLocation | null>(
@@ -77,7 +82,11 @@ export function LocationSetupScreen({
       header={mode === 'change' ? <Header title="Your location" /> : undefined}
       footer={
         <Button
-          title={place ? `Continue with ${place.pincode}` : 'Continue'}
+          title={
+            place
+              ? t('Continue with {pin}', { pin: place.pincode })
+              : 'Continue'
+          }
           disabled={!place}
           onPress={confirm}
         />
@@ -135,8 +144,8 @@ export function LocationSetupScreen({
 
       <Input
         value={pin}
-        onChangeText={t => {
-          setPin(t.replace(/\D/g, '').slice(0, 6));
+        onChangeText={v => {
+          setPin(v.replace(/\D/g, '').slice(0, 6));
           setPinError(null);
         }}
         placeholder="6-digit pincode"

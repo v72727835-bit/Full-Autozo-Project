@@ -10,6 +10,7 @@ import {
 } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
+import { useT } from '../../i18n';
 
 const PARTNER_TYPES = [
   'Seller',
@@ -100,6 +101,7 @@ function Half({
   onPress: () => void;
   primary?: boolean;
 }) {
+  const t = useT();
   return (
     <Pressable
       onPress={onPress}
@@ -114,7 +116,7 @@ function Half({
       <View style={styles.halfHead}>
         <View style={styles.label}>
           <AppText variant="caption" color={colors.text}>
-            {label.toUpperCase()}
+            {t(label).toUpperCase()}
           </AppText>
         </View>
         <View style={styles.go}>
@@ -134,10 +136,10 @@ function Half({
         {body}
       </AppText>
       <View style={styles.tags}>
-        {tags.map(t => (
-          <View key={t} style={styles.tag}>
+        {tags.map(tag => (
+          <View key={tag} style={styles.tag}>
             <AppText variant="caption" color={colors.textOnLight}>
-              {t}
+              {tag}
             </AppText>
           </View>
         ))}

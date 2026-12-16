@@ -16,8 +16,10 @@ import { categoryById } from '../../mocks/catalog';
 import { useDefaultVehicle } from '../../store/useAppStore';
 import { useSelection } from '../../utils/useSelection';
 import { formatINR } from '../../utils/format';
+import { useT } from '../../i18n';
 
 export function CategoryScreen({ route, navigation }: ScreenProps<'Category'>) {
+  const t = useT();
   const category = categoryById(route.params.categoryId);
   const fallback = useDefaultVehicle();
   const vehicle = route.params.vehicle ?? fallback;
@@ -30,9 +32,10 @@ export function CategoryScreen({ route, navigation }: ScreenProps<'Category'>) {
         vehicle ? (
           sel.count ? (
             <Button
-              title={`Get quotes for ${sel.count} · from ${formatINR(
-                sel.estimate,
-              )}`}
+              title={t('Get quotes for {n} · from {amount}', {
+                n: sel.count,
+                amount: formatINR(sel.estimate),
+              })}
               iconRight="arrow-forward"
               onPress={() =>
                 navigation.navigate('CreateInquiry', {

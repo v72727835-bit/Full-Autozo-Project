@@ -18,6 +18,7 @@ import { CATEGORIES, categoryById } from '../../mocks/catalog';
 import { CategoryId } from '../../types/models';
 import { useSelection } from '../../utils/useSelection';
 import { formatINR } from '../../utils/format';
+import { useT } from '../../i18n';
 
 const SHOP_CATEGORIES = CATEGORIES.filter(
   c => c.kind === 'product' || c.kind === 'service',
@@ -28,6 +29,7 @@ export function VehicleDetailScreen({
   route,
   navigation,
 }: ScreenProps<'VehicleDetail'>) {
+  const t = useT();
   const { vehicle } = route.params;
   const saved = useAppStore(s => s.vehicles.some(v => v.id === vehicle.id));
   const saveVehicle = useAppStore(s => s.saveVehicle);
@@ -57,9 +59,10 @@ export function VehicleDetailScreen({
       footer={
         sel.count ? (
           <Button
-            title={`Get quotes for ${sel.count} item${
-              sel.count > 1 ? 's' : ''
-            } · from ${formatINR(sel.estimate)}`}
+            title={t('Get quotes for {n} · from {amount}', {
+              n: sel.count,
+              amount: formatINR(sel.estimate),
+            })}
             iconRight="arrow-forward"
             onPress={() =>
               navigation.navigate('CreateInquiry', {
@@ -71,7 +74,7 @@ export function VehicleDetailScreen({
           />
         ) : (
           <Button
-            title={`Ask for ${categoryById(cat).short.toLowerCase()} quotes`}
+            title={t('Ask for {x} quotes', { x: t(categoryById(cat).short) })}
             variant="outline"
             onPress={() =>
               navigation.navigate('CreateInquiry', { categoryId: cat, vehicle })
@@ -126,7 +129,7 @@ export function VehicleDetailScreen({
       ) : null}
 
       <AppText variant="h2" style={styles.section}>
-        Fits your {vehicle.model}
+        {t('Fits your {model}', { model: vehicle.model })}
       </AppText>
       <AppText variant="small" color={colors.textSecondary} style={styles.hint}>
         Tap items to select them, then get quotes from nearby partners.

@@ -22,6 +22,7 @@ import { CATEGORIES, categoryById } from '../../mocks/catalog';
 import { Category, Order, SearchMode } from '../../types/models';
 import { listOrders, unreadCount } from '../../services/marketplace.service';
 import { formatINR } from '../../utils/format';
+import { useT } from '../../i18n';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<TabParamList, 'Home'>,
@@ -50,6 +51,7 @@ const SEARCH_MODES: {
 ];
 
 export function HomeScreen({ navigation }: Props) {
+  const t = useT();
   const user = useAppStore(s => s.user);
   const location = useAppStore(s => s.location);
   const vehicle = useDefaultVehicle();
@@ -132,13 +134,31 @@ export function HomeScreen({ navigation }: Props) {
         />
         <IconButton
           icon="search"
-          label="Search vehicle"
+          label="Search parts and services"
           variant="light"
-          onPress={() =>
-            navigation.navigate('VehicleSearch', { mode: 'plate' })
-          }
+          onPress={() => navigation.navigate('PartSearch')}
         />
       </View>
+
+      <Pressable
+        onPress={() => navigation.navigate('PartSearch')}
+        accessibilityRole="search"
+        accessibilityLabel="Search part, part number, brand or service"
+        style={({ pressed }) => [
+          styles.searchBar,
+          { opacity: pressed ? 0.85 : 1 },
+        ]}
+      >
+        <Icon name="search" size={20} color={colors.textMuted} />
+        <AppText
+          variant="body"
+          color={colors.textMuted}
+          numberOfLines={1}
+          style={styles.flex}
+        >
+          Search part, part no., brand or service
+        </AppText>
+      </Pressable>
 
       <VehicleHero
         vehicle={vehicle}
@@ -165,7 +185,9 @@ export function HomeScreen({ navigation }: Props) {
               <Icon name={m.icon} size={20} color={colors.textOnLight} />
             </View>
             <View style={styles.flex}>
-              <AppText variant="bodyStrong">Search by {m.title}</AppText>
+              <AppText variant="bodyStrong">
+                {t('Search by {x}', { x: t(m.title) })}
+              </AppText>
               <AppText variant="small" color={colors.textSecondary}>
                 {m.hint}
               </AppText>
@@ -262,6 +284,18 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   searchCol: { gap: spacing.sm },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    height: 52,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.lg,
+  },
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',

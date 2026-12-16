@@ -18,6 +18,7 @@ import { useAppStore, useDefaultVehicle } from '../../store/useAppStore';
 import { CatalogItem, Inquiry } from '../../types/models';
 import { createInquiry } from '../../services/marketplace.service';
 import { formatRange } from '../../utils/format';
+import { useT } from '../../i18n';
 
 const FULFILMENT: Record<
   string,
@@ -57,6 +58,7 @@ export function CreateInquiryScreen({
   route,
   navigation,
 }: ScreenProps<'CreateInquiry'>) {
+  const t = useT();
   const category = categoryById(route.params.categoryId);
   const fallback = useDefaultVehicle();
   const vehicle = route.params.vehicle ?? fallback;
@@ -143,7 +145,9 @@ export function CreateInquiryScreen({
       </Card>
 
       <AppText variant="h3" style={styles.section}>
-        {items.length ? `Selected (${items.length})` : 'What do you need?'}
+        {items.length
+          ? t('Selected ({n})', { n: items.length })
+          : 'What do you need?'}
       </AppText>
       {items.map(it => (
         <View key={it.id} style={styles.item}>
@@ -171,8 +175,8 @@ export function CreateInquiryScreen({
             : 'Describe the problem or part'
         }
         value={note}
-        onChangeText={t => {
-          setNote(t);
+        onChangeText={v => {
+          setNote(v);
           setError(null);
         }}
         placeholder={
@@ -230,11 +234,11 @@ export function CreateInquiryScreen({
           color={colors.textSecondary}
           style={styles.flex}
         >
-          Partners within 5–50 km of{' '}
-          {location
-            ? `${location.area || location.city} (${location.pincode})`
-            : 'your location'}{' '}
-          will get this request.
+          {t('Partners within 5–50 km of {place} will get this request.', {
+            place: location
+              ? `${location.area || location.city} (${location.pincode})`
+              : t('your location'),
+          })}
         </AppText>
       </View>
       <InfoBanner text="You get quotes from several partners. Compare price, distance and rating, then book the one you like." />

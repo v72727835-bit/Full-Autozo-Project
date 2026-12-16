@@ -5,6 +5,8 @@
  */
 import {
   AppNotification,
+  Complaint,
+  PartSource,
   CatalogItem,
   CategoryId,
   ChatMessage,
@@ -111,7 +113,29 @@ export async function createInquiry(input: {
   return inquiry;
 }
 
+const QUOTE_SOURCES: PartSource[] = ['OES', 'OEM', 'OEM', 'OEM', 'Aftermarket'];
+
+function partBrandFor(source: PartSource, item?: CatalogItem) {
+  if (source === 'OEM') return 'Genuine';
+  const brands = item?.brands ?? [];
+  return source === 'OES'
+    ? brands[0] ?? 'Bosch'
+    : brands[1] ?? brands[0] ?? 'Valeo';
+}
+
+function partNumberFor(
+  source: PartSource,
+  item: CatalogItem | undefined,
+  i: number,
+) {
+  const oem = item?.partNumber;
+  if (source === 'OEM') return oem ?? `OE-${1000 + i}`;
+  const prefix = source === 'OES' ? 'BO' : 'AM';
+  return `${prefix}-${(oem ?? 'GEN0000').slice(0, 6)}${i}`;
+}
+
 function makeQuotes(inq: Inquiry): Quote[] {
+  const firstItem = inq.items[0];
   const base =
     inq.items.reduce((s, i) => s + (i.priceFrom + i.priceTo) / 2, 0) || 1500;
   const kind = categoryById(inq.categoryId).kind;
@@ -130,10 +154,28 @@ function makeQuotes(inq: Inquiry): Quote[] {
       price: Math.round((base * factor) / 10) * 10,
       deliveryFee: kind === 'product' ? [0, 49, 29, 0, 39][i] : 0,
       etaMins: kind === 'emergency' ? 20 + i * 8 : [45, 120, 60, 180, 90][i],
-      partSource:
+      partSource: kind === 'product' ? QUOTE_SOURCES[i] : undefined,
+      partBrand:
         kind === 'product'
-          ? (['Distributor', 'OEM', 'Dealer', 'OEM', 'Aftermarket'] as const)[i]
+          ? partBrandFor(QUOTE_SOURCES[i], firstItem)
           : undefined,
+      partNumber:
+        kind === 'product'
+          ? partNumberFor(QUOTE_SOURCES[i], firstItem, i)
+          : undefined,
+      stock:
+        kind === 'product'
+          ? (
+              [
+                'in_stock',
+                'in_stock',
+                'limited',
+                'out_of_stock',
+                'in_stock',
+              ] as const
+            )[i]
+          : undefined,
+      stockQty: kind === 'product' ? [12, 30, 2, 0, 8][i] : undefined,
       warrantyMonths:
         kind === 'product'
           ? [6, 12, 12, 12, 3][i]
@@ -187,7 +229,7 @@ export async function bookQuote(input: {
   const subtotal = input.quote.price;
   const gst = Math.round(subtotal * GST_RATE);
   const order: Order = {
-    id: uid('AZ').toUpperCase(),
+    id: `AZ${String(Date.now()).slice(-6)}`,
     inquiryId: inquiry.id,
     categoryId: inquiry.categoryId,
     vehicle: inquiry.vehicle,
@@ -404,4 +446,103 @@ export async function sendMessage(
     });
   }, 2500);
   return [...list];
+}
+
+// ---------- Complaints ----------
+
+const complaints: Complaint[] = [];
+/** Demo speed: an open complaint moves to "In review" after this long. */
+const REVIEW_AFTER_MS = 20000;
+
+export const COMPLAINT_REASONS = [
+  'Wrong part',
+  'Damaged part',
+  'Part does not fit',
+  'Late delivery',
+  'Poor service work',
+  'Charged extra',
+  'Rude behaviour',
+  'Other',
+];
+
+function advanceComplaint(c: Complaint) {
+  if (
+    c.status === 'Open' &&
+    Date.now() - new Date(c.createdAt).getTime() > REVIEW_AFTER_MS
+  ) {
+    c.status = 'InReview';
+    c.updates.push({
+      status: 'InReview',
+      at: now(),
+      note: 'Autozo support is checking this with the partner.',
+    });
+    notify({
+      categoryId: c.categoryId,
+      title: 'Complaint in review',
+      body: `Complaint ${c.id} is being checked.`,
+      status: 'Reminder',
+      orderId: c.orderId,
+    });
+  }
+}
+
+/** POST /complaints (multipart with optional photo) */
+export async function createComplaint(input: {
+  orderId: string;
+  reason: string;
+  details: string;
+  photoUri?: string;
+}): Promise<Complaint> {
+  await delay(900);
+  const order = db.orders.find(o => o.id === input.orderId);
+  if (!order) throw new ApiError('Booking not found');
+  const c: Complaint = {
+    id: `CMP${String(Date.now()).slice(-5)}`,
+    orderId: order.id,
+    categoryId: order.categoryId,
+    businessName: order.business.name,
+    reason: input.reason,
+    details: input.details,
+    photoUri: input.photoUri,
+    status: 'Open',
+    createdAt: now(),
+    updates: [
+      {
+        status: 'Open',
+        at: now(),
+        note: 'Complaint received. We reply within 24 hours.',
+      },
+    ],
+  };
+  complaints.unshift(c);
+  (db.chats[order.id] ??= []).push({
+    id: uid('m'),
+    from: 'system',
+    text: `Complaint ${c.id} raised: ${c.reason}.`,
+    at: now(),
+  });
+  notify({
+    categoryId: c.categoryId,
+    title: 'Complaint received',
+    body: `We got complaint ${c.id} for booking ${order.id}.`,
+    status: 'Reminder',
+    orderId: order.id,
+  });
+  return { ...c };
+}
+
+/** GET /complaints */
+export async function listComplaints(): Promise<Complaint[]> {
+  await delay(400);
+  complaints.forEach(advanceComplaint);
+  return complaints.map(c => ({ ...c, updates: [...c.updates] }));
+}
+
+/** GET /complaints/:id */
+export async function getComplaint(id: string): Promise<Complaint> {
+  await delay(300);
+  const c = complaints.find(x => x.id === id);
+  if (!c) throw new ApiError('Complaint not found');
+  advanceComplaint(c);
+  return { ...c, updates: [...c.updates] };
 }

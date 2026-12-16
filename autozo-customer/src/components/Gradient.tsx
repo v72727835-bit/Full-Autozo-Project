@@ -20,7 +20,12 @@ export function Gradient({
       ? { x2: '0', y2: '1' }
       : { x2: '1', y2: '1' };
   return (
-    <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
+    <Svg
+      style={StyleSheet.absoluteFill}
+      width="100%"
+      height="100%"
+      preserveAspectRatio="none"
+    >
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" {...end}>
           {colors.map((c, i) => (
