@@ -86,7 +86,7 @@ async function sosoFlows(): Promise<EtfFlowDay[]> {
 }
 
 /** US spot Bitcoin ETFs that SoSoValue tracks one by one. */
-export const SOSO_BTC_ETFS = ["IBIT", "FBTC", "GBTC", "BTC", "ARKB", "BITB", "HODL", "BRRR", "EZBC", "BTCO", "BTCW"];
+export const SOSO_BTC_ETFS = ["IBIT", "FBTC", "GBTC", "BTC", "TBIT", "BITB", "HODL", "BRRR", "EZBC", "BTCO", "BTCW"];
 
 export interface EtfFundSnapshot {
   ticker: string;
@@ -139,6 +139,27 @@ export async function sosoFundSnapshots(): Promise<{ funds: EtfFundSnapshot[]; e
   );
   const funds = results.filter((r): r is EtfFundSnapshot => r !== null).sort((a, b) => Math.abs(b.netInflowUsdM ?? 0) - Math.abs(a.netInflowUsdM ?? 0));
   return { funds, errors };
+}
+
+function nextDay(date: string): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * Funds whose flow belongs to the latest total's day. SoSoValue sometimes dates a fund (seen with FBTC)
+ * one day after the total it is part of. A fund dated the next day is counted only when the total has no
+ * row for that day yet and adding those funds brings the sum closer to the total, within 2% or US$1M.
+ */
+export function alignFundsToDay(funds: EtfFundSnapshot[], day: EtfFlowDay): EtfFundSnapshot[] {
+  const valid = funds.filter((p) => p.netInflowUsdM !== null);
+  const same = valid.filter((p) => p.date === day.date);
+  const later = valid.filter((p) => p.date === nextDay(day.date));
+  if (!later.length) return same;
+  const sum = (xs: EtfFundSnapshot[]) => xs.reduce((s, p) => s + (p.netInflowUsdM as number), 0);
+  const gapSame = Math.abs(day.totalUsdM - sum(same));
+  const gapBoth = Math.abs(day.totalUsdM - sum(same) - sum(later));
+  const close = gapBoth <= Math.max(1, Math.abs(day.totalUsdM) * 0.02);
+  return gapBoth < gapSame && close ? [...same, ...later] : same;
 }
 
 export const CM_ISSUERS: Record<string, string> = { BLK: "BlackRock (IBIT)", GSC: "Grayscale (GBTC + BTC)", ARK: "Ark (ARKB)", BWS: "Bitwise (BITB)", INV: "Invesco (BTCO)", TMP: "Franklin (EZBC)", VAN: "VanEck (HODL)", VLK: "Valkyrie (BRRR)", WDT: "WisdomTree (BTCW)" };
@@ -196,7 +217,7 @@ export async function spotBtcEtfFlows(days = 10) {
       if (f.length) {
         const per = await sosoFundSnapshots();
         const last = f[f.length - 1];
-        const sameDay = per.funds.filter((p) => p.date === last.date && p.netInflowUsdM !== null);
+        const sameDay = alignFundsToDay(per.funds, last);
         if (sameDay.length) last.funds = Object.fromEntries(sameDay.map((p) => [p.ticker, p.netInflowUsdM as number]));
         if (per.funds.length === 0 && per.errors.length) errors.push(`per-fund split unavailable: ${per.errors[0]}`);
         else if (per.errors.length) errors.push(...per.errors);
@@ -205,7 +226,9 @@ export async function spotBtcEtfFlows(days = 10) {
           coversAllFunds: true,
           ...summarizeEtfFlows(f, days),
           byFund: per.funds,
-          byFundNote: per.funds.length ? "Each fund's latest settled day from SoSoValue; check its date, a fund can be a day behind the total." : undefined,
+          byFundNote: per.funds.length
+            ? "Each fund's latest settled day as SoSoValue dates it. SoSoValue sometimes dates a fund one day later than the total; when that fund's flow is what makes the funds add up to the latest total, it is counted for that day."
+            : undefined,
           errors,
         };
       }

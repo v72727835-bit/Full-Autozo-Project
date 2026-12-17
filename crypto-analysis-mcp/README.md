@@ -65,9 +65,9 @@ Symbols can be written `BTC`, `btcusdt`, `BTC/USDT` or `B-BTC_USDT`.
 - CoinDCX public market data (`public.coindcx.com`, `api.coindcx.com`) and, optionally, read-only account endpoints
 - Binance USDⓈ-M futures (`fapi.binance.com`) and Bybit v5 linear (`api.bybit.com`), REST + liquidation websockets
 - Fear & Greed: `api.alternative.me`; market cap / dominance: CoinGecko free API
-- News: RSS feeds (CoinDesk, Cointelegraph, Decrypt, Google News)
+- News: RSS feeds (CoinDesk, Cointelegraph, Decrypt, Google News); if CoinDesk refuses the server, its headlines come from Google News instead
 - Economic calendar: ForexFactory's free weekly JSON (`nfs.faireconomy.media`, unofficial); released actual values from TradingView's public economic-calendar feed (unofficial)
-- Spot BTC ETF flows: SoSoValue API (free key in `SOSO_API_KEY`), then Farside Investors' public table, then Coin Metrics' free issuer net flows (Farside and Coin Metrics refuse the Autozo server, so the key is what makes this tool work). With the key it also reads each fund's latest settled day (IBIT, FBTC, GBTC, BTC, ARKB, BITB, HODL, BRRR, EZBC, BTCO, BTCW): 12 calls, cached for an hour
+- Spot BTC ETF flows: SoSoValue API (free key in `SOSO_API_KEY`), then Farside Investors' public table, then Coin Metrics' free issuer net flows (Farside and Coin Metrics refuse the Autozo server, so the key is what makes this tool work). With the key it also reads each fund's latest settled day (IBIT, FBTC, GBTC, BTC, TBIT, BITB, HODL, BRRR, EZBC, BTCO, BTCW): 12 calls, cached for an hour
 - INR premium: CoinDCX spot tickers (`BTCINR`, `USDTINR`) and Yahoo Finance `INR=X`
 - Exchange announcements: Bybit's official announcements API and Binance's public website feed (unofficial)
 - Whale transfers: blockchain.com's free unconfirmed-transaction websocket
