@@ -35,6 +35,6 @@ export async function onchainLiquidity() {
     whales: { last1h: wh1, last24h: wh24 },
     read,
     errors: [...errors, ...(mp?.errors ?? [])],
-    note: "Exchange in/out flows and spot ETF flows need paid data or sites that block servers, so they are not included. Stablecoin supply (DefiLlama) is the free proxy for money entering crypto.",
+    note: "Stablecoin supply (DefiLlama) is the free proxy for money entering crypto. Exchange in/out flows are in get_onchain_flows and spot ETF flows in get_etf_flows.",
   };
 }

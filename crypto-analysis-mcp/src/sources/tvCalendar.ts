@@ -141,7 +141,8 @@ export async function calendarWithActuals(opts: { country?: string; minImpact?: 
     const events = ff.map((e) => {
       const released = (e.hoursFromNow ?? 1) < 0;
       const m = released ? matchTvEvent(e, tv) : null;
-      const f = m?.forecast ?? parseFfNumber(e.forecast);
+      // Compare with the forecast we show (ForexFactory's); TradingView's consensus can differ.
+      const f = parseFfNumber(e.forecast) ?? m?.forecast ?? null;
       return {
         ...e,
         actual: m ? formatTvValue(m.actual, m) : null,

@@ -19,6 +19,7 @@ export interface LiqEvent {
   time: number;
 }
 
+export const BINANCE_FORCE_ORDER_URL = "wss://fstream.binance.com/market/ws/!forceOrder@arr";
 const RETENTION_MS = 24 * 3_600_000;
 const MAX_EVENTS = 200_000;
 const events: LiqEvent[] = [];
@@ -37,6 +38,24 @@ export function recordLiquidation(e: LiqEvent): void {
 export function _resetLiquidations(): void {
   events.length = 0;
 }
+
+/** Events to save to disk, so a restart or deploy does not wipe the last 24h. */
+export function liquidationEventsForSave(): LiqEvent[] {
+  return events.slice(-50_000);
+}
+
+/** Loads saved events (older than 24h are dropped). Returns how many were kept. */
+export function restoreLiquidations(saved: unknown): number {
+  if (!Array.isArray(saved)) return 0;
+  const cutoff = Date.now() - RETENTION_MS;
+  const ok = (saved as LiqEvent[]).filter((e) => e && (e.exchange === "binance" || e.exchange === "bybit") && Number.isFinite(e.time) && e.time >= cutoff && e.usd > 0);
+  const seen = new Set(events.map((e) => `${e.exchange}|${e.time}|${e.price}|${e.qty}`));
+  for (const e of ok) if (!seen.has(`${e.exchange}|${e.time}|${e.price}|${e.qty}`)) events.push(e);
+  events.sort((a, b) => a.time - b.time);
+  if (ok.length && (restoredSince === null || ok[0].time < restoredSince)) restoredSince = ok[0].time;
+  return ok.length;
+}
+let restoredSince: number | null = null;
 
 /** Binance forceOrder: o.S is the liquidation ORDER side, SELL means a long was closed. */
 export function parseBinanceForceOrder(msg: any): LiqEvent | null {
@@ -98,7 +117,8 @@ export function startLiquidationStreams(): void {
   const symbols = new Set(config.liquidationSymbols.map((s) => s.toUpperCase()));
   connect(
     "binance",
-    "wss://fstream.binance.com/ws/!forceOrder@arr",
+    // Binance moved market streams to /market on 2026-04-23; the old /ws path stays connected but sends nothing.
+    BINANCE_FORCE_ORDER_URL,
     () => {},
     (m) => {
       const e = parseBinanceForceOrder(m);
@@ -114,7 +134,8 @@ export function startLiquidationStreams(): void {
 }
 
 export function liquidationStatus() {
-  return { enabled: config.enableLiquidationStream, collectingSince: startedAt, trackedSymbols: config.liquidationSymbols, streams: status, bufferedEvents: events.length };
+  const coversSince = restoredSince !== null && startedAt !== null ? Math.min(restoredSince, startedAt) : startedAt;
+  return { enabled: config.enableLiquidationStream, collectingSince: startedAt, historyFrom: coversSince, trackedSymbols: config.liquidationSymbols, streams: status, bufferedEvents: events.length };
 }
 
 export function summarizeLiquidations(symbol: string, now = Date.now()) {

@@ -191,8 +191,10 @@ Tests use hand-built fixtures in each API's documented response format, so they 
 
 - The last candle from every exchange is still forming; patterns use the last closed candle.
 - CoinDCX futures candles are native at 1m, 5m, 1h and 1D; 15m/30m, 2h/4h and 1w are built from those.
-- Liquidation totals only cover the time since the server started (exchanges publish no free history),
-  and Binance's stream sends at most one liquidation per symbol per second, so its totals are a floor.
+- Liquidation totals cover what the server has collected over the last 24h (exchanges publish no free history);
+  liquidations and whale transfers are saved to `DATA_DIR/streams.json` every minute and on shutdown, so a
+  restart or deploy keeps them. Binance's stream (`/market/ws/!forceOrder@arr`, the route Binance has required
+  since 2026-04-23) sends at most one liquidation per symbol per second, so its totals are a floor.
 - Estimated liquidation zones and the liquidation price in `calculate_trade_risk` are approximations
   (isolated margin, 0.5% maintenance by default); the exchange's own number wins.
 - Lean percentages show how much the indicators agree, not the chance that price goes up.

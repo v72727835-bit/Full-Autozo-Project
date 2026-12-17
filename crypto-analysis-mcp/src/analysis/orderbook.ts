@@ -9,6 +9,8 @@ export function analyzeOrderbook(book: Book) {
   if (!bids.length || !asks.length) throw new Error("order book is empty");
   const bestBid = bids[0][0], bestAsk = asks[0][0];
   const mid = (bestBid + bestAsk) / 2;
+  // How far from mid the returned book reaches; bands wider than this are only partly seen.
+  const reachPct = Math.min((mid - bids[bids.length - 1][0]) / mid, (asks[asks.length - 1][0] - mid) / mid) * 100;
   const bands = [0.25, 0.5, 1, 2].map((pct) => {
     const lo = mid * (1 - pct / 100), hi = mid * (1 + pct / 100);
     const bidQty = bids.filter((b) => b[0] >= lo).reduce((s, b) => s + b[1], 0);
@@ -20,6 +22,7 @@ export function analyzeOrderbook(book: Book) {
       bidUsd: Math.round(bidQty * mid),
       askUsd: Math.round(askQty * mid),
       imbalance: bidQty + askQty === 0 ? 0 : round((bidQty - askQty) / (bidQty + askQty), 3),
+      complete: pct <= reachPct,
     };
   });
   const walls = (side: [number, number][]) =>
@@ -30,10 +33,11 @@ export function analyzeOrderbook(book: Book) {
     bestAsk: px(bestAsk),
     mid: px(mid),
     spreadPct: round(((bestAsk - bestBid) / mid) * 100, 4),
+    bookReachPct: round(reachPct, 3),
     depth: bands,
     bidWalls: walls(bids),
     askWalls: walls(asks),
     read: b1.imbalance > 0.2 ? "more resting bids than asks within 1% (buy-side support)" : b1.imbalance < -0.2 ? "more resting asks than bids within 1% (sell-side pressure)" : "book roughly balanced within 1%",
-    note: "Order books change in seconds and large orders can be pulled (spoofing); treat walls as hints, not guarantees.",
+    note: `${reachPct < 2 ? `This exchange's public book only reaches about ${round(reachPct, 2)}% from price, so bands marked complete: false show only part of the real depth. ` : ""}Order books change in seconds and large orders can be pulled (spoofing); treat walls as hints, not guarantees.`,
   };
 }

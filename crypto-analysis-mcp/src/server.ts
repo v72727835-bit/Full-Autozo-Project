@@ -198,7 +198,7 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
         collector: liquidationStatus(),
         recorded: summarizeLiquidations(s.linear),
         estimatedZones: estimateLiquidationZones({ recentHigh: Math.max(...recent.map((c) => c.high)), recentLow: Math.min(...recent.map((c) => c.low)), price }),
-        note: "Recorded totals only cover the time since the server started. Add the symbol to LIQUIDATION_SYMBOLS to track it.",
+        note: "Recorded totals cover the last 24h this server has been collecting (kept on disk across restarts; see collector.historyFrom). Add the symbol to LIQUIDATION_SYMBOLS to track it.",
       };
     }),
   );
@@ -560,7 +560,14 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
       return {
         upcoming: next,
         alreadyReleased: events.filter((e) => (e.hoursFromNow ?? 0) < 0),
-        warning: next.some((e) => (e.hoursFromNow ?? 99) <= 24) ? "A high-impact release is within 24 hours: expect sharp wicks around it; many traders reduce size or widen stops." : null,
+        warning: (() => {
+          const soon = next.filter((e) => (e.hoursFromNow ?? 99) <= 24);
+          if (!soon.length) return null;
+          const high = soon.some((e) => e.impact === "High");
+          return high
+            ? "A high-impact release is within 24 hours: expect sharp wicks around it; many traders reduce size or widen stops."
+            : "A medium-impact release is within 24 hours: it can add volatility around its time.";
+        })(),
         source,
         note: "For jobless claims and unemployment, a number above forecast is weaker for the economy; for most others (sales, jobs, inflation) above forecast means stronger or hotter.",
         errors,
