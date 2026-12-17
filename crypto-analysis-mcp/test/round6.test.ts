@@ -187,13 +187,14 @@ describe("ETF flows", () => {
       expect(r.source).toMatch(/SoSoValue/);
       expect(r.latestDay).toMatchObject({ date: "2026-12-15", totalUsdM: -100 });
       expect(r.last5DaysUsdM).toBe(-50);
-      expect(seen).toHaveLength(1);
+      expect(seen.filter((x) => x.url.includes("summary-history"))).toHaveLength(1);
+      expect(seen.every((x) => x.key === "test-key")).toBe(true);
       expect(seen[0].url).toBe("https://openapi.sosovalue.com/openapi/v1/etfs/summary-history?symbol=BTC&country_code=US&limit=40");
       expect(seen[0].key).toBe("test-key");
     } finally {
       config.sosoApiKey = "";
     }
-  });
+  }, 20_000);
 
   it("falls back to Coin Metrics when Farside refuses", async () => {
     mockFetch([

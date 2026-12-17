@@ -59,7 +59,7 @@ const LIMITS: Record<string, number> = {
   nyfed: 1000,
   kraken: 1000,
   research: 500,
-  sosovalue: 1000,
+  sosovalue: 300,
 };
 const limiters = new Map<string, Limiter>();
 function limiter(source: string): Limiter {
