@@ -6,13 +6,22 @@ export interface Feed {
   name: string;
   url: string;
   kind: "crypto" | "macro";
+  /** Send a browser User-Agent. Decrypt stalls without one; CoinDesk answers 429 with one. */
+  browserUa?: boolean;
+  /** Used when the main URL fails, e.g. the same site's headlines through Google News. */
+  fallbackUrl?: string;
 }
 
 /** Free RSS feeds. Override with NEWS_FEEDS="name|kind|url,..." in .env. */
 export const DEFAULT_FEEDS: Feed[] = [
-  { name: "CoinDesk", kind: "crypto", url: "https://www.coindesk.com/arc/outboundfeeds/rss/" },
+  {
+    name: "CoinDesk",
+    kind: "crypto",
+    url: "https://www.coindesk.com/arc/outboundfeeds/rss/",
+    fallbackUrl: "https://news.google.com/rss/search?q=site:coindesk.com+when:1d&hl=en-US&gl=US&ceid=US:en",
+  },
   { name: "Cointelegraph", kind: "crypto", url: "https://cointelegraph.com/rss" },
-  { name: "Decrypt", kind: "crypto", url: "https://decrypt.co/feed" },
+  { name: "Decrypt", kind: "crypto", url: "https://decrypt.co/feed", browserUa: true },
   { name: "The Block", kind: "crypto", url: "https://www.theblock.co/rss.xml" },
   {
     name: "Google News: crypto",
@@ -94,23 +103,35 @@ export async function getNews(opts: { coin?: string; kind?: "crypto" | "macro" |
   const kind = opts.kind ?? "all";
   const since = Date.now() - (opts.hours ?? 24) * 3_600_000;
   const selected = feeds().filter((f) => kind === "all" || f.kind === kind);
+  const notes: string[] = [];
+  const fetchFeed = (url: string, browserUa?: boolean) =>
+    request<string>(url, {
+      source: "news",
+      ttlMs: 300_000,
+      as: "text",
+      retries: 1,
+      // Some feeds (Decrypt) are slow from servers or stall for non-browser agents.
+      timeoutMs: 20_000,
+      init: {
+        headers: {
+          ...(browserUa ? { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" } : {}),
+          Accept: "application/rss+xml, application/xml, text/xml, */*",
+        },
+      },
+    });
   const results = await Promise.allSettled(
-    selected.map(async (f) =>
-      parseRss(
-        await request<string>(f.url, {
-          source: "news",
-          ttlMs: 300_000,
-          as: "text",
-          retries: 1,
-          // Some feeds (Decrypt) are slow from servers or stall for non-browser agents.
-          timeoutMs: 20_000,
-          init: { headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", Accept: "application/rss+xml, application/xml, text/xml, */*" } },
-        }),
-        f,
-      ),
-    ),
+    selected.map(async (f) => {
+      try {
+        return parseRss(await fetchFeed(f.url, f.browserUa), f);
+      } catch (e) {
+        if (!f.fallbackUrl) throw e;
+        const items = parseRss(await fetchFeed(f.fallbackUrl), { ...f, name: `${f.name} (via Google News)` });
+        notes.push(`${f.name}: direct feed failed (${(e as Error).message}); used its headlines from Google News`);
+        return items;
+      }
+    }),
   );
-  const errors: string[] = [];
+  const errors: string[] = [...notes];
   let all: Headline[] = [];
   results.forEach((r, i) => {
     if (r.status === "fulfilled") all.push(...r.value);
