@@ -5,11 +5,14 @@ import { createServer } from "./server.js";
 import { startHttp } from "./http.js";
 import { startLiquidationStreams } from "./sources/liquidations.js";
 import { startWhaleStream } from "./sources/whales.js";
+import { keepStreamsSaved, loadStreams } from "./lib/streamStore.js";
 
 async function main() {
   const stdio = process.argv.includes("--stdio") || process.env.MCP_TRANSPORT === "stdio";
+  await loadStreams();
   startLiquidationStreams();
   startWhaleStream();
+  const flushStreams = keepStreamsSaved();
   if (stdio) {
     const server = createServer();
     await server.connect(new StdioServerTransport());
@@ -30,7 +33,10 @@ async function main() {
         : `crypto-analysis-mcp listening on http://${config.host}:${config.port}/mcp/<MCP_SECRET> (read-only)`,
     ),
   );
-  const stop = () => http.close(() => process.exit(0));
+  const stop = () => {
+    void flushStreams().finally(() => http.close(() => process.exit(0)));
+    setTimeout(() => process.exit(0), 5_000).unref();
+  };
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
 }

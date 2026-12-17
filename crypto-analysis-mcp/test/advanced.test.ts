@@ -168,7 +168,7 @@ describe("new data tools (fixtures)", () => {
     expect(r.positioningExtremes?.funding90d).toBeTruthy();
     expect(r.economicCalendar?.[0].title).toBe("CPI m/m");
     expect(r.summary.join(" ")).toMatch(/structure/);
-    expect(r.summary.join(" ")).toMatch(/High-impact US data within 48h/);
+    expect(r.summary.join(" ")).toMatch(/US data within 48h: CPI m\/m \(High,/);
     expect(r.errors.filter((e) => !/deribit|okx|hyperliquid|coinbase|defillama|coingecko|coinmetrics|bitcoindata|fed|treasury|nyfed|research|kraken/.test(e))).toEqual([]);
   }, 30_000);
 });

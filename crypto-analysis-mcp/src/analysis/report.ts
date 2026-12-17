@@ -80,7 +80,7 @@ export async function marketReport(symbol: string, timeframes: Timeframe[], sour
     global: () => globalMarket(),
     news: () => getNews({ coin: s.base, kind: "all", hours: 24, limit: 12 }),
     positioning: () => positioningExtremes(symbol),
-    calendar: () => economicCalendar({ country: "USD", minImpact: "High" }),
+    calendar: () => economicCalendar({ country: "USD", minImpact: "Medium" }),
     breaking: () => getNews({ hours: 6, minImpact: "high", limit: 10 }),
     announcements: () => exchangeAnnouncements({ hours: 48 }),
     social: () => socialTrends(s.base),
@@ -150,7 +150,7 @@ export async function marketReport(symbol: string, timeframes: Timeframe[], sour
   const oi24 = data.positioning?.oiVsPrice?.find((x) => x.windowHours === 24);
   if (oi24 && "oiChangePct" in oi24) summary.push(`OI vs price (24h): ${oi24.read}.`);
   const soon = (data.calendar ?? []).filter((e) => e.hoursFromNow !== null && e.hoursFromNow >= 0 && e.hoursFromNow <= 48);
-  if (soon.length) summary.push(`High-impact US data within 48h: ${soon.map((e) => `${e.title} (${e.timeIST} IST)`).join(", ")}. Expect volatility around it.`);
+  if (soon.length) summary.push(`US data within 48h: ${soon.map((e) => `${e.title} (${e.impact}, ${e.timeIST} IST)`).join(", ")}. Expect volatility around it.`);
   const brk = data.breaking?.headlines ?? [];
   if (brk.length) summary.push(`Breaking (last 6h, high impact): ${brk.slice(0, 3).map((x) => `"${x.title}" (${x.source})`).join("; ")}.`);
   const keyAnn = (data.announcements?.announcements ?? []).filter((a) => a.category !== "other" && (new RegExp(`\\b${s.base}\\b`, "i").test(a.title) || a.category === "delisting"));

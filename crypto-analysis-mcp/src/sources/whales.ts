@@ -43,6 +43,22 @@ export function _resetWhales(): void {
   txs.length = 0;
 }
 
+/** Transfers to save to disk, so a restart or deploy does not wipe the last 24h. */
+export function whalesForSave(): WhaleTx[] {
+  return txs.slice(-20_000);
+}
+
+/** Loads saved transfers (older than 24h are dropped). Returns how many were kept. */
+export function restoreWhales(saved: unknown): number {
+  if (!Array.isArray(saved)) return 0;
+  const cutoff = Date.now() - RETENTION;
+  const ok = (saved as WhaleTx[]).filter((t) => t && typeof t.hash === "string" && Number.isFinite(t.time) && t.time >= cutoff && t.btc > 0);
+  const seen = new Set(txs.map((t) => t.hash));
+  for (const t of ok) if (!seen.has(t.hash)) txs.push(t);
+  txs.sort((a, b) => a.time - b.time);
+  return ok.length;
+}
+
 export function startWhaleStream(attempt = 0): void {
   if (!config.enableWhaleStream || typeof WebSocket === "undefined") return;
   state.started = true;

@@ -95,7 +95,20 @@ export async function getNews(opts: { coin?: string; kind?: "crypto" | "macro" |
   const since = Date.now() - (opts.hours ?? 24) * 3_600_000;
   const selected = feeds().filter((f) => kind === "all" || f.kind === kind);
   const results = await Promise.allSettled(
-    selected.map(async (f) => parseRss(await request<string>(f.url, { source: "news", ttlMs: 300_000, as: "text", retries: 1 }), f)),
+    selected.map(async (f) =>
+      parseRss(
+        await request<string>(f.url, {
+          source: "news",
+          ttlMs: 300_000,
+          as: "text",
+          retries: 1,
+          // Some feeds (Decrypt) are slow from servers or stall for non-browser agents.
+          timeoutMs: 20_000,
+          init: { headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", Accept: "application/rss+xml, application/xml, text/xml, */*" } },
+        }),
+        f,
+      ),
+    ),
   );
   const errors: string[] = [];
   let all: Headline[] = [];
