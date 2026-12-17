@@ -85,6 +85,62 @@ async function sosoFlows(): Promise<EtfFlowDay[]> {
   return parseSosoSummary(body);
 }
 
+/** US spot Bitcoin ETFs that SoSoValue tracks one by one. */
+export const SOSO_BTC_ETFS = ["IBIT", "FBTC", "GBTC", "BTC", "ARKB", "BITB", "HODL", "BRRR", "EZBC", "BTCO", "BTCW"];
+
+export interface EtfFundSnapshot {
+  ticker: string;
+  date: string;
+  netInflowUsdM: number | null;
+  netAssetsUsdM: number | null;
+  cumInflowUsdM: number | null;
+}
+
+function sosoDate(v: unknown): string | null {
+  if (typeof v === "number" && Number.isFinite(v)) return new Date(v < 1e12 ? v * 1000 : v).toISOString().slice(0, 10);
+  const t = String(v ?? "");
+  if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10);
+  if (/^\d{10,13}$/.test(t)) return sosoDate(Number(t));
+  return null;
+}
+
+const usdM = (v: unknown) => (v === null || v === undefined || v === "" || !Number.isFinite(num(v)) ? null : round(num(v) / 1e6, 1));
+
+/** One fund's SoSoValue market snapshot (envelope {code, message, data}) -> US$ millions. */
+export function parseSosoFundSnapshot(ticker: string, body: unknown): EtfFundSnapshot {
+  const env = body as { code?: number; message?: string; msg?: string; data?: unknown };
+  if (env && env.code !== undefined && env.code !== 0) throw new SourceError("sosovalue", `${ticker}: error ${env.code}: ${env.message ?? env.msg ?? ""}`.trim());
+  const raw = env && typeof env === "object" && "data" in env ? env.data : body;
+  const row = (Array.isArray(raw) ? raw[0] : raw) as Record<string, unknown> | undefined;
+  const date = row ? sosoDate(row.date) : null;
+  if (!row || !date) throw new SourceError("sosovalue", `${ticker}: unexpected snapshot`);
+  return { ticker: String(row.ticker ?? ticker), date, netInflowUsdM: usdM(row.net_inflow), netAssetsUsdM: usdM(row.net_assets), cumInflowUsdM: usdM(row.cum_inflow) };
+}
+
+/** Latest settled day for each fund. Funds that fail are listed in errors; the rest still come back. */
+export async function sosoFundSnapshots(): Promise<{ funds: EtfFundSnapshot[]; errors: string[] }> {
+  const errors: string[] = [];
+  const results = await Promise.all(
+    SOSO_BTC_ETFS.map(async (t) => {
+      try {
+        const body = await request<unknown>(`https://openapi.sosovalue.com/openapi/v1/etfs/${t}/market-snapshot`, {
+          source: "sosovalue",
+          ttlMs: 3_600_000,
+          retries: 0,
+          init: { headers: { "x-soso-api-key": config.sosoApiKey } },
+        });
+        return parseSosoFundSnapshot(t, body);
+      } catch (e) {
+        const msg = (e as Error).message;
+        errors.push(msg.includes(t) ? msg : `${msg} (${t})`);
+        return null;
+      }
+    }),
+  );
+  const funds = results.filter((r): r is EtfFundSnapshot => r !== null).sort((a, b) => Math.abs(b.netInflowUsdM ?? 0) - Math.abs(a.netInflowUsdM ?? 0));
+  return { funds, errors };
+}
+
 export const CM_ISSUERS: Record<string, string> = { BLK: "BlackRock (IBIT)", GSC: "Grayscale (GBTC + BTC)", ARK: "Ark (ARKB)", BWS: "Bitwise (BITB)", INV: "Invesco (BTCO)", TMP: "Franklin (EZBC)", VAN: "VanEck (HODL)", VLK: "Valkyrie (BRRR)", WDT: "WisdomTree (BTCW)" };
 
 async function coinMetricsFlows(days: number): Promise<EtfFlowDay[]> {
@@ -137,7 +193,22 @@ export async function spotBtcEtfFlows(days = 10) {
   if (config.sosoApiKey) {
     try {
       const f = await sosoFlows();
-      if (f.length) return { source: "SoSoValue (all US spot BTC ETFs, US$ millions; per-fund split not included)", coversAllFunds: true, ...summarizeEtfFlows(f, days), errors };
+      if (f.length) {
+        const per = await sosoFundSnapshots();
+        const last = f[f.length - 1];
+        const sameDay = per.funds.filter((p) => p.date === last.date && p.netInflowUsdM !== null);
+        if (sameDay.length) last.funds = Object.fromEntries(sameDay.map((p) => [p.ticker, p.netInflowUsdM as number]));
+        if (per.funds.length === 0 && per.errors.length) errors.push(`per-fund split unavailable: ${per.errors[0]}`);
+        else if (per.errors.length) errors.push(...per.errors);
+        return {
+          source: "SoSoValue (all US spot BTC ETFs, US$ millions)",
+          coversAllFunds: true,
+          ...summarizeEtfFlows(f, days),
+          byFund: per.funds,
+          byFundNote: per.funds.length ? "Each fund's latest settled day from SoSoValue; check its date, a fund can be a day behind the total." : undefined,
+          errors,
+        };
+      }
       errors.push("sosovalue: no rows");
     } catch (e) {
       errors.push((e as Error).message);
