@@ -67,7 +67,7 @@ Symbols can be written `BTC`, `btcusdt`, `BTC/USDT` or `B-BTC_USDT`.
 - Fear & Greed: `api.alternative.me`; market cap / dominance: CoinGecko free API
 - News: RSS feeds (CoinDesk, Cointelegraph, Decrypt, Google News)
 - Economic calendar: ForexFactory's free weekly JSON (`nfs.faireconomy.media`, unofficial); released actual values from TradingView's public economic-calendar feed (unofficial)
-- Spot BTC ETF flows: Farside Investors' public table, falling back to Coin Metrics' free issuer net flows (no Fidelity)
+- Spot BTC ETF flows: SoSoValue API (free key in `SOSO_API_KEY`), then Farside Investors' public table, then Coin Metrics' free issuer net flows (Farside and Coin Metrics refuse the Autozo server, so the key is what makes this tool work)
 - INR premium: CoinDCX spot tickers (`BTCINR`, `USDTINR`) and Yahoo Finance `INR=X`
 - Exchange announcements: Bybit's official announcements API and Binance's public website feed (unofficial)
 - Whale transfers: blockchain.com's free unconfirmed-transaction websocket

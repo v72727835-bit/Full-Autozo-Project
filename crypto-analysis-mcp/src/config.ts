@@ -40,6 +40,8 @@ export const config = {
   whaleMinBtc: Number(process.env.WHALE_MIN_BTC || 100),
   /** Reddit refuses most server IPs, so it is off unless asked for. */
   enableReddit: bool(process.env.ENABLE_REDDIT, false),
+  /** SoSoValue API key (free account) for spot ETF flows. Read from the server's .env, never logged. */
+  sosoApiKey: process.env.SOSO_API_KEY || "",
 };
 
 export function hasCoinDCXKeys(): boolean {

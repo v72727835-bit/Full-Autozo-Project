@@ -743,7 +743,7 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
     {
       title: "Spot Bitcoin ETF daily flows",
       description:
-        "Daily net money flow into or out of the US spot Bitcoin ETFs (US$ millions): latest day, last 5 trading days, in/outflow streak, biggest fund mover and the daily list. Source: Farside Investors' public table, or Coin Metrics' free issuer flows (which leave out Fidelity) if Farside refuses the server.",
+        "Daily net money flow into or out of the US spot Bitcoin ETFs (US$ millions): latest day, last 5 trading days, in/outflow streak, biggest fund mover and the daily list. Source: SoSoValue's API (needs SOSO_API_KEY on the server), then Farside Investors' public table, then Coin Metrics' free issuer flows.",
       inputSchema: { days: z.number().int().min(3).max(60).default(10) },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },

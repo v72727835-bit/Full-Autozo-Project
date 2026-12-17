@@ -7,7 +7,7 @@ import { logSignal, readSignals, resetSignalLogCache, MIN_GAP_MS } from "../src/
 import { evaluateSignals } from "../src/analysis/trackRecord.js";
 import { levelCloseCheck } from "../src/analysis/levelAlert.js";
 import { calendarWithActuals, matchTvEvent, parseTvEvents, titleSimilarity } from "../src/sources/tvCalendar.js";
-import { farsideNumber, parseFarside, spotBtcEtfFlows, summarizeEtfFlows } from "../src/sources/etf.js";
+import { farsideNumber, parseFarside, parseSosoSummary, spotBtcEtfFlows, summarizeEtfFlows } from "../src/sources/etf.js";
 import { computeInrPremium, inrPremium } from "../src/analysis/inrPremium.js";
 import type { Candle } from "../src/lib/types.js";
 import { mockFetch } from "./helpers.js";
@@ -161,6 +161,40 @@ describe("ETF flows", () => {
     expect(s.read.join(" ")).toMatch(/GBTC -1050M/);
   });
 
+  it("reads SoSoValue's summary history, newest first, skipping an unsettled day", () => {
+    const body = { code: 0, message: "success", data: [
+      { date: "2026-12-16", total_net_inflow: null, cum_net_inflow: null },
+      { date: "2026-12-15", total_net_inflow: -277400000.0, total_value_traded: 1, total_net_assets: 1, cum_net_inflow: 1 },
+      { date: "2026-12-12", total_net_inflow: "150250000.0000", total_value_traded: 1, total_net_assets: 1, cum_net_inflow: 1 },
+    ] };
+    expect(parseSosoSummary(body)).toEqual([
+      { date: "2026-12-12", totalUsdM: 150.3, funds: {} },
+      { date: "2026-12-15", totalUsdM: -277.4, funds: {} },
+    ]);
+    expect(parseSosoSummary([{ date: "2026-12-15", total_net_inflow: 1e6 }])).toHaveLength(1);
+    expect(() => parseSosoSummary({ code: 401001, message: "invalid api key" })).toThrow(/401001: invalid api key/);
+  });
+
+  it("uses SoSoValue first when the key is set, sending it only as a header", async () => {
+    config.sosoApiKey = "test-key";
+    const seen: { url: string; key: string | null }[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+      seen.push({ url: input, key: new Headers(init?.headers).get("x-soso-api-key") });
+      return new Response(JSON.stringify({ code: 0, message: "success", data: [{ date: "2026-12-15", total_net_inflow: -100e6 }, { date: "2026-12-12", total_net_inflow: 50e6 }] }), { status: 200 });
+    }));
+    try {
+      const r = await spotBtcEtfFlows(5);
+      expect(r.source).toMatch(/SoSoValue/);
+      expect(r.latestDay).toMatchObject({ date: "2026-12-15", totalUsdM: -100 });
+      expect(r.last5DaysUsdM).toBe(-50);
+      expect(seen).toHaveLength(1);
+      expect(seen[0].url).toBe("https://openapi.sosovalue.com/openapi/v1/etfs/summary-history?symbol=BTC&country_code=US&limit=40");
+      expect(seen[0].key).toBe("test-key");
+    } finally {
+      config.sosoApiKey = "";
+    }
+  });
+
   it("falls back to Coin Metrics when Farside refuses", async () => {
     mockFetch([
       [/community-api\.coinmetrics\.io/, () => ({ data: [
@@ -171,7 +205,8 @@ describe("ETF flows", () => {
     const r = await spotBtcEtfFlows(5);
     expect(r.coversAllFunds).toBe(false);
     expect(r.latestDay).toMatchObject({ date: "2026-12-15", totalUsdM: -100 });
-    expect(r.errors[0]).toMatch(/farside/);
+    expect(r.errors[0]).toMatch(/no SOSO_API_KEY/);
+    expect(r.errors[1]).toMatch(/farside/);
   });
 });
 

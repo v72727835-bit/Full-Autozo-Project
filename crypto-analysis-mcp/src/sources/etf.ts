@@ -1,8 +1,10 @@
-import { SourceError, request, round } from "../lib/http.js";
+import { config } from "../config.js";
+import { SourceError, num, qs, request, round } from "../lib/http.js";
 import { coinMetrics } from "./coinmetrics.js";
 
 /**
  * Daily net flows of the US spot Bitcoin ETFs, in US$ millions (positive = money in).
+ * Source 0: SoSoValue's API (all US spot BTC ETFs, needs a free key in SOSO_API_KEY).
  * Source 1: Farside Investors' public table (all funds incl. Fidelity; it sits behind Cloudflare,
  * which may refuse servers). Source 2: Coin Metrics' free API, issuer-level net flows (no Fidelity).
  */
@@ -61,6 +63,28 @@ async function farsideFlows(): Promise<EtfFlowDay[]> {
   return parseFarside(html);
 }
 
+/** SoSoValue rows (newest first, USD) -> oldest-first days in US$ millions. Rows not yet settled (null) are skipped. */
+export function parseSosoSummary(body: unknown): EtfFlowDay[] {
+  const env = body as { code?: number; message?: string; msg?: string; data?: unknown };
+  if (env && !Array.isArray(body) && env.code !== undefined && env.code !== 0) throw new SourceError("sosovalue", `error ${env.code}: ${env.message ?? env.msg ?? ""}`.trim());
+  const rows = Array.isArray(body) ? body : Array.isArray(env?.data) ? env.data : (env?.data as { list?: unknown[] } | undefined)?.list;
+  if (!Array.isArray(rows)) throw new SourceError("sosovalue", "unexpected response");
+  return (rows as Record<string, unknown>[])
+    .filter((r) => r.total_net_inflow !== null && r.total_net_inflow !== undefined && Number.isFinite(num(r.total_net_inflow)) && /^\d{4}-\d{2}-\d{2}$/.test(String(r.date)))
+    .map((r) => ({ date: String(r.date), totalUsdM: round(num(r.total_net_inflow) / 1e6, 1), funds: {} }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+async function sosoFlows(): Promise<EtfFlowDay[]> {
+  const body = await request<unknown>(`https://openapi.sosovalue.com/openapi/v1/etfs/summary-history?${qs({ symbol: "BTC", country_code: "US", limit: 40 })}`, {
+    source: "sosovalue",
+    ttlMs: 1_800_000,
+    retries: 1,
+    init: { headers: { "x-soso-api-key": config.sosoApiKey } },
+  });
+  return parseSosoSummary(body);
+}
+
 export const CM_ISSUERS: Record<string, string> = { BLK: "BlackRock (IBIT)", GSC: "Grayscale (GBTC + BTC)", ARK: "Ark (ARKB)", BWS: "Bitwise (BITB)", INV: "Invesco (BTCO)", TMP: "Franklin (EZBC)", VAN: "VanEck (HODL)", VLK: "Valkyrie (BRRR)", WDT: "WisdomTree (BTCW)" };
 
 async function coinMetricsFlows(days: number): Promise<EtfFlowDay[]> {
@@ -110,6 +134,15 @@ export function summarizeEtfFlows(all: EtfFlowDay[], days: number) {
 
 export async function spotBtcEtfFlows(days = 10) {
   const errors: string[] = [];
+  if (config.sosoApiKey) {
+    try {
+      const f = await sosoFlows();
+      if (f.length) return { source: "SoSoValue (all US spot BTC ETFs, US$ millions; per-fund split not included)", coversAllFunds: true, ...summarizeEtfFlows(f, days), errors };
+      errors.push("sosovalue: no rows");
+    } catch (e) {
+      errors.push((e as Error).message);
+    }
+  } else errors.push("sosovalue: no SOSO_API_KEY in the server's .env");
   try {
     const f = await farsideFlows();
     if (f.length) return { source: "Farside Investors (all US spot BTC ETFs, US$ millions)", coversAllFunds: true, ...summarizeEtfFlows(f, days), errors };
