@@ -29,12 +29,19 @@ const show = {
   get_macro_liquidity: (d) => pick(d, ["netLiquidity", "fedHoldings", "treasuryCash", "reverseRepo", "dollarIndex", "us10y", "coin", "read", "errors"]),
   get_research_feed: (d) => ({ posts: (d.posts || []).map((p) => `${p.publishedAt.slice(0, 10)} ${p.source}: ${p.title}`), errors: d.errors }),
   get_liquidity_map: (d) => pick(d, ["mid", "exchanges", "bidLiquidityUsd", "askLiquidityUsd", "imbalance", "errors"]),
+  get_signal_track_record: (d) => pick(d, ["savedSignals", "evaluated", "waitingForHorizon", "hitRatePct", "brierScore", "read"]),
+  check_level_close: (d) => pick(d, ["lastClosedCandle", "anyFreshBreak", "alert"]),
+  get_etf_flows: (d) => pick(d, ["source", "latestDay", "last5DaysUsdM", "streakDays", "read", "errors"]),
+  get_inr_premium: (d) => pick(d, ["inrPremiumPct", "usdtPremiumPct", "premiumBeyondUsdtPct", "coindcxFuturesVsGlobalPct", "read", "errors"]),
+  get_economic_calendar: (d) => ({ released: (d.alreadyReleased || []).map((e) => `${e.title}: actual ${e.actual} vs forecast ${e.forecast}`), source: d.source, errors: d.errors }),
   get_market_report: (d) => ({ summary: d.summary, errors: d.errors, signal: pick(d.signal, ["compositeScore", "bias", "probabilityUp24hPct", "confidence"]) }),
 };
 const runs = [
   ["get_onchain_flows", { symbol: "BTC" }], ["get_macro_liquidity", { symbol: "BTC" }], ["get_research_feed", {}],
   ["get_options_data", { symbol: "BTC" }], ["get_liquidity_map", { symbol: "BTC" }], ["get_aggregated_derivatives", { symbol: "BTC" }],
   ["get_signal_score", { symbol: "BTC" }], ["get_market_report", { symbol: "BTC" }],
+  ["get_etf_flows", {}], ["get_inr_premium", { symbol: "BTC" }], ["get_economic_calendar", {}],
+  ["check_level_close", { symbol: "BTC", above: [45990], below: [44547] }], ["get_signal_track_record", { symbol: "BTC" }],
 ];
 let failed = 0;
 for (const [n, a] of runs) {
