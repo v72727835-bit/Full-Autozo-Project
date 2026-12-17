@@ -1,0 +1,82 @@
+# Deploys only the crypto-analysis-mcp folder to the Autozo VPS, into its own folder
+# /opt/crypto-analysis-mcp, and runs it under PM2 as "crypto-analysis-mcp".
+# Separate from deploy.yml: it never builds, stops or restarts the Autozo apps and changes
+# no web server config. Its .env (with MCP_SECRET) is created on the server and never printed.
+name: Deploy crypto MCP to Autozo VPS
+
+on:
+  push:
+    branches: [main, add-crypto-mcp]
+    paths:
+      - 'crypto-analysis-mcp/**'
+      - '!crypto-analysis-mcp/deploy/web-route.sh'
+      - '!crypto-analysis-mcp/deploy/diagnose.sh'
+      - '!crypto-analysis-mcp/deploy/live-check.mjs'
+      - '.github/workflows/deploy-crypto-mcp.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crypto-mcp-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release archive
+        run: tar --exclude='node_modules' --exclude='dist' -czf /tmp/crypto-mcp.tar.gz -C crypto-analysis-mcp .
+      - name: Configure SSH
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+        run: |
+          test -n "$SERVER_SSH_KEY" || { echo 'SERVER_SSH_KEY secret is missing'; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SERVER_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Upload and deploy
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
+        run: |
+          test -n "$SERVER_HOST" || { echo 'SERVER_HOST secret is missing'; exit 1; }
+          P="${SERVER_PORT:-22}"
+          scp -q -P "$P" -i ~/.ssh/deploy_key /tmp/crypto-mcp.tar.gz crypto-analysis-mcp/deploy/server-deploy.sh "root@$SERVER_HOST:/tmp/"
+          ssh -p "$P" -i ~/.ssh/deploy_key -o BatchMode=yes -o ServerAliveInterval=30 "root@$SERVER_HOST" \
+            "ROTATE_SECRET_ID=2026-12-14-a SET_PUBLIC_MODE=true bash /tmp/server-deploy.sh /tmp/crypto-mcp.tar.gz; rc=\$?; rm -f /tmp/crypto-mcp.tar.gz /tmp/server-deploy.sh; exit \$rc"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Real MCP client handshake from outside
+        run: |
+          mkdir -p /tmp/mcpc && cd /tmp/mcpc && npm init -y >/dev/null && npm i --silent @modelcontextprotocol/sdk@1 >/dev/null
+          cat > check.mjs <<'JS'
+          import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+          import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+          const c = new Client({ name: "handshake-check", version: "1" });
+          await c.connect(new StreamableHTTPClientTransport(new URL("https://autozo.org/mcp/server")));
+          const tools = (await c.listTools()).tools.map((t) => t.name);
+          const r = await c.callTool({ name: "get_price", arguments: { symbol: "BTC" } });
+          console.log(`connected to ${c.getServerVersion()?.name}, ${tools.length} tools, get_price ok: ${!r.isError}`);
+          await c.close();
+          JS
+          node check.mjs
+      - name: Check from outside (no secret)
+        run: |
+          H=(-H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream')
+          list="$(curl -sS -m 30 "${H[@]}" https://autozo.org/mcp/server -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}')"
+          echo "$list" | grep -q '"get_price"' || { echo "tools/list failed: $(echo "$list" | head -c 300)"; exit 1; }
+          if echo "$list" | grep -qE 'get_account_balances|get_futures_positions|check_position_risk|get_futures_trade_history'; then echo "account tools still listed"; exit 1; fi
+          for t in get_signal_score get_options_data get_volume_delta get_aggregated_derivatives get_liquidation_heatmap get_session_stats get_onchain_liquidity get_onchain_flows get_macro_liquidity get_research_feed get_signal_track_record check_level_close get_etf_flows get_inr_premium; do
+            echo "$list" | grep -q "\"$t\"" || { echo "missing tool $t"; exit 1; }
+          done
+          echo "tools listed: $(echo "$list" | grep -o '"name":"[a-z_]*"' | wc -l), account tools: none"
+          price="$(curl -sS -m 40 "${H[@]}" https://autozo.org/mcp/server -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_price","arguments":{"symbol":"BTC"}}}')"
+          echo "$price" | grep -q '"result"' || { echo "get_price failed: $(echo "$price" | head -c 300)"; exit 1; }
+          echo "get_price BTC from outside: OK"

@@ -1,0 +1,135 @@
+import { SourceError, request, round } from "../lib/http.js";
+import { coinMetrics } from "./coinmetrics.js";
+
+/**
+ * Daily net flows of the US spot Bitcoin ETFs, in US$ millions (positive = money in).
+ * Source 1: Farside Investors' public table (all funds incl. Fidelity; it sits behind Cloudflare,
+ * which may refuse servers). Source 2: Coin Metrics' free API, issuer-level net flows (no Fidelity).
+ */
+export interface EtfFlowDay {
+  date: string;
+  totalUsdM: number;
+  funds: Record<string, number>;
+}
+
+const MONTHS: Record<string, string> = { jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06", jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12" };
+
+function cellText(html: string): string {
+  return html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+}
+
+/** "(12.3)" -> -12.3, "-" or "" -> 0, "1,234.5" -> 1234.5 */
+export function farsideNumber(s: string): number | null {
+  const t = s.replace(/,/g, "").trim();
+  if (t === "" || t === "-" || t === "–") return 0;
+  const neg = /^\(.*\)$/.test(t);
+  const v = Number(t.replace(/[()]/g, ""));
+  return Number.isFinite(v) ? (neg ? -v : v) : null;
+}
+
+export function parseFarside(html: string): EtfFlowDay[] {
+  const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map((m) => [...m[1].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((c) => cellText(c[1])));
+  const header = rows.find((r) => r.includes("IBIT") && r.some((c) => /^total$/i.test(c)));
+  if (!header) throw new SourceError("farside", "flow table not found (page layout changed or blocked)");
+  const totalIdx = header.findIndex((c) => /^total$/i.test(c));
+  const out: EtfFlowDay[] = [];
+  for (const r of rows) {
+    const d = r[0]?.match(/^(\d{1,2}) ([A-Za-z]{3}) (\d{4})$/);
+    if (!d) continue;
+    const funds: Record<string, number> = {};
+    for (let i = 1; i < header.length && i < r.length; i++) {
+      if (i === totalIdx || !header[i]) continue;
+      const v = farsideNumber(r[i]);
+      if (v !== null) funds[header[i]] = v;
+    }
+    const total = farsideNumber(r[totalIdx] ?? "");
+    // A day the table lists but has not filled in yet shows blanks for every fund.
+    if (total === null || r.slice(1).every((c) => c.trim() === "")) continue;
+    out.push({ date: `${d[3]}-${MONTHS[d[2].toLowerCase()]}-${d[1].padStart(2, "0")}`, totalUsdM: total, funds });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+async function farsideFlows(): Promise<EtfFlowDay[]> {
+  const html = await request<string>("https://farside.co.uk/bitcoin-etf-flow-all-data/", {
+    source: "farside",
+    ttlMs: 1_800_000,
+    retries: 0,
+    as: "text",
+    init: { headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", Accept: "text/html" } },
+  });
+  return parseFarside(html);
+}
+
+export const CM_ISSUERS: Record<string, string> = { BLK: "BlackRock (IBIT)", GSC: "Grayscale (GBTC + BTC)", ARK: "Ark (ARKB)", BWS: "Bitwise (BITB)", INV: "Invesco (BTCO)", TMP: "Franklin (EZBC)", VAN: "VanEck (HODL)", VLK: "Valkyrie (BRRR)", WDT: "WisdomTree (BTCW)" };
+
+async function coinMetricsFlows(days: number): Promise<EtfFlowDay[]> {
+  const metrics = Object.keys(CM_ISSUERS).map((k) => `FlowNet${k}USD`);
+  const rows = await coinMetrics("btc", metrics, days + 5);
+  return rows
+    .map((r) => {
+      const funds: Record<string, number> = {};
+      for (const [k, name] of Object.entries(CM_ISSUERS)) {
+        const v = r[`FlowNet${k}USD`];
+        if (Number.isFinite(v)) funds[name] = round(v / 1e6, 1);
+      }
+      return { date: new Date(r.time).toISOString().slice(0, 10), totalUsdM: round(Object.values(funds).reduce((s, v) => s + v, 0), 1), funds };
+    })
+    .filter((d) => Object.keys(d.funds).length > 0);
+}
+
+/** Totals, streak and a plain read over the last `days` trading days. */
+export function summarizeEtfFlows(all: EtfFlowDay[], days: number) {
+  const recent = all.slice(-days);
+  const sum = (xs: EtfFlowDay[]) => round(xs.reduce((s, d) => s + d.totalUsdM, 0), 1);
+  const last = recent[recent.length - 1] ?? null;
+  let streak = 0;
+  for (let i = recent.length - 1; i >= 0; i--) {
+    const sign = Math.sign(recent[i].totalUsdM);
+    if (sign === 0 || (streak !== 0 && sign !== Math.sign(streak))) break;
+    streak += sign;
+  }
+  const last5 = sum(recent.slice(-5));
+  const read: string[] = [];
+  if (last) {
+    read.push(`${last.date}: ${last.totalUsdM >= 0 ? "+" : ""}${last.totalUsdM}M US$ net ${last.totalUsdM >= 0 ? "into" : "out of"} the spot BTC ETFs.`);
+    read.push(`Last 5 trading days: ${last5 >= 0 ? "+" : ""}${last5}M US$ (${last5 >= 0 ? "net buying" : "net selling"}).`);
+    if (Math.abs(streak) >= 3) read.push(`${Math.abs(streak)} days of ${streak > 0 ? "inflows" : "outflows"} in a row.`);
+    const big = Object.entries(last.funds).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
+    if (big && big[1] !== 0) read.push(`Biggest mover on ${last.date}: ${big[0]} ${big[1] >= 0 ? "+" : ""}${big[1]}M.`);
+  }
+  return {
+    latestDay: last,
+    last5DaysUsdM: last5,
+    periodTotalUsdM: sum(recent),
+    streakDays: streak,
+    daily: recent.slice().reverse().map((d) => ({ date: d.date, totalUsdM: d.totalUsdM })),
+    read,
+  };
+}
+
+export async function spotBtcEtfFlows(days = 10) {
+  const errors: string[] = [];
+  try {
+    const f = await farsideFlows();
+    if (f.length) return { source: "Farside Investors (all US spot BTC ETFs, US$ millions)", coversAllFunds: true, ...summarizeEtfFlows(f, days), errors };
+    errors.push("farside: no rows");
+  } catch (e) {
+    errors.push((e as Error).message);
+  }
+  try {
+    const f = await coinMetricsFlows(days);
+    if (f.length)
+      return {
+        source: "Coin Metrics free API (issuer net flows, US$ millions)",
+        coversAllFunds: false,
+        note: "Fidelity (FBTC) is not in this source, so totals can differ from Farside's on days FBTC moves a lot.",
+        ...summarizeEtfFlows(f, days),
+        errors,
+      };
+    errors.push("coinmetrics: no rows");
+  } catch (e) {
+    errors.push((e as Error).message);
+  }
+  throw new Error(`No free ETF flow source answered. ${errors.join(" | ")}`);
+}
