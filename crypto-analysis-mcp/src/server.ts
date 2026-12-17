@@ -33,7 +33,6 @@ import { volatilityRegime } from "./analysis/volatility.js";
 import { atrBracketBacktest, similarSetups } from "./analysis/backtest.js";
 import { liquidityMap, marketContext, positioningExtremes } from "./analysis/context.js";
 import { scanMarket, tradePlan } from "./analysis/plan.js";
-import { economicCalendar } from "./sources/macro.js";
 import { exchangeAnnouncements } from "./sources/announcements.js";
 import { whaleSummary } from "./sources/whales.js";
 import { socialTrends } from "./sources/social.js";
@@ -48,6 +47,12 @@ import { onchainLiquidity } from "./analysis/onchain.js";
 import { onchainFlows } from "./analysis/onchainFlows.js";
 import { macroLiquidity } from "./analysis/macroLiquidity.js";
 import { researchFeed } from "./sources/research.js";
+import { logSignal, readSignals } from "./lib/signalLog.js";
+import { evaluateSignals } from "./analysis/trackRecord.js";
+import { levelCloseCheck } from "./analysis/levelAlert.js";
+import { calendarWithActuals } from "./sources/tvCalendar.js";
+import { spotBtcEtfFlows } from "./sources/etf.js";
+import { inrPremium } from "./analysis/inrPremium.js";
 
 export const SERVER_NAME = "crypto-analysis-mcp";
 
@@ -103,6 +108,15 @@ async function enrichPositions(positions: FuturesPosition[]) {
         hasStopLoss: p.stopLoss !== null,
       };
     });
+}
+
+/** Saves a signal for the track record. Never makes the tool fail. */
+async function saveSignal(tool: "get_signal_score" | "get_market_report", symbol: string, price: number, sig: { probabilityUp24hPct: number; bias: string; compositeScore: number; confidence?: string | null }) {
+  try {
+    await logSignal({ tool, symbol, price, probabilityUp24hPct: sig.probabilityUp24hPct, bias: sig.bias, compositeScore: sig.compositeScore, confidence: sig.confidence ?? null });
+  } catch {
+    /* the track record is a bonus; the answer still goes out */
+  }
 }
 
 export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
@@ -287,7 +301,11 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    wrap(async ({ symbol, timeframes, source }) => marketReport(symbol, [...new Set(timeframes.map(parseTimeframe))] as Timeframe[], source)),
+    wrap(async ({ symbol, timeframes, source }) => {
+      const r = await marketReport(symbol, [...new Set(timeframes.map(parseTimeframe))] as Timeframe[], source);
+      await saveSignal("get_market_report", r.symbol.linear, r.price, r.signal);
+      return r;
+    }),
   );
 
   server.registerTool(
@@ -529,7 +547,7 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
     "get_economic_calendar",
     {
       title: "Economic calendar (this week)",
-      description: "This week's economic events (CPI, Fed/FOMC, jobs, GDP, PMI...) with impact, forecast, previous, time in IST and hours from now. Default: high-impact US events, which move crypto most.",
+      description: "This week's economic events (CPI, Fed/FOMC, jobs, GDP, PMI...) with impact, forecast, previous, time in IST and hours from now, and for events already out the released actual value and whether it came in above, below or in line with the forecast. Default: high-impact US events, which move crypto most.",
       inputSchema: {
         country: z.string().default("USD").describe('Currency code like USD, EUR, or "ALL"'),
         minImpact: z.enum(["Low", "Medium", "High"]).default("High"),
@@ -537,13 +555,15 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     wrap(async ({ country, minImpact }) => {
-      const events = await economicCalendar({ country, minImpact });
-      const next = events.filter((e) => (e.hoursFromNow ?? -1) >= 0);
+      const { events, source, errors } = await calendarWithActuals({ country, minImpact });
+      const next = events.filter((e) => (e.hoursFromNow ?? -1) >= 0).map(({ actual: _a, surprise: _s, actualNote: _n, ...e }) => e);
       return {
         upcoming: next,
         alreadyReleased: events.filter((e) => (e.hoursFromNow ?? 0) < 0),
         warning: next.some((e) => (e.hoursFromNow ?? 99) <= 24) ? "A high-impact release is within 24 hours: expect sharp wicks around it; many traders reduce size or widen stops." : null,
-        source: "ForexFactory weekly calendar (unofficial free feed)",
+        source,
+        note: "For jobless claims and unemployment, a number above forecast is weaker for the economy; for most others (sales, jobs, inflation) above forecast means stronger or hotter.",
+        errors,
       };
     }),
   );
@@ -559,7 +579,11 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
       inputSchema: { symbol: symbolArg },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    wrap(async ({ symbol }) => signalScore(symbol)),
+    wrap(async ({ symbol }) => {
+      const r = await signalScore(symbol);
+      await saveSignal("get_signal_score", r.symbol, r.price, r);
+      return r;
+    }),
   );
 
   server.registerTool(
@@ -665,6 +689,77 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     wrap(async ({ perSource }) => researchFeed(perSource)),
+  );
+
+  /* ---------------------- Track record and alerts ---------------------- */
+
+  server.registerTool(
+    "get_signal_track_record",
+    {
+      title: "How accurate past signals were",
+      description:
+        "Every get_signal_score and get_market_report result is saved (time, price, chance of higher price, bias). This checks the saved signals against the price N hours later and reports the hit rate of direction calls, hit rate by signal strength, calibration (when it said 60% up, how often price was actually up), Brier score vs a coin flip, and the latest checked signals. Calls for the same coin within 15 minutes are saved once.",
+      inputSchema: {
+        symbol: symbolArg,
+        horizonHours: z.number().int().min(1).max(36).default(24).describe("Check price this many hours after each signal (the signals estimate ~24h)"),
+        days: z.number().int().min(1).max(40).default(30).describe("Only signals from the last N days"),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, horizonHours, days }) => {
+      const s = normalizeSymbol(symbol);
+      const since = Date.now() - days * 86_400_000;
+      const records = (await readSignals()).filter((r) => (r.symbol === s.linear || r.symbol === s.base) && r.time >= since);
+      if (!records.length) return { symbol: s.linear, ...evaluateSignals([], [], horizonHours) };
+      const { candles, source } = await getCandles(symbol, "1h", 1000);
+      return { symbol: s.linear, priceSource: source, ...evaluateSignals(records, candles, horizonHours) };
+    }),
+  );
+
+  server.registerTool(
+    "check_level_close",
+    {
+      title: "Did a candle close beyond a level",
+      description:
+        "Checks the last CLOSED candle (default 1h; a wick or the forming candle never counts) against levels: closed above each 'above' level, closed below each 'below' level, and whether it is a fresh break (the candle before closed on the other side). Made for a scheduled check that messages you only on a fresh break. Read-only.",
+      inputSchema: {
+        symbol: symbolArg,
+        above: z.array(z.number().positive()).max(10).default([]).describe("Alert when a candle closes above these prices"),
+        below: z.array(z.number().positive()).max(10).default([]).describe("Alert when a candle closes below these prices"),
+        timeframe: z.enum(["15m", "30m", "1h", "4h", "1d"]).default("1h"),
+        source: sourceArg,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, above, below, timeframe, source }) => {
+      if (!above.length && !below.length) throw new Error("Give at least one level in 'above' or 'below'.");
+      const { candles, source: used } = await getCandles(symbol, timeframe, 30, source);
+      return { symbol: normalizeSymbol(symbol).linear, dataSource: used, ...levelCloseCheck(candles, timeframe, { above, below }) };
+    }),
+  );
+
+  server.registerTool(
+    "get_etf_flows",
+    {
+      title: "Spot Bitcoin ETF daily flows",
+      description:
+        "Daily net money flow into or out of the US spot Bitcoin ETFs (US$ millions): latest day, last 5 trading days, in/outflow streak, biggest fund mover and the daily list. Source: Farside Investors' public table, or Coin Metrics' free issuer flows (which leave out Fidelity) if Farside refuses the server.",
+      inputSchema: { days: z.number().int().min(3).max(60).default(10) },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ days }) => spotBtcEtfFlows(days)),
+  );
+
+  server.registerTool(
+    "get_inr_premium",
+    {
+      title: "CoinDCX INR premium vs global price",
+      description:
+        "How far CoinDCX's INR price sits from the global price: coin INR price vs Binance (Bybit fallback) converted at the market USD/INR rate, the USDT/INR premium on CoinDCX, the part of the premium not explained by USDT, and CoinDCX's USDT futures price vs the global perp.",
+      inputSchema: { symbol: symbolArg },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol }) => inrPremium(symbol)),
   );
 
   /* --------------------- Account (read-only key) ---------------------- */

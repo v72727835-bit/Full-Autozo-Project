@@ -73,7 +73,7 @@ jobs:
           list="$(curl -sS -m 30 "${H[@]}" https://autozo.org/mcp/server -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}')"
           echo "$list" | grep -q '"get_price"' || { echo "tools/list failed: $(echo "$list" | head -c 300)"; exit 1; }
           if echo "$list" | grep -qE 'get_account_balances|get_futures_positions|check_position_risk|get_futures_trade_history'; then echo "account tools still listed"; exit 1; fi
-          for t in get_signal_score get_options_data get_volume_delta get_aggregated_derivatives get_liquidation_heatmap get_session_stats get_onchain_liquidity get_onchain_flows get_macro_liquidity get_research_feed; do
+          for t in get_signal_score get_options_data get_volume_delta get_aggregated_derivatives get_liquidation_heatmap get_session_stats get_onchain_liquidity get_onchain_flows get_macro_liquidity get_research_feed get_signal_track_record check_level_close get_etf_flows get_inr_premium; do
             echo "$list" | grep -q "\"$t\"" || { echo "missing tool $t"; exit 1; }
           done
           echo "tools listed: $(echo "$list" | grep -o '"name":"[a-z_]*"' | wc -l), account tools: none"

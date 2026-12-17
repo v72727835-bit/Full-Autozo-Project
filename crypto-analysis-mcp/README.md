@@ -30,6 +30,10 @@ Analysis is reported as scores, leans and if/then scenarios, never as guarantees
 | `get_onchain_flows` | BTC/ETH on-chain (Coin Metrics free tier): exchange inflow/outflow and net flow (1d/7d/30d), exchange balance change, MVRV with 4-year percentile and realized price, active addresses and transactions vs 90-day average, hashrate trend, BTC SOPR/NUPL (free data ~7 days old) |
 | `get_macro_liquidity` | Dollar liquidity: Fed securities holdings (SOMA) minus Treasury cash (TGA) minus reverse repo, 4/13-week change, QT trend, dollar index and US 10Y over 4 weeks, next to the coin's move |
 | `get_research_feed` | Newest posts from Arthur Hayes' essays, Glassnode Insights (Week On-chain) and Checkmate's Checkonchain newsletter |
+| `get_signal_track_record` | **How good are the signals?** Every `get_signal_score` / `get_market_report` result is saved; this checks them against price N hours later: hit rate, hit rate by signal strength, calibration (said 60% up, how often was it up), Brier score vs a coin flip, latest checked calls |
+| `check_level_close` | Did the last **closed** 1h (or 15m/30m/4h/1d) candle close above/below your levels, and is it a fresh break. Built for a scheduled check that pings you only on a break |
+| `get_etf_flows` | Daily net flows of the US spot Bitcoin ETFs (US$ m): latest day, last 5 days, streak, biggest fund mover |
+| `get_inr_premium` | CoinDCX INR price vs the global price at the market USD/INR rate, the USDT/INR premium, the part beyond USDT, and CoinDCX futures vs the global perp |
 | `get_onchain_liquidity` | Stablecoin supply and its 1/7/30-day change, Bitcoin fees, mempool, hashrate trend, difficulty adjustment, large BTC transfers |
 | `get_trade_plan` | Mechanical long **and** short plan from levels + ATR: entry, stop beyond structure, 2-3 targets, R:R, liquidation estimate, position size, higher-timeframe agreement, how the same stop/target did on past candles, and which side the checklist favors |
 | `backtest_setup` | Finds past bars with the same setup as now and shows how often price was higher after N bars (median move, typical dip/rally); optional ATR stop/target simulation with win rate and average R |
@@ -38,7 +42,7 @@ Analysis is reported as scores, leans and if/then scenarios, never as guarantees
 | `get_positioning_extremes` | Funding percentile / z-score vs the last ~90 days, open interest vs price over 4h/24h/72h (new longs, new shorts, short covering, long liquidation) |
 | `get_liquidity_map` | Binance + Bybit + CoinDCX order books merged into USD liquidity zones within ±N%, imbalance, estimated liquidation zones |
 | `get_market_context` | BTC dominance, ETH/BTC trend, 30/90-day correlation with BTC/ETH, S&P 500, Nasdaq, gold, dollar index, US 10Y, and their 5-day moves |
-| `get_economic_calendar` | This week's high-impact US events (CPI, FOMC, jobs...) with forecast, previous, IST time and hours from now |
+| `get_economic_calendar` | This week's high-impact US events (CPI, FOMC, jobs...) with forecast, previous, IST time and hours from now, and for released events the actual value and whether it beat or missed the forecast |
 | `get_price` | Last/mark price, 24h range, change and volume on CoinDCX, Binance, Bybit, and the gap between them |
 | `get_candles` | OHLCV for any timeframe, with automatic fallback between exchanges |
 | `get_orderbook` | Depth within 0.25/0.5/1/2%, bid/ask imbalance, biggest walls |
@@ -62,7 +66,9 @@ Symbols can be written `BTC`, `btcusdt`, `BTC/USDT` or `B-BTC_USDT`.
 - Binance USDⓈ-M futures (`fapi.binance.com`) and Bybit v5 linear (`api.bybit.com`), REST + liquidation websockets
 - Fear & Greed: `api.alternative.me`; market cap / dominance: CoinGecko free API
 - News: RSS feeds (CoinDesk, Cointelegraph, Decrypt, Google News)
-- Economic calendar: ForexFactory's free weekly JSON (`nfs.faireconomy.media`, unofficial)
+- Economic calendar: ForexFactory's free weekly JSON (`nfs.faireconomy.media`, unofficial); released actual values from TradingView's public economic-calendar feed (unofficial)
+- Spot BTC ETF flows: Farside Investors' public table, falling back to Coin Metrics' free issuer net flows (no Fidelity)
+- INR premium: CoinDCX spot tickers (`BTCINR`, `USDTINR`) and Yahoo Finance `INR=X`
 - Exchange announcements: Bybit's official announcements API and Binance's public website feed (unofficial)
 - Whale transfers: blockchain.com's free unconfirmed-transaction websocket
 - Social: CoinGecko trending and community votes (Reddit public JSON only with `ENABLE_REDDIT=true`)
@@ -73,7 +79,7 @@ Symbols can be written `BTC`, `btcusdt`, `BTC/USDT` or `B-BTC_USDT`.
 - Dollar liquidity: New York Fed SOMA holdings and reverse repo API, US Treasury Fiscal Data (TGA)
 - Options flow and dealer gamma: Deribit public trades and option book; extra books: OKX, Coinbase, Kraken
 - Research: Arthur Hayes (Medium RSS), Glassnode Insights RSS, Checkonchain newsletter RSS
-- Not included: spot ETF flows, long-term-holder supply, per-exchange reserves, Coinglass, Laevitas, CryptoQuant and X posts (they need paid keys or block servers)
+- Not included: long-term-holder supply, per-exchange reserves, Coinglass, Laevitas, CryptoQuant and X posts (they need paid keys or block servers)
 - Stocks, gold, dollar, yields: Yahoo Finance public chart endpoint (unofficial); ETH/BTC from Binance spot
 
 Each request is rate-limited per API (well under published limits), cached briefly, retried on 429/5xx,
@@ -191,5 +197,6 @@ Tests use hand-built fixtures in each API's documented response format, so they 
   (isolated margin, 0.5% maintenance by default); the exchange's own number wins.
 - Lean percentages show how much the indicators agree, not the chance that price goes up.
 - `what_changed` stores its snapshots in `DATA_DIR/snapshots.json` (default `./data`) on the server.
+- Signals for the track record are saved in `DATA_DIR/signals.jsonl` (one line per signal, at most one per coin per 15 minutes, newest 20,000 kept). The track record starts from the first signal saved after this version is deployed, and it is checked against hourly candles (about the last 40 days).
 - Whale amounts include change outputs, and the free feed has no exchange labels, so senders and receivers are unknown.
 - Backtests use one window of past candles (up to 1000), no slippage, and count a stop first when stop and target sit in the same candle.
