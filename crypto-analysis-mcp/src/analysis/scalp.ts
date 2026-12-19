@@ -22,10 +22,10 @@ import { normalizeSymbol } from "../lib/symbols.js";
 import { px, round } from "../lib/http.js";
 import { TF_MS } from "../lib/types.js";
 
-export type ScalpTf = "5m" | "15m";
+export type ScalpTf = "5m" | "15m" | "1h";
 
-/** Bars of history per timeframe for training/testing: about 90 days of 15m, 30 days of 5m. */
-const HISTORY_BARS: Record<ScalpTf, number> = { "15m": 8640, "5m": 8640 };
+/** Bars of history per timeframe for training/testing: about 30 days of 5m, 90 days of 15m, 360 days of 1h. */
+const HISTORY_BARS: Record<ScalpTf, number> = { "5m": 8640, "15m": 8640, "1h": 8640 };
 const barsPerHour = (tf: ScalpTf) => 3_600_000 / TF_MS[tf];
 
 export interface ScalpModelOptions {
@@ -37,7 +37,7 @@ export interface ScalpModelOptions {
 }
 
 function ruleFor(tf: ScalpTf): BracketRule {
-  // 4h max hold either way; 5m swings looked for over the last 2h, 15m over the last 6h.
+  // 5m/15m: 4h max hold (swings from the last 2h / 6h). 1h: 16h max hold, swings from the last day.
   return tf === "5m" ? { ...DEFAULT_RULE, maxBars: 48, swingLookback: 24 } : DEFAULT_RULE;
 }
 

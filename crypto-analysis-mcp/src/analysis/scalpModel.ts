@@ -170,10 +170,10 @@ export function scalpStop(c: HistCandle[], i: number, side: "long" | "short", at
   let basis = "ATR (no recent swing in range)";
   if (side === "long") {
     const lows = swings.filter((s) => s.type === "low" && s.price < entry).map((s) => entry - s.price + rule.bufferAtr * atrV).filter((d) => d >= minD * 0.75);
-    if (lows.length) { dist = Math.min(...lows); basis = "below the last 15m swing low"; }
+    if (lows.length) { dist = Math.min(...lows); basis = "below the last swing low"; }
   } else {
     const highs = swings.filter((s) => s.type === "high" && s.price > entry).map((s) => s.price - entry + rule.bufferAtr * atrV).filter((d) => d >= minD * 0.75);
-    if (highs.length) { dist = Math.min(...highs); basis = "above the last 15m swing high"; }
+    if (highs.length) { dist = Math.min(...highs); basis = "above the last swing high"; }
   }
   if (dist === null) dist = 1.2 * atrV;
   if (dist < minD) { dist = minD; basis += ", widened to the minimum"; }

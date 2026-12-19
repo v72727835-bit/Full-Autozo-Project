@@ -29,9 +29,9 @@ jobs:
           node-version: 22
       - run: npm ci --silent
       - run: npm run build
-      - name: Walk-forward backtest (BTC 15m, BTC 5m, ETH 15m)
+      - name: Walk-forward backtest (BTC 15m/5m/1h, ETH 15m/1h)
         run: |
-          SCALP_WARMUP=false node dist/cli/scalpBacktest.js BTC:15m BTC:5m ETH:15m > /tmp/scalp.json
+          SCALP_WARMUP=false node dist/cli/scalpBacktest.js BTC:15m BTC:5m ETH:15m BTC:1h ETH:1h > /tmp/scalp.json
           cat /tmp/scalp.json
           node -e '
             const r = require("/tmp/scalp.json");

@@ -8,9 +8,9 @@ import type { HistCandle } from "../sources/history.js";
  * numbers are comparable and honest.
  */
 export const SETUPS = {
-  trendPullback: "Trend pullback: 15m EMA50 above EMA200 and price above EMA200, RSI dips under 40 and closes back above it (long; mirror for short)",
-  rangeFade: "Range fade: close in the bottom 5% of the last 24h range with RSI under 30 (long; mirror for short)",
-  breakout: "Breakout: close above the last 24h high on volume 1.5x normal (long; mirror for short)",
+  trendPullback: "Trend pullback: EMA50 above EMA200 and price above EMA200, RSI dips under 40 and closes back above it (long; mirror for short)",
+  rangeFade: "Range fade: close in the bottom 5% of the last 96 bars (24h on 15m) with RSI under 30 (long; mirror for short)",
+  breakout: "Breakout: close above the last 96-bar high (24h on 15m) on volume 1.5x normal (long; mirror for short)",
 } as const;
 export type SetupName = keyof typeof SETUPS;
 

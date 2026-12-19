@@ -743,7 +743,7 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
         "One call for short-term trading: LONG / SHORT / WAIT with entry, stop loss and 3 targets sized for 15m (or 5m) scalps, the model's chance of a higher price in 1h and 4h, and its own measured track record (walk-forward on ~90 days, fees and slippage included). Fuses live order flow, order book, open interest, funding, liquidations, high-impact news and US economic events fetched in parallel. Optional AI wording via OpenRouter if the server has a key. Read-only; it never places orders.",
       inputSchema: {
         symbol: symbolArg,
-        timeframe: z.enum(["15m", "5m"]).default("15m"),
+        timeframe: z.enum(["15m", "5m", "1h"]).default("15m").describe("1h = slower intraday trades (16h max hold), where fees weigh less"),
         leverage: z.number().positive().max(200).optional().describe("Shows liquidation price and loss at stop for this leverage"),
         feePctPerSide: z.number().min(0).max(1).default(0.059).describe("Fee per side in % (default CoinDCX taker 0.05% + 18% GST)"),
         slippagePctPerSide: z.number().min(0).max(1).default(0.01),
@@ -763,7 +763,7 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
         "Walk-forward test of the model behind get_scalp_signal on up to ~90 days of 15m (or 30 days of 5m) candles: out-of-sample 1h/4h direction accuracy vs always guessing, AUC, calibration, and bracket trades (scalp stop, 1.5R target, 4h max hold) by confidence level with win / stop / time-out rates, average R after fees and slippage, profit factor, losing streak and t-stat, next to the same bracket on every bar.",
       inputSchema: {
         symbol: symbolArg,
-        timeframe: z.enum(["15m", "5m"]).default("15m"),
+        timeframe: z.enum(["15m", "5m", "1h"]).default("15m"),
         feePctPerSide: z.number().min(0).max(1).default(0.059),
         slippagePctPerSide: z.number().min(0).max(1).default(0.01),
       },
