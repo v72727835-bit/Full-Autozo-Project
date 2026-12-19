@@ -90,7 +90,7 @@ describe("MCP server", () => {
         "what_changed", "get_breaking_news", "get_exchange_announcements", "get_whale_alerts", "get_social_trends",
         "get_signal_score", "get_options_data", "get_volume_delta", "get_aggregated_derivatives", "get_liquidation_heatmap",
         "get_session_stats", "get_onchain_liquidity", "get_onchain_flows", "get_macro_liquidity", "get_research_feed",
-        "get_signal_track_record", "check_level_close", "get_etf_flows", "get_inr_premium",
+        "get_signal_track_record", "check_level_close", "get_etf_flows", "get_inr_premium", "get_scalp_signal", "backtest_scalp",
       ].sort(),
     );
     expect(names.some((n) => /order(?!book)|cancel|transfer|leverage|withdraw|tpsl|buy|sell/.test(n))).toBe(false);
@@ -123,7 +123,7 @@ describe("HTTP transport", () => {
   it("serves MCP at /mcp/<secret> and with a bearer token", async () => {
     const c1 = new Client({ name: "t", version: "1" });
     await c1.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp/${secret}`)));
-    expect((await c1.listTools()).tools.length).toBe(43);
+    expect((await c1.listTools()).tools.length).toBe(45);
     await c1.close();
     const c2 = new Client({ name: "t", version: "1" });
     await c2.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${secret}` } } }));

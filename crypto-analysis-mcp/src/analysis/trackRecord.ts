@@ -74,8 +74,23 @@ export function evaluateSignals(records: SignalRecord[], hourly: Candle[], horiz
     if (calls.length < 30 || days < 10) read.push(`Only ${calls.length} calls over ${days} day(s): too few to trust the hit rate yet. Calls a few hours apart mostly see the same move, so they are not independent.`);
   }
 
+  // Scalp signals also carry an action; check LONG/SHORT calls on their own (WAIT is no call).
+  const acted = evaluated.filter((e) => e.action === "LONG" || e.action === "SHORT");
+  const actions = acted.length || records.some((r) => r.action)
+    ? {
+        calls: acted.length,
+        right: acted.filter((e) => (e.action === "LONG") === e.wentUp).length,
+        hitRatePct: pct(acted.filter((e) => (e.action === "LONG") === e.wentUp).length, acted.length),
+        avgMoveInCallDirectionPct: acted.length ? round(acted.reduce((s, e) => s + (e.action === "LONG" ? e.movePct : -e.movePct), 0) / acted.length, 3) : null,
+        waits: evaluated.filter((e) => e.action === "WAIT").length,
+        note: "LONG/SHORT calls checked by price direction at the horizon (not by stop/target).",
+      }
+    : undefined;
+  if (actions && acted.length) read.push(`${actions.right} of ${actions.calls} LONG/SHORT scalp calls had price moving their way after ${horizonHours}h (${actions.hitRatePct}%).`);
+
   return {
     horizonHours,
+    actions,
     savedSignals: records.length,
     evaluated: evaluated.length,
     waitingForHorizon: pending,

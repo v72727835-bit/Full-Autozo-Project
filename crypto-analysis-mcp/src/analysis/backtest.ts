@@ -85,14 +85,17 @@ export function similarSetups(c: Candle[], horizons = [6, 12, 24]) {
  */
 export function atrBracketBacktest(
   c: Candle[],
-  opts: { side: "long" | "short"; stopAtr: number; targetAtr: number; horizon: number; onlySimilar?: boolean; feeRate?: number },
+  opts: { side: "long" | "short"; stopAtr: number; targetAtr: number; horizon: number; onlySimilar?: boolean; feeRate?: number; slippageRate?: number },
 ) {
   const a = atr(c, 14);
   const f = opts.onlySimilar ? barFeatures(c) : null;
   const now = f ? f[f.length - 1] : null;
   const dir = opts.side === "long" ? 1 : -1;
   let wins = 0, losses = 0, timeouts = 0, sumR = 0, n = 0;
-  const feeR = (atrV: number, price: number) => (2 * (opts.feeRate ?? 0.0005) * price) / (opts.stopAtr * atrV);
+  const rs: number[] = [];
+  // Default costs per side: CoinDCX futures taker fee 0.05% + 18% GST, plus 0.01% slippage.
+  const perSide = (opts.feeRate ?? 0.00059) + (opts.slippageRate ?? 0.0001);
+  const feeR = (atrV: number, price: number) => (2 * perSide * price) / (opts.stopAtr * atrV);
   let lastExit = -1;
   for (let i = 200; i < c.length - 1; i++) {
     if (i <= lastExit) continue;
@@ -115,9 +118,12 @@ export function atrBracketBacktest(
     }
     const fr = feeR(atrV, entry);
     n++;
-    if (outcome === "win") { wins++; sumR += opts.targetAtr / opts.stopAtr - fr; }
-    else if (outcome === "loss") { losses++; sumR += -1 - fr; }
-    else { timeouts++; sumR += ((c[exitIdx].close - entry) * dir) / (opts.stopAtr * atrV) - fr; }
+    const r = outcome === "win" ? opts.targetAtr / opts.stopAtr - fr : outcome === "loss" ? -1 - fr : ((c[exitIdx].close - entry) * dir) / (opts.stopAtr * atrV) - fr;
+    if (outcome === "win") wins++;
+    else if (outcome === "loss") losses++;
+    else timeouts++;
+    sumR += r;
+    rs.push(r);
     lastExit = exitIdx; // no overlapping trades
   }
   const rr = opts.targetAtr / opts.stopAtr;
@@ -127,11 +133,20 @@ export function atrBracketBacktest(
     losses,
     timeouts,
     winRatePct: n ? round((wins / n) * 100, 1) : null,
+    lossRatePct: n ? round((losses / n) * 100, 1) : null,
+    /** Share of trades where neither stop nor target was hit in time (closed at market). */
+    timeoutRatePct: n ? round((timeouts / n) * 100, 1) : null,
     breakevenWinRatePct: round((1 / (1 + rr)) * 100, 1),
     avgRPerTrade: n ? round(sumR / n, 3) : null,
     totalR: round(sumR, 2),
     rewardRisk: round(rr, 2),
+    tStat: (() => {
+      if (n < 2) return null;
+      const m = sumR / n;
+      const sd = Math.sqrt(rs.reduce((a, x) => a + (x - m) ** 2, 0) / (n - 1));
+      return sd > 0 ? round(m / (sd / Math.sqrt(n)), 2) : null;
+    })(),
     verdict: !n ? "no trades" : sumR / n > 0.1 ? "positive edge in this sample" : sumR / n < -0.1 ? "negative edge in this sample" : "roughly breakeven in this sample",
-    note: "Past candles only, one sample period, no slippage. A positive past result does not mean future profit.",
+    note: "Past candles only, one sample period, fees and slippage taken off. Timeouts are trades closed at market after the horizon. A positive past result does not mean future profit; |tStat| under ~2 can easily be luck.",
   };
 }

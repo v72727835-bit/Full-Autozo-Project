@@ -42,6 +42,10 @@ export const config = {
   enableReddit: bool(process.env.ENABLE_REDDIT, false),
   /** SoSoValue API key (free account) for spot ETF flows. Read from the server's .env, never logged. */
   sosoApiKey: process.env.SOSO_API_KEY || "",
+  /** OpenRouter API key for the optional AI wording of the scalp read. Read from .env, never logged or returned. */
+  openrouterApiKey: process.env.OPENROUTER_API_KEY || "",
+  /** OpenRouter model id. Empty = pick a free (":free") model automatically. */
+  openrouterModel: process.env.OPENROUTER_MODEL || "",
 };
 
 export function hasCoinDCXKeys(): boolean {

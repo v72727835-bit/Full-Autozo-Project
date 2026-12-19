@@ -53,12 +53,14 @@ import { levelCloseCheck } from "./analysis/levelAlert.js";
 import { calendarWithActuals } from "./sources/tvCalendar.js";
 import { spotBtcEtfFlows } from "./sources/etf.js";
 import { inrPremium } from "./analysis/inrPremium.js";
+import { scalpBacktest, scalpSignal } from "./analysis/scalp.js";
+import { getHistory } from "./sources/history.js";
 
 export const SERVER_NAME = "crypto-analysis-mcp";
 
 export const INSTRUCTIONS = `Read-only crypto market analysis for perpetual futures (CoinDCX INR-M / USDT-M, cross-checked with Binance and Bybit).
 This server CANNOT place, modify or cancel orders, set TP/SL, change leverage or move funds. It only reads data.
-For a full professional-style read, call get_market_report. For a quick bias with an estimated probability, call get_signal_score. For one area use the focused tools (options, order flow, liquidation heatmap, aggregated derivatives, sessions, on-chain liquidity...).
+For an instant short-term (15m/5m scalp) call with entry, stop and targets plus the model's measured hit rate, call get_scalp_signal. For a full professional-style read, call get_market_report. For a quick bias with an estimated probability, call get_signal_score. For one area use the focused tools (options, order flow, liquidation heatmap, aggregated derivatives, sessions, on-chain liquidity...).
 Always present results as probabilities and scenarios, never as guarantees, and remind the user to use a stop loss.`;
 
 type Content = { content: { type: "text"; text: string }[]; isError?: boolean };
@@ -705,22 +707,69 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
     {
       title: "How accurate past signals were",
       description:
-        "Every get_signal_score and get_market_report result is saved (time, price, chance of higher price, bias). This checks the saved signals against the price N hours later and reports the hit rate of direction calls, hit rate by signal strength, calibration (when it said 60% up, how often price was actually up), Brier score vs a coin flip, and the latest checked signals. Calls for the same coin within 15 minutes are saved once.",
+        "Every get_signal_score, get_market_report and get_scalp_signal result is saved (time, price, chance of higher price, bias, action). This checks the saved signals against the price N hours later and reports the hit rate of direction calls, hit rate by signal strength, calibration (when it said 60% up, how often price was actually up), Brier score vs a coin flip, and the latest checked signals. Calls for the same coin within 15 minutes are saved once.",
       inputSchema: {
         symbol: symbolArg,
-        horizonHours: z.number().int().min(1).max(36).default(24).describe("Check price this many hours after each signal (the signals estimate ~24h)"),
+        signals: z.enum(["24h", "scalp", "all"]).default("24h").describe("24h = get_signal_score / get_market_report; scalp = get_scalp_signal (1h calls)"),
+        horizonHours: z.number().int().min(1).max(36).optional().describe("Check price this many hours after each signal (default 24, or 1 for scalp signals)"),
         days: z.number().int().min(1).max(40).default(30).describe("Only signals from the last N days"),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    wrap(async ({ symbol, horizonHours, days }) => {
+    wrap(async ({ symbol, signals, horizonHours, days }) => {
       const s = normalizeSymbol(symbol);
       const since = Date.now() - days * 86_400_000;
-      const records = (await readSignals()).filter((r) => (r.symbol === s.linear || r.symbol === s.base) && r.time >= since);
-      if (!records.length) return { symbol: s.linear, ...evaluateSignals([], [], horizonHours) };
+      const h = horizonHours ?? (signals === "scalp" ? 1 : 24);
+      const records = (await readSignals()).filter(
+        (r) => (r.symbol === s.linear || r.symbol === s.base) && r.time >= since && (signals === "all" || (signals === "scalp") === (r.tool === "get_scalp_signal")),
+      );
+      if (!records.length) return { symbol: s.linear, signals, ...evaluateSignals([], [], h) };
+      if (h <= 4) {
+        // short horizons need fine candles: 5m history covering the window
+        const bars = Math.min(8640, Math.ceil((Date.now() - Math.min(...records.map((r) => r.time))) / 300_000) + 60);
+        const { candles, source } = await getHistory(symbol, "5m", Math.max(bars, 300));
+        return { symbol: s.linear, signals, priceSource: source, ...evaluateSignals(records, candles, h) };
+      }
       const { candles, source } = await getCandles(symbol, "1h", 1000);
-      return { symbol: s.linear, priceSource: source, ...evaluateSignals(records, candles, horizonHours) };
+      return { symbol: s.linear, signals, priceSource: source, ...evaluateSignals(records, candles, h) };
     }),
+  );
+
+  server.registerTool(
+    "get_scalp_signal",
+    {
+      title: "Instant scalp read (15m / 5m), tested",
+      description:
+        "One call for short-term trading: LONG / SHORT / WAIT with entry, stop loss and 3 targets sized for 15m (or 5m) scalps, the model's chance of a higher price in 1h and 4h, and its own measured track record (walk-forward on ~90 days, fees and slippage included). Fuses live order flow, order book, open interest, funding, liquidations, high-impact news and US economic events fetched in parallel. Optional AI wording via OpenRouter if the server has a key. Read-only; it never places orders.",
+      inputSchema: {
+        symbol: symbolArg,
+        timeframe: z.enum(["15m", "5m", "1h"]).default("15m").describe("1h = slower intraday trades (16h max hold), where fees weigh less"),
+        leverage: z.number().positive().max(200).optional().describe("Shows liquidation price and loss at stop for this leverage"),
+        feePctPerSide: z.number().min(0).max(1).default(0.059).describe("Fee per side in % (default CoinDCX taker 0.05% + 18% GST)"),
+        slippagePctPerSide: z.number().min(0).max(1).default(0.01),
+        ai: z.boolean().default(true).describe("Add OpenRouter AI wording when the server has OPENROUTER_API_KEY"),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, timeframe, leverage, feePctPerSide, slippagePctPerSide, ai }) =>
+      scalpSignal(symbol, { timeframe, leverage, ai, costs: { feePctPerSide, slippagePctPerSide } })),
+  );
+
+  server.registerTool(
+    "backtest_scalp",
+    {
+      title: "Honest backtest of the scalp model",
+      description:
+        "Walk-forward test of the model behind get_scalp_signal on up to ~90 days of 15m (or 30 days of 5m) candles: out-of-sample 1h/4h direction accuracy vs always guessing, AUC, calibration, and bracket trades (scalp stop, 1.5R target, 4h max hold) by confidence level with win / stop / time-out rates, average R after fees and slippage, profit factor, losing streak and t-stat, next to the same bracket on every bar.",
+      inputSchema: {
+        symbol: symbolArg,
+        timeframe: z.enum(["15m", "5m", "1h"]).default("15m"),
+        feePctPerSide: z.number().min(0).max(1).default(0.059),
+        slippagePctPerSide: z.number().min(0).max(1).default(0.01),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, timeframe, feePctPerSide, slippagePctPerSide }) => scalpBacktest(symbol, { timeframe, costs: { feePctPerSide, slippagePctPerSide } })),
   );
 
   server.registerTool(

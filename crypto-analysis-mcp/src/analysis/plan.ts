@@ -3,11 +3,15 @@ import { atrBracketBacktest, similarSetups } from "./backtest.js";
 import { tradeRisk } from "./risk.js";
 import { atr, lastValue } from "./indicators.js";
 import { getCandles, type CandleSource } from "../sources/market.js";
+import { getHistory } from "../sources/history.js";
 import { coindcxFuturesPrices } from "../sources/coindcx.js";
 import { normalizeSymbol } from "../lib/symbols.js";
 import { px, round } from "../lib/http.js";
 import type { Candle, Timeframe } from "../lib/types.js";
 
+const INTRADAY = new Set<Timeframe>(["1m", "5m", "15m", "30m", "1h"]);
+/** Bars before an unfinished test trade is closed: about 8h for 5m-15m, 1-2 days for 30m-1h. */
+const HORIZON: Partial<Record<Timeframe, number>> = { "1m": 60, "5m": 96, "15m": 32, "30m": 48, "1h": 48 };
 const HIGHER: Partial<Record<Timeframe, Timeframe>> = { "5m": "1h", "15m": "1h", "30m": "4h", "1h": "4h", "2h": "1d", "4h": "1d", "1d": "1w" };
 
 /**
@@ -17,6 +21,16 @@ const HIGHER: Partial<Record<Timeframe, Timeframe>> = { "5m": "1h", "15m": "1h",
  */
 export async function tradePlan(symbol: string, tf: Timeframe = "1h", opts: { leverage?: number; accountBalance?: number; riskPercent?: number; source?: CandleSource } = {}) {
   const { candles, source } = await getCandles(symbol, tf, 1000, opts.source ?? "auto");
+  // Longer history for the past-results test where the free API allows (Binance/CoinDCX paging).
+  let testCandles: Candle[] = candles;
+  if (INTRADAY.has(tf) && (opts.source ?? "auto") === "auto") {
+    try {
+      const h = await getHistory(symbol, tf, 4000);
+      if (h.candles.length > candles.length) testCandles = h.candles;
+    } catch {
+      /* keep the 1000 candles */
+    }
+  }
   const a = analyzeCandles(candles, tf);
   const higherTf = HIGHER[tf];
   let higher: ReturnType<typeof analyzeCandles> | null = null;
@@ -31,30 +45,48 @@ export async function tradePlan(symbol: string, tf: Timeframe = "1h", opts: { le
   const atrV = lastValue(atr(candles, 14)) ?? price * 0.01;
   const sup = a.levels.supports, res = a.levels.resistances;
 
+  // Intraday plans are scalps/day trades: the stop must sit within reach of the timeframe.
+  // Before this, a 15m stop could land 10 ATR away (the next big support), so in a 48-bar test
+  // neither stop nor target was reached and every trade counted as "not a win".
+  const intraday = INTRADAY.has(tf);
+  const maxStopAtr = intraday ? 2.5 : 6;
+  const horizon = HORIZON[tf] ?? 48;
+
   const build = (side: "long" | "short") => {
     const dir = side === "long" ? 1 : -1;
     const near = side === "long" ? sup[0] : res[0];
     // Enter at market if price sits on the level (within 0.5 ATR), otherwise wait at the level.
     const atLevel = near && Math.abs(near.price - price) <= atrV * 0.5;
-    const entry = near && !atLevel ? near.price : price;
+    const limitEntry = Boolean(near && !atLevel && (!intraday || Math.abs(near.price - price) <= 2 * atrV));
+    const entry = limitEntry ? near!.price : price;
     const invalid = side === "long" ? (sup.find((s) => s.price < entry - atrV * 0.3)?.price ?? entry - 1.5 * atrV) : (res.find((r) => r.price > entry + atrV * 0.3)?.price ?? entry + 1.5 * atrV);
     let stop = invalid - dir * 0.5 * atrV;
-    if (Math.abs(entry - stop) < atrV) stop = entry - dir * atrV; // never tighter than 1 ATR
-    const targetsFromLevels = (side === "long" ? res : sup).map((l) => l.price).filter((p) => (p - entry) * dir > atrV * 0.5);
-    const targets = targetsFromLevels.length >= 2 ? targetsFromLevels.slice(0, 3) : [entry + dir * 2 * Math.abs(entry - stop), entry + dir * 3 * Math.abs(entry - stop)];
+    let stopReason = `beyond the next ${side === "long" ? "support" : "resistance"} plus half an ATR`;
+    if (Math.abs(entry - stop) < atrV) { stop = entry - dir * atrV; stopReason = "1 ATR (structure was closer than that)"; }
+    if (Math.abs(entry - stop) > maxStopAtr * atrV) {
+      stop = entry - dir * maxStopAtr * atrV;
+      stopReason = `${maxStopAtr} ATR cap: the next ${side === "long" ? "support" : "resistance"} (${px(invalid)}) is too far for a ${tf} trade`;
+    }
+    const riskDist = Math.abs(entry - stop);
+    const targetsFromLevels = (side === "long" ? res : sup).map((l) => l.price).filter((p) => (p - entry) * dir >= riskDist && (p - entry) * dir <= 4 * riskDist);
+    const targets = targetsFromLevels.length >= 2 ? targetsFromLevels.slice(0, 3) : [entry + dir * 1.5 * riskDist, entry + dir * 2.5 * riskDist];
     const risk = tradeRisk({ side, entry, stopLoss: stop, takeProfits: targets, leverage: opts.leverage, accountBalance: opts.accountBalance, riskPercent: opts.riskPercent });
-    const stopAtr = Math.abs(entry - stop) / atrV;
+    const stopAtr = riskDist / atrV;
     const targetAtr = Math.abs(targets[0] - entry) / atrV;
-    const history = atrBracketBacktest(candles, { side, stopAtr, targetAtr, horizon: 48 });
-    const historySimilar = atrBracketBacktest(candles, { side, stopAtr, targetAtr, horizon: 48, onlySimilar: true });
+    const history = atrBracketBacktest(testCandles, { side, stopAtr, targetAtr, horizon });
+    const historySimilar = atrBracketBacktest(testCandles, { side, stopAtr, targetAtr, horizon, onlySimilar: true });
     const withTrend = (side === "long" && a.score > 0) || (side === "short" && a.score < 0);
     const htfAgrees = higher ? (side === "long" ? higher.score > 0 : higher.score < 0) : null;
+    const brief = (h: ReturnType<typeof atrBracketBacktest>) => ({
+      trades: h.trades, winRatePct: h.winRatePct, lossRatePct: h.lossRatePct, timeoutRatePct: h.timeoutRatePct, avgRPerTrade: h.avgRPerTrade, breakevenWinRatePct: h.breakevenWinRatePct, tStat: h.tStat,
+    });
     return {
       side,
-      entryType: near && !atLevel ? `limit at ${side === "long" ? "support" : "resistance"}` : "near current price",
+      entryType: limitEntry ? `limit at ${side === "long" ? "support" : "resistance"}` : "near current price",
       entry: px(entry),
       stopLoss: px(stop),
-      stopReason: `beyond the next ${side === "long" ? "support" : "resistance"} plus half an ATR`,
+      stopReason,
+      stopDistanceAtr: round(stopAtr, 2),
       targets: targets.map(px),
       riskReward: risk.targets.map((t) => t.riskReward),
       estimatedLiquidationPrice: risk.estimatedLiquidationPrice,
@@ -62,8 +94,9 @@ export async function tradePlan(symbol: string, tf: Timeframe = "1h", opts: { le
       warnings: risk.warnings,
       alignment: { withTimeframeTrend: withTrend, higherTimeframe: higherTf ?? null, higherTimeframeAgrees: htfAgrees },
       pastResults: {
-        allBars: { trades: history.trades, winRatePct: history.winRatePct, avgRPerTrade: history.avgRPerTrade, breakevenWinRatePct: history.breakevenWinRatePct },
-        similarSetupsOnly: { trades: historySimilar.trades, winRatePct: historySimilar.winRatePct, avgRPerTrade: historySimilar.avgRPerTrade },
+        test: `same stop/target distances entered at every bar close over ${testCandles.length} ${tf} candles, closed after ${horizon} bars if neither was hit, fees and slippage included`,
+        allBars: brief(history),
+        similarSetupsOnly: brief(historySimilar),
       },
     };
   };
