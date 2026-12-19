@@ -66,7 +66,7 @@ Symbols can be written `BTC`, `btcusdt`, `BTC/USDT` or `B-BTC_USDT`.
 Tested on public CoinDCX futures candles for BTC, ETH, SOL, DOGE and XRP, out of sample, after 0.069% fee + slippage per side:
 
 - **Scalp model (15m / 1h direction):** right about 51-53% of the time against ~50-52% for always guessing the more common side. Boosted trees, pooled coins and extra features did not change that. The moves it gets right average about 0.01%, far below the 0.138% round-trip cost, so `get_scalp_signal` says WAIT unless a test shows profit after costs. `backtest_scalp` now shows this "average move vs cost" line.
-- **Swing trend (`get_trend_signal`), Sep 2024 - Dec 2026, 1x:** it beat buy-and-hold on all 5 coins both before 1 Jul 2026 and after it (the later part was not looked at while choosing the rule). Win rate is only ~30-40%, but the average win was about 3-4x the average loss. Worst drawdowns were 30-80% at 1x, so leverage is dangerous. Funding is not included. Past results only.
+- **Swing trend (`get_trend_signal`), Sep 2024 - Dec 2026, 1x:** it beat buy-and-hold on all 5 coins both before 1 Jul 2026 and after it (the later part was not looked at while choosing the rule). Win rate is only ~30-40%, but the average win was about 3-4x the average loss. Worst drawdowns were 30-84% at 1x, so leverage is dangerous. Funding is not included. Past results only.
 
 ## Data sources (all free, public)
 
