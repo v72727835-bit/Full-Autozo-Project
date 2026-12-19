@@ -7,6 +7,7 @@ import {
   DEFAULT_COSTS, DEFAULT_RULE, FEATURE_NAMES, fitLogit, predictLogit, scalpFeatures, scalpStop, walkForward,
   type BracketRule, type Costs, type Logit,
 } from "./scalpModel.js";
+import { hasEdge, setupsNow, testSetups } from "./scalpSetups.js";
 import { closedOnly, getHistory, type HistCandle, type HistorySource } from "../sources/history.js";
 import { getCandles } from "../sources/market.js";
 import { binanceFlowCandles, binanceOpenInterestHist, binanceOrderbook } from "../sources/binance.js";
@@ -73,10 +74,16 @@ export function buildModel(c: HistCandle[], tf: ScalpTf, costs: Costs = DEFAULT_
   const m1 = fit(h1), m4 = fit(h4);
   // Pick the loosest confidence threshold whose out-of-sample bracket trades were net positive
   // with enough trades and a result unlikely to be luck (t >= 1.5); none qualifying = no tested edge.
-  const ok = wf.brackets.byThreshold.filter((t) => t.all.trades >= 30 && (t.all.avgNetR ?? -1) > 0.05 && (t.all.profitFactor ?? 0) > 1.1 && (t.all.tStat ?? 0) >= 1.5);
+  const ok = wf.brackets.byThreshold.filter((t) => hasEdge(t.all));
   const edge = ok.length ? ok[0] : null;
-  return { tf, source, candles: c, features: F, m1, m4, h1, h4, rule, costs, wf, edge, trainedAt: Date.now() };
+  // Rule-based setups over the same test period, at your costs and at limit-order (maker) costs.
+  const setups = testSetups(c, minTrain, rule, costs);
+  const setupsMaker = testSetups(c, minTrain, rule, MAKER_COSTS);
+  return { tf, source, candles: c, features: F, m1, m4, h1, h4, rule, costs, wf, edge, setups, setupsMaker, trainedAt: Date.now() };
 }
+
+/** Limit orders on both sides: CoinDCX maker 0.02% + 18% GST, no slippage. Optimistic (fills are not guaranteed); check your fee tier. */
+export const MAKER_COSTS: Costs = { feePctPerSide: 0.0236, slippagePctPerSide: 0 };
 
 const timeout = <T>(p: Promise<T>, ms: number, what: string) =>
   Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`${what}: no answer in ${ms / 1000}s`)), ms))]);
@@ -207,29 +214,38 @@ export async function scalpSignal(symbol: string, opts: ScalpSignalOptions = {})
   ];
   const bull = checks.filter((x) => x.vote === 1).length, bear = checks.filter((x) => x.vote === -1).length;
 
-  // Verdict
+  // Verdict: only setups that earned money after costs in testing may trade.
   const th = model.edge?.threshold ?? null;
   const modelSide: "long" | "short" | null = p1 === null || th === null ? null : p1 >= th ? "long" : p1 <= 1 - th ? "short" : null;
   const lean: "long" | "short" | null = p1 === null ? null : p1 > 0.5 ? "long" : p1 < 0.5 ? "short" : null;
+  const firing = setupsNow(c).map((f) => ({ ...f, record: model.setups.find((x) => x.setup === f.setup)! }));
+  const tradable = [
+    ...(modelSide ? [{ from: `model (${round(p1! * 100, 1)}% up in 1h, tested level ${round(th! * 100)}%)`, side: modelSide }] : []),
+    ...firing.filter((f) => f.record.testedEdge).map((f) => ({ from: `${f.setup} setup (${f.record.all.trades} past trades, ${f.record.all.avgNetR}R avg after costs)`, side: f.side })),
+  ];
+  const sides = new Set(tradable.map((t) => t.side));
   let action: "LONG" | "SHORT" | "WAIT";
   const why: string[] = [];
   if (eventSoon) {
     action = "WAIT";
     why.push(`High-impact US event "${eventSoon.title}" ${eventSoon.hoursFromNow! >= 0 ? `in ${Math.round(eventSoon.hoursFromNow! * 60)} min` : "just released"}: scalps get stopped by the spike.`);
-  } else if (!model.edge) {
+  } else if (!tradable.length) {
     action = "WAIT";
-    why.push("No confidence level of this model made money after fees in the walk-forward test, so there is no tested scalp edge on this coin/timeframe right now.");
-  } else if (!modelSide) {
+    if (!model.edge && !model.setups.some((x) => x.testedEdge)) why.push(`Nothing tested made money after fees on ${s.base} ${tf} in the last test period (model and all setups), so there is no proven scalp edge right now.`);
+    else if (!modelSide) why.push(`Model chance of higher price in 1h is ${round((p1 ?? 0.5) * 100, 1)}%, short of its tested level, and no tested setup is firing.`);
+    if (firing.length) why.push(`Firing now but not profitable in testing: ${firing.map((f) => `${f.setup} ${f.side}`).join(", ")}.`);
+  } else if (sides.size > 1) {
     action = "WAIT";
-    why.push(`Model chance of higher price in 1h is ${round((p1 ?? 0.5) * 100, 1)}%; it only trades at ${round(th! * 100)}%+ (or ${round((1 - th!) * 100)}% or less for a short), the level that was net positive in testing.`);
+    why.push(`Tested signals disagree: ${tradable.map((t) => `${t.from} says ${t.side}`).join("; ")}.`);
   } else {
-    const agree = modelSide === "long" ? bull : bear, against = modelSide === "long" ? bear : bull;
+    const side = tradable[0].side;
+    const agree = side === "long" ? bull : bear, against = side === "long" ? bear : bull;
     if (against >= 3 && against > agree) {
       action = "WAIT";
-      why.push(`Model says ${modelSide}, but ${against} live checks point the other way.`);
+      why.push(`${tradable.map((t) => t.from).join(" and ")} say ${side}, but ${against} live checks point the other way.`);
     } else {
-      action = modelSide === "long" ? "LONG" : "SHORT";
-      why.push(`Model ${round(p1! * 100, 1)}% up in 1h, past the tested ${round(th! * 100)}% level; ${agree} live checks agree, ${against} disagree.`);
+      action = side === "long" ? "LONG" : "SHORT";
+      why.push(`${tradable.map((t) => t.from).join(" and ")}; ${agree} live checks agree, ${against} disagree.`);
     }
   }
 
@@ -252,6 +268,7 @@ export async function scalpSignal(symbol: string, opts: ScalpSignalOptions = {})
     plan: action === "LONG" ? bracket("long") : action === "SHORT" ? bracket("short") : null,
     bothSides: action === "WAIT" ? { long: bracket("long"), short: bracket("short") } : undefined,
     liveChecks: { bullish: bull, bearish: bear, total: checks.length, checks },
+    setupsFiringNow: firing.map((f) => ({ setup: f.setup, side: f.side, rule: f.record.rule, pastTrades: f.record.all.trades, hitTargetPct: f.record.all.winRatePct, hitStopPct: f.record.all.lossRatePct, avgNetR: f.record.all.avgNetR, testedEdge: f.record.testedEdge })),
     eventRisk: events.map((e) => ({ title: e.title, timeIST: e.timeIST, inMinutes: Math.round((e.hoursFromNow ?? 0) * 60), forecast: e.forecast })),
     highImpactNewsLastHour: news ? news.headlines.slice(0, 5).map((h) => ({ title: h.title, source: h.source, tone: h.tone })) : null,
     liquidationsLast1h: liqs?.windows?.["1h"] ?? null,
@@ -263,6 +280,7 @@ export async function scalpSignal(symbol: string, opts: ScalpSignalOptions = {})
       direction1h: d1 ? { accuracyPct: d1.accuracyPct, alwaysMajorityPct: d1.alwaysMajorityPct, auc: d1.auc, whenConfident: d1.whenConfident } : null,
       direction4h: d4 ? { accuracyPct: d4.accuracyPct, alwaysMajorityPct: d4.alwaysMajorityPct, auc: d4.auc } : null,
       tradesAtUsedThreshold: testRow ? { threshold: testRow.threshold, ...testRow.all } : null,
+      setups: model.setups.map((x) => ({ setup: x.setup, trades: x.all.trades, hitTargetPct: x.all.winRatePct, avgNetR: x.all.avgNetR, testedEdge: x.testedEdge })),
       sameBracketOnEveryBar: { long: model.wf.brackets.baselineEveryBarLong.avgNetR, short: model.wf.brackets.baselineEveryBarShort.avgNetR, note: "avg net R if you took the same bracket on every bar, for comparison" },
       costs: model.costs,
     },
@@ -284,6 +302,7 @@ export async function scalpSignal(symbol: string, opts: ScalpSignalOptions = {})
       coin: s.base, action, why, price: result.price, chanceUp1hPct: result.modelProbabilityUp.next1hPct, chanceUp4hPct: result.modelProbabilityUp.next4hPct,
       plan: result.plan, waitingLevels: result.bothSides ? { longStop: result.bothSides.long.stopLoss, shortStop: result.bothSides.short.stopLoss } : undefined,
       liveChecks: checks.map((x) => `${x.name}: ${x.vote === 1 ? "bullish" : x.vote === -1 ? "bearish" : "neutral"}`),
+      setupsFiringNow: result.setupsFiringNow.map((f) => ({ setup: f.setup, side: f.side, pastTrades: f.pastTrades, avgNetR: f.avgNetR, testedEdge: f.testedEdge })),
       eventRisk: result.eventRisk, newsTitles: result.highImpactNewsLastHour?.map((h) => h.title),
       pastTestAtThisSetting: testRow ? { trades: testRow.all.trades, hitTargetPct: testRow.all.winRatePct, hitStopPct: testRow.all.lossRatePct, avgNetR: testRow.all.avgNetR } : "no tested edge",
       direction1hAccuracyPct: d1?.accuracyPct ?? null,
@@ -311,6 +330,18 @@ export async function scalpBacktest(symbol: string, opts: ScalpModelOptions = {}
     historyTo: fmtDay(model.candles.at(-1)?.time ?? null),
     ...model.wf,
     thresholdUsedLive: model.edge?.threshold ?? null,
+    setups: model.setups,
+    limitOrderScenario: {
+      costs: MAKER_COSTS,
+      note: "Same trades if every entry and exit were limit (maker) orders: optimistic, fills are not guaranteed and stops usually fill as taker.",
+      setups: model.setupsMaker.map((x) => ({ setup: x.setup, trades: x.all.trades, avgNetR: x.all.avgNetR, profitFactor: x.all.profitFactor, tStat: x.all.tStat })),
+      modelBestThreshold: (() => {
+        const b = [...model.wf.brackets.byThreshold].sort((a, z) => (z.all.avgGrossR ?? -9) - (a.all.avgGrossR ?? -9))[0];
+        if (!b || b.all.avgGrossR === null || b.all.costPerTradeR === null) return null;
+        const ratio = (2 * (MAKER_COSTS.feePctPerSide + MAKER_COSTS.slippagePctPerSide)) / (2 * (model.costs.feePctPerSide + model.costs.slippagePctPerSide));
+        return { threshold: b.threshold, trades: b.all.trades, avgNetR: round(b.all.avgGrossR - b.all.costPerTradeR * ratio, 3) };
+      })(),
+    },
     strongestInputs1h: coefs.slice(0, 6),
     read: readOut(model),
     note: "Walk-forward: each test chunk is predicted by a model fitted only on earlier bars (with a gap so no label overlaps). Bracket trades are non-overlapping, entered at the bar close, stop first if stop and target are inside one candle, costs taken off every trade. One sample period; it can change.",
@@ -322,8 +353,10 @@ function readOut(model: Awaited<ReturnType<typeof scalpModel>>) {
   const d1 = model.wf.direction[`next${model.h1}Bars`] as { accuracyPct: number; alwaysMajorityPct: number; auc: number | null } | null;
   if (d1) out.push(`1h direction: ${d1.accuracyPct}% right out of sample vs ${d1.alwaysMajorityPct}% for always guessing the more common side (AUC ${d1.auc}; 0.5 = no skill).`);
   const best = [...model.wf.brackets.byThreshold].sort((a, b) => (b.all.avgNetR ?? -9) - (a.all.avgNetR ?? -9))[0];
-  if (best) out.push(`Best confidence level ${best.threshold}: ${best.all.trades} trades, ${best.all.winRatePct}% hit target, ${best.all.lossRatePct}% hit stop, ${best.all.timeoutRatePct}% closed on time, ${best.all.avgNetR}R per trade after costs.`);
+  if (best) out.push(`Model, best confidence level ${best.threshold}: ${best.all.trades} trades, ${best.all.winRatePct}% hit target, ${best.all.lossRatePct}% hit stop, ${best.all.timeoutRatePct}% closed on time, ${best.all.avgNetR}R per trade after costs (${best.all.avgGrossR}R before costs).`);
   out.push(`Costs eat about ${model.wf.brackets.baselineEveryBarLong.costPerTradeR}R per trade with this stop size; taking the bracket on every bar gave ${model.wf.brackets.baselineEveryBarLong.avgNetR}R (long) and ${model.wf.brackets.baselineEveryBarShort.avgNetR}R (short).`);
-  out.push(model.edge ? `Live signal trades only at ${model.edge.threshold}+ confidence.` : "No confidence level was net positive after costs: the live tool will say WAIT and show the setup only.");
+  for (const x of model.setups) out.push(`${x.setup}: ${x.all.trades} trades, ${x.all.winRatePct}% target / ${x.all.lossRatePct}% stop, ${x.all.avgNetR}R after costs (${x.all.avgGrossR}R before)${x.testedEdge ? " - tested edge" : ""}.`);
+  const tradables = [model.edge ? `model at ${model.edge.threshold}+` : null, ...model.setups.filter((x) => x.testedEdge).map((x) => x.setup)].filter(Boolean);
+  out.push(tradables.length ? `Live signal trades only: ${tradables.join(", ")}.` : "Nothing was net positive after costs: the live tool will say WAIT and show the levels only.");
   return out;
 }

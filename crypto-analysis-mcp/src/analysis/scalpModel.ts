@@ -207,6 +207,8 @@ export interface TradeStats {
   timeoutRatePct: number | null;
   /** Average result per trade in R after fees and slippage. */
   avgNetR: number | null;
+  /** Same, before any costs (shows how much of the result the fees take). */
+  avgGrossR: number | null;
   /** Average net % of price per trade (before leverage). */
   avgNetPct: number | null;
   profitFactor: number | null;
@@ -233,6 +235,7 @@ export function summarizeTrades(rs: { outcome: Outcome; netR: number; netPct: nu
     lossRatePct: pct(losses),
     timeoutRatePct: pct(n - wins - losses),
     avgNetR: n ? round(rs.reduce((s, t) => s + t.netR, 0) / n, 3) : null,
+    avgGrossR: n ? round(rs.reduce((s, t) => s + t.netR + t.costR, 0) / n, 3) : null,
     avgNetPct: n ? round(rs.reduce((s, t) => s + t.netPct, 0) / n, 4) : null,
     profitFactor: pains > 0 ? round(gains / pains, 2) : gains > 0 ? 99 : null,
     maxLosingStreak: maxStreak,

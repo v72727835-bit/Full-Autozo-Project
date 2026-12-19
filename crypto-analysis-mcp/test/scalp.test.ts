@@ -17,6 +17,7 @@ import { AI_SYSTEM_PROMPT, aiSummary, pickFreeModel } from "../src/analysis/aiSu
 import { logSignal, readSignals, resetSignalLogCache } from "../src/lib/signalLog.js";
 import { evaluateSignals } from "../src/analysis/trackRecord.js";
 import { closedOnly } from "../src/sources/history.js";
+import { hasEdge, setupSignals, setupsNow, testSetups } from "../src/analysis/scalpSetups.js";
 import type { HistCandle } from "../src/sources/history.js";
 
 beforeEach(() => clearCache());
@@ -226,4 +227,27 @@ describe("get_scalp_signal end to end (offline fixtures)", () => {
     expect((await readSignals()).some((s) => s.tool === "get_scalp_signal" && s.horizonHours === 1)).toBe(true);
     config.openrouterApiKey = old;
   }, 60_000);
+});
+
+describe("rule-based scalp setups", () => {
+  it("fires a breakout long on a high-volume close above the 24h high, using past bars only", () => {
+    const c = walk(400, { seed: 9 });
+    const last = c.length - 1;
+    const hi = Math.max(...c.slice(last - 96, last).map((k) => k.high));
+    c[last] = { ...c[last], close: hi * 1.01, high: hi * 1.011, volume: 1000 };
+    expect(setupsNow(c)).toContainEqual({ setup: "breakout", side: "long" });
+    const before = setupSignals(c.slice(0, 350)).breakout.map((e) => e.i);
+    const after = setupSignals(c).breakout.map((e) => e.i).filter((i) => i < 350);
+    expect(after).toEqual(before);
+  });
+
+  it("tests every setup with costs and only calls an edge with enough, convincing trades", () => {
+    const res = testSetups(walk(3000, { seed: 4 }), 1000);
+    expect(res.map((r) => r.setup)).toEqual(["trendPullback", "rangeFade", "breakout"]);
+    for (const r of res) expect(r.testedEdge).toBe(hasEdge(r.all));
+    const base = { trades: 50, wins: 30, losses: 20, timeouts: 0, winRatePct: 60, lossRatePct: 40, timeoutRatePct: 0, avgGrossR: 0.5, avgNetPct: 0.1, maxLosingStreak: 3, costPerTradeR: 0.2 };
+    expect(hasEdge({ ...base, avgNetR: 0.3, profitFactor: 1.8, tStat: 2.1 })).toBe(true);
+    expect(hasEdge({ ...base, avgNetR: 0.3, profitFactor: 1.8, tStat: 1.0 })).toBe(false);
+    expect(hasEdge({ ...base, trades: 12, avgNetR: 0.9, profitFactor: 3, tStat: 2.5 })).toBe(false);
+  });
 });
