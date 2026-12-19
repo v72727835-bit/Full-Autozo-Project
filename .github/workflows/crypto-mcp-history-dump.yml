@@ -1,0 +1,33 @@
+# Research only: dumps public CoinDCX futures candles as annotations so the scalp model can be
+# studied offline. Read-only, no secrets.
+name: Crypto MCP history dump
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/crypto-mcp-history-dump.yml'
+      - 'crypto-analysis-mcp/src/cli/dumpHistory.ts'
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        coin: [BTC, ETH, SOL, XRP, DOGE]
+    defaults:
+      run:
+        working-directory: crypto-analysis-mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --silent
+      - run: npm run build
+      - run: node dist/cli/dumpHistory.js ${{ matrix.coin }} 15m 14000
+      - run: node dist/cli/dumpHistory.js ${{ matrix.coin }} 1h 20000
