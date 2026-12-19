@@ -44,3 +44,21 @@ jobs:
             }
             require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
           '
+      - name: Live check of the deployed scalp tools (manual runs only)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          mkdir -p /tmp/lc && cd /tmp/lc && npm init -y >/dev/null && npm i --silent @modelcontextprotocol/sdk@1 >/dev/null
+          cat > lc.mjs <<'JS'
+          import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+          import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+          const c = new Client({ name: "scalp-live-check", version: "1" });
+          await c.connect(new StreamableHTTPClientTransport(new URL("https://autozo.org/mcp/server")));
+          for (const [name, args] of [["get_scalp_signal", { symbol: "BTC", timeframe: "15m", leverage: 10 }], ["get_signal_track_record", { symbol: "BTC", signals: "scalp" }]]) {
+            const t = Date.now();
+            const r = await c.callTool({ name, arguments: args }, undefined, { timeout: 120000 });
+            console.log(`=== ${name} (${Date.now() - t} ms) error=${!!r.isError}`);
+            console.log(r.content?.[0]?.text?.slice(0, 6000));
+          }
+          await c.close();
+          JS
+          node lc.mjs
