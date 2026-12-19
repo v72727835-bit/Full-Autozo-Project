@@ -1,5 +1,5 @@
-# Research only: dumps public CoinDCX futures candles as annotations so the scalp model can be
-# studied offline. Read-only, no secrets.
+# Research only (temporary): saves public CoinDCX futures candles into the PR branch so the
+# scalp model can be studied offline. Public market data only, no secrets.
 name: Crypto MCP history dump
 
 on:
@@ -9,25 +9,33 @@ on:
       - 'crypto-analysis-mcp/src/cli/dumpHistory.ts'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   dump:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        coin: [BTC, ETH, SOL, XRP, DOGE]
-    defaults:
-      run:
-        working-directory: crypto-analysis-mcp
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci --silent
-      - run: npm run build
-      - run: node dist/cli/dumpHistory.js ${{ matrix.coin }} 15m 14000
-      - run: node dist/cli/dumpHistory.js ${{ matrix.coin }} 1h 20000
+      - name: Download candles
+        working-directory: crypto-analysis-mcp
+        run: |
+          npm ci --silent && npm run build
+          mkdir -p research-data
+          for c in BTC ETH SOL XRP DOGE; do
+            node dist/cli/dumpHistory.js $c 15m 14000 research-data/${c}_15m.csv.gz || true
+            node dist/cli/dumpHistory.js $c 1h 20000 research-data/${c}_1h.csv.gz || true
+          done
+          ls -la research-data
+      - name: Commit data to the PR branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add crypto-analysis-mcp/research-data
+          git commit -m "Research data: public CoinDCX candles (temporary)" || exit 0
+          git push origin HEAD:${{ github.head_ref }}
