@@ -13,7 +13,7 @@ import { buildModel, scalpSignal } from "../src/analysis/scalp.js";
 import { atr } from "../src/analysis/indicators.js";
 import { atrBracketBacktest } from "../src/analysis/backtest.js";
 import { tradePlan } from "../src/analysis/plan.js";
-import { AI_SYSTEM_PROMPT, aiSummary, pickFreeModel } from "../src/analysis/aiSummary.js";
+import { AI_SYSTEM_PROMPT, aiSummary, freeModels, pickFreeModel } from "../src/analysis/aiSummary.js";
 import { logSignal, readSignals, resetSignalLogCache } from "../src/lib/signalLog.js";
 import { evaluateSignals } from "../src/analysis/trackRecord.js";
 import { closedOnly } from "../src/sources/history.js";
@@ -150,6 +150,30 @@ describe("OpenRouter AI wording", () => {
   it("picks a free model and prefers the listed families", () => {
     expect(pickFreeModel([{ id: "x/paid", context_length: 99999 }, { id: "foo/bar:free", context_length: 32000 }, { id: "qwen/qwen3:free", context_length: 32000 }])).toBe("qwen/qwen3:free");
     expect(pickFreeModel([{ id: "x/paid" }])).toBeNull();
+  });
+
+  it("puts plain chat models before reasoning models, which can return no text", () => {
+    expect(freeModels([
+      { id: "deepseek/deepseek-r1:free", context_length: 64000 },
+      { id: "qwen/qwq-32b:free", context_length: 32000 },
+      { id: "meta-llama/llama-3.3-70b-instruct:free", context_length: 64000 },
+    ])).toEqual(["meta-llama/llama-3.3-70b-instruct:free", "deepseek/deepseek-r1:free", "qwen/qwq-32b:free"]);
+  });
+
+  it("moves to the next free model when one answers with no text", async () => {
+    const old = config.openrouterApiKey;
+    config.openrouterApiKey = "sk-or-test2";
+    clearCache();
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+      if (input.endsWith("/models")) return new Response(JSON.stringify({ data: [{ id: "qwen/qwen3-a:free", context_length: 32000 }, { id: "qwen/qwen3-b:free", context_length: 32000 }] }));
+      const model = JSON.parse(String(init?.body)).model as string;
+      asked.push(model);
+      return new Response(JSON.stringify({ choices: [{ message: { content: model.endsWith("a:free") ? "" : "WAIT, SL zaroor." } }] }));
+    }));
+    expect(await aiSummary({ action: "WAIT" })).toEqual({ text: "WAIT, SL zaroor.", model: "qwen/qwen3-b:free" });
+    expect(asked).toEqual(["qwen/qwen3-a:free", "qwen/qwen3-b:free"]);
+    config.openrouterApiKey = old;
   });
 
   it("is skipped cleanly without a key and never asked to change the action", async () => {
