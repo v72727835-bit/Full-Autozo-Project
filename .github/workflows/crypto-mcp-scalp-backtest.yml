@@ -29,7 +29,16 @@ jobs:
           node-version: 22
       - run: npm ci --silent
       - run: npm run build
+      - name: OpenRouter free models (public list, manual runs only)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          curl -s -m 30 https://openrouter.ai/api/v1/models | node -e '
+            let s=""; process.stdin.on("data",d=>s+=d).on("end",()=>{
+              const m=JSON.parse(s).data.filter(x=>x.id.endsWith(":free"));
+              for (const x of m) console.log([x.id, x.context_length, new Date(x.created*1000).toISOString().slice(0,10), (x.supported_parameters||[]).join("|")].join("  "));
+            });'
       - name: Walk-forward backtest (BTC 15m/5m/1h, ETH 15m/1h)
+        if: github.event_name != 'workflow_dispatch'
         run: |
           SCALP_WARMUP=false node dist/cli/scalpBacktest.js BTC:15m BTC:5m ETH:15m BTC:1h ETH:1h > /tmp/scalp.json
           cat /tmp/scalp.json
