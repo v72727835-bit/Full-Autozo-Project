@@ -10,15 +10,20 @@ import { config } from "../config.js";
 export interface SignalRecord {
   time: number;
   symbol: string;
-  tool: "get_signal_score" | "get_market_report";
+  tool: "get_signal_score" | "get_market_report" | "get_scalp_signal";
   price: number;
+  /** Chance of a higher price at the record's horizon (24h unless horizonHours says otherwise). */
   probabilityUp24hPct: number;
+  /** Horizon the probability is for; missing = 24 (older records). */
+  horizonHours?: number;
+  /** For scalp signals: LONG / SHORT / WAIT. */
+  action?: string;
   bias: string;
   compositeScore: number;
   confidence: string | null;
 }
 
-/** A second call for the same coin within this window is not logged again (it would double-count). */
+/** A second call for the same coin and tool within this window is not logged again (it would double-count). */
 export const MIN_GAP_MS = 15 * 60_000;
 const MAX_LINES = 20_000;
 
@@ -46,6 +51,9 @@ export async function readSignals(): Promise<SignalRecord[]> {
   return out;
 }
 
+/** Scalp signals have their own gap so they never block the 24h signals (and the other way round). */
+const gapKey = (r: Pick<SignalRecord, "symbol" | "tool">) => `${r.symbol}|${r.tool === "get_scalp_signal" ? "scalp" : "24h"}`;
+
 let lastBySymbol: Map<string, number> | null = null;
 let writing: Promise<unknown> = Promise.resolve();
 
@@ -56,13 +64,13 @@ export async function logSignal(rec: Omit<SignalRecord, "time"> & { time?: numbe
   const run = async () => {
     if (!lastBySymbol) {
       lastBySymbol = new Map();
-      for (const s of await readSignals()) lastBySymbol.set(s.symbol, Math.max(lastBySymbol.get(s.symbol) ?? 0, s.time));
+      for (const s of await readSignals()) lastBySymbol.set(gapKey(s), Math.max(lastBySymbol.get(gapKey(s)) ?? 0, s.time));
     }
-    const last = lastBySymbol.get(r.symbol);
+    const last = lastBySymbol.get(gapKey(r));
     if (last !== undefined && Math.abs(r.time - last) < MIN_GAP_MS) return false;
     await mkdir(config.dataDir, { recursive: true });
     await appendFile(file(), JSON.stringify(r) + "\n");
-    lastBySymbol.set(r.symbol, r.time);
+    lastBySymbol.set(gapKey(r), r.time);
     if (Math.random() < 0.02) await trim();
     return true;
   };

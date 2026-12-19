@@ -6,6 +6,14 @@ import { startHttp } from "./http.js";
 import { startLiquidationStreams } from "./sources/liquidations.js";
 import { startWhaleStream } from "./sources/whales.js";
 import { keepStreamsSaved, loadStreams } from "./lib/streamStore.js";
+import { scalpModel } from "./analysis/scalp.js";
+
+/** Keeps the BTC scalp model trained in the background so get_scalp_signal answers instantly. */
+function warmScalpModel() {
+  const run = () => void scalpModel(config.defaultSymbol).catch((e) => console.error(`scalp model warm-up: ${(e as Error).message}`));
+  setTimeout(run, 5_000).unref();
+  setInterval(run, 14 * 60_000).unref();
+}
 
 async function main() {
   const stdio = process.argv.includes("--stdio") || process.env.MCP_TRANSPORT === "stdio";
@@ -13,6 +21,7 @@ async function main() {
   startLiquidationStreams();
   startWhaleStream();
   const flushStreams = keepStreamsSaved();
+  if (process.env.SCALP_WARMUP !== "false") warmScalpModel();
   if (stdio) {
     const server = createServer();
     await server.connect(new StdioServerTransport());

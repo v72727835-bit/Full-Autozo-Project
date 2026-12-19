@@ -1,0 +1,46 @@
+# Runs the scalp model's walk-forward backtest on real public candles and prints the results.
+# Read-only: no secrets, no deploy, only public market-data requests. Binance blocks US runners,
+# so here the history comes from CoinDCX futures (the live server prefers Binance).
+name: Crypto MCP scalp backtest
+
+on:
+  pull_request:
+    paths:
+      - 'crypto-analysis-mcp/src/analysis/scalp*.ts'
+      - 'crypto-analysis-mcp/src/sources/history.ts'
+      - 'crypto-analysis-mcp/src/cli/**'
+      - '.github/workflows/crypto-mcp-scalp-backtest.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: crypto-analysis-mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --silent
+      - run: npm run build
+      - name: Walk-forward backtest (BTC 15m, BTC 5m, ETH 15m)
+        run: |
+          SCALP_WARMUP=false node dist/cli/scalpBacktest.js BTC:15m BTC:5m ETH:15m > /tmp/scalp.json
+          cat /tmp/scalp.json
+          node -e '
+            const r = require("/tmp/scalp.json");
+            const lines = ["## Scalp backtest (out of sample, after fees)", ""];
+            for (const [k, v] of Object.entries(r)) {
+              if (v.error) { lines.push(`**${k}**: error ${v.error}`); continue; }
+              lines.push(`**${k}** ${v.source}, ${v.historyFrom} to ${v.historyTo}, ${v.testedBars} test bars`);
+              for (const s of v.read) lines.push(`- ${s}`);
+              lines.push("");
+            }
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+          '
