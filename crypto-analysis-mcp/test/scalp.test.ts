@@ -152,6 +152,16 @@ describe("OpenRouter AI wording", () => {
     expect(pickFreeModel([{ id: "x/paid" }])).toBeNull();
   });
 
+  it("skips moving aliases and tool-call-only models, and prefers known chat families", () => {
+    expect(freeModels([
+      { id: "prime-intellect/intellect-4:free", context_length: 1e6, supported_parameters: ["max_tokens", "temperature"] },
+      { id: "scaledown/toolcall-fast:free", context_length: 1e5, supported_parameters: ["tools", "tool_choice"] },
+      { id: "~recursive/flint-latest:free", context_length: 2e5, supported_parameters: ["max_tokens", "temperature"] },
+      { id: "google/gemma-4-31b-it:free", context_length: 2e5, supported_parameters: ["max_tokens", "temperature"] },
+      { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", context_length: 2e5, supported_parameters: ["max_tokens", "temperature"] },
+    ])).toEqual(["google/gemma-4-31b-it:free", "prime-intellect/intellect-4:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"]);
+  });
+
   it("puts plain chat models before reasoning models, which can return no text", () => {
     expect(freeModels([
       { id: "deepseek/deepseek-r1:free", context_length: 64000 },
