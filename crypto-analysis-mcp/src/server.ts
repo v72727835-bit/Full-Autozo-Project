@@ -54,13 +54,14 @@ import { calendarWithActuals } from "./sources/tvCalendar.js";
 import { spotBtcEtfFlows } from "./sources/etf.js";
 import { inrPremium } from "./analysis/inrPremium.js";
 import { scalpBacktest, scalpSignal } from "./analysis/scalp.js";
+import { trendSignal } from "./analysis/trend.js";
 import { getHistory } from "./sources/history.js";
 
 export const SERVER_NAME = "crypto-analysis-mcp";
 
 export const INSTRUCTIONS = `Read-only crypto market analysis for perpetual futures (CoinDCX INR-M / USDT-M, cross-checked with Binance and Bybit).
 This server CANNOT place, modify or cancel orders, set TP/SL, change leverage or move funds. It only reads data.
-For an instant short-term (15m/5m scalp) call with entry, stop and targets plus the model's measured hit rate, call get_scalp_signal. For a full professional-style read, call get_market_report. For a quick bias with an estimated probability, call get_signal_score. For one area use the focused tools (options, order flow, liquidation heatmap, aggregated derivatives, sessions, on-chain liquidity...).
+For an instant short-term (15m/5m scalp) call with entry, stop and targets plus the model's measured hit rate, call get_scalp_signal. For the swing trend (holds for days; the direction signal that has paid after fees in testing), call get_trend_signal. For a full professional-style read, call get_market_report. For a quick bias with an estimated probability, call get_signal_score. For one area use the focused tools (options, order flow, liquidation heatmap, aggregated derivatives, sessions, on-chain liquidity...).
 Always present results as probabilities and scenarios, never as guarantees, and remind the user to use a stop loss.`;
 
 type Content = { content: { type: "text"; text: string }[]; isError?: boolean };
@@ -770,6 +771,22 @@ export function createServer(opts: { publicMode?: boolean } = {}): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     wrap(async ({ symbol, timeframe, feePctPerSide, slippagePctPerSide }) => scalpBacktest(symbol, { timeframe, costs: { feePctPerSide, slippagePctPerSide } })),
+  );
+
+  server.registerTool(
+    "get_trend_signal",
+    {
+      title: "Swing trend signal with its backtest",
+      description:
+        "Swing trend (holds for days): LONG while EMA 50 is above EMA 200 on 4h, SHORT while below, with a 20-day breakout check as a second opinion. A fixed textbook rule, nothing fitted. Shows the current side, since when, entry price, move since the flip, and a backtest on ~2 years of 1h candles after fees: win rate, average win vs loss, profit factor, return vs buy-and-hold, worst drawdown, last trades, and the last 180 days separately. Low win rate by design; big trends pay for many small losses.",
+      inputSchema: {
+        symbol: symbolArg,
+        feePctPerSide: z.number().min(0).max(1).default(0.059),
+        slippagePctPerSide: z.number().min(0).max(1).default(0.01),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    wrap(async ({ symbol, feePctPerSide, slippagePctPerSide }) => trendSignal(symbol, { costs: { feePctPerSide, slippagePctPerSide } })),
   );
 
   server.registerTool(

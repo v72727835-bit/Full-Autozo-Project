@@ -308,16 +308,16 @@ export function walkForward(c: HistCandle[], opts: WalkForwardOptions = DEFAULT_
   const byH: Record<string, unknown> = {};
   let tradePreds: { i: number; p: number }[] = [];
   for (const h of opts.horizons) {
-    const preds: { i: number; p: number; y: number }[] = [];
+    const preds: { i: number; p: number; y: number; r: number }[] = [];
     for (let t = opts.minTrain; t < c.length - h; t += opts.testChunk) {
       const X: number[][] = [], y: number[] = [];
       for (let i = 0; i < t - h; i++) if (F[i]) { X.push(F[i]!); y.push(labelUp(c, i, h)); }
       if (X.length < 500) continue;
       const m = fitLogit(X, y);
-      for (let i = t; i < Math.min(t + opts.testChunk, c.length - h); i++) if (F[i]) preds.push({ i, p: predictLogit(m, F[i]!), y: labelUp(c, i, h) });
+      for (let i = t; i < Math.min(t + opts.testChunk, c.length - h); i++) if (F[i]) preds.push({ i, p: predictLogit(m, F[i]!), y: labelUp(c, i, h), r: ((c[i + h].close - c[i].close) / c[i].close) * 100 });
     }
     if (h === opts.tradeHorizon) tradePreds = preds.map(({ i, p }) => ({ i, p }));
-    byH[`next${h}Bars`] = directionStats(preds);
+    byH[`next${h}Bars`] = directionStats(preds, 2 * (costs.feePctPerSide + costs.slippagePctPerSide));
   }
   const allBars = tradePreds.map((x) => x.i);
   const baselineLong = summarizeTrades(runBrackets(c, atrS, allBars.map((i) => ({ i, side: "long" as const })), rule, costs));
@@ -342,7 +342,12 @@ export function walkForward(c: HistCandle[], opts: WalkForwardOptions = DEFAULT_
   };
 }
 
-export function directionStats(preds: { p: number; y: number }[]) {
+/**
+ * Direction scores. With returns (r, % move over the horizon) and the round-trip cost, also the
+ * average move in the called direction: a model can be right more often than not and still lose
+ * if the moves it gets right are smaller than the fees.
+ */
+export function directionStats(preds: { p: number; y: number; r?: number }[], roundTripCostPct?: number) {
   const n = preds.length;
   if (!n) return null;
   const base = preds.reduce((s, x) => s + x.y, 0) / n;
@@ -356,7 +361,12 @@ export function directionStats(preds: { p: number; y: number }[]) {
   const confident = (th: number) => {
     const s = preds.filter((x) => x.p >= th || x.p <= 1 - th);
     const right = s.filter((x) => (x.p >= th ? 1 : 0) === x.y).length;
-    return { threshold: th, coveragePct: round((s.length / n) * 100, 1), calls: s.length, hitRatePct: s.length ? round((right / s.length) * 100, 1) : null };
+    const withR = s.filter((x) => x.r !== undefined && Number.isFinite(x.r));
+    const avgMove = withR.length ? withR.reduce((a, x) => a + (x.p >= th ? 1 : -1) * (x.r as number), 0) / withR.length : null;
+    return {
+      threshold: th, coveragePct: round((s.length / n) * 100, 1), calls: s.length, hitRatePct: s.length ? round((right / s.length) * 100, 1) : null,
+      ...(avgMove === null ? {} : { avgMoveInCallDirectionPct: round(avgMove, 4) }),
+    };
   };
   return {
     bars: n,
@@ -369,6 +379,7 @@ export function directionStats(preds: { p: number; y: number }[]) {
     brierBaseRate: round(brierBase, 4),
     skillVsBaseRatePct: brierBase > 0 ? round((1 - brier / brierBase) * 100, 2) : null,
     calibration: buckets,
+    ...(roundTripCostPct === undefined ? {} : { roundTripCostPct: round(roundTripCostPct, 4) }),
     whenConfident: [0.55, 0.58, 0.6].map(confident),
   };
 }

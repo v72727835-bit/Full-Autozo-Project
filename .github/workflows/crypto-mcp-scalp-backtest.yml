@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - 'crypto-analysis-mcp/src/analysis/scalp*.ts'
+      - 'crypto-analysis-mcp/src/analysis/trend.ts'
       - 'crypto-analysis-mcp/src/sources/history.ts'
       - 'crypto-analysis-mcp/src/cli/**'
       - '.github/workflows/crypto-mcp-scalp-backtest.yml'
@@ -39,6 +40,21 @@ jobs:
             for (const [k, v] of Object.entries(r)) {
               if (v.error) { lines.push(`**${k}**: error ${v.error}`); continue; }
               lines.push(`**${k}** ${v.source}, ${v.historyFrom} to ${v.historyTo}, ${v.testedBars} test bars`);
+              for (const s of v.read) lines.push(`- ${s}`);
+              lines.push("");
+            }
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+          '
+      - name: Swing trend backtest (BTC, ETH, SOL, XRP, DOGE)
+        run: |
+          TREND_SOURCE=coindcx node dist/cli/trendBacktest.js BTC ETH SOL XRP DOGE > /tmp/trend.json
+          cat /tmp/trend.json
+          node -e '
+            const r = require("/tmp/trend.json");
+            const lines = ["## Swing trend backtest (fixed rule, after fees, 1x)", ""];
+            for (const [k, v] of Object.entries(r)) {
+              if (v.error) { lines.push(`**${k}**: error ${v.error}`); continue; }
+              lines.push(`**${k}** ${v.source}, ${v.candles} 1h candles`);
               for (const s of v.read) lines.push(`- ${s}`);
               lines.push("");
             }
