@@ -108,16 +108,16 @@ export async function scalpSignal(symbol: string, opts: ScalpSignalOptions = {})
   const tf = opts.timeframe ?? "15m";
   const model = await scalpModel(symbol, opts);
   const live = await Promise.allSettled([
-    timeout(coindcxFuturesPrice(s.coindcx), 5000, "CoinDCX price"),
-    timeout(getCandles(symbol, "5m", 300), 6000, "5m candles"),
-    timeout(getCandles(symbol, "1h", 300), 6000, "1h candles"),
-    timeout(getHistory(symbol, tf, 400, opts.source ?? "auto"), 6000, `${tf} candles`),
-    timeout(binanceFlowCandles("futures", s.linear, "5m", 30), 5000, "order flow"),
-    timeout(binanceOrderbook(s.linear, 500), 5000, "Binance book"),
-    timeout(coindcxFuturesOrderbook(s.coindcx, 50), 5000, "CoinDCX book"),
-    timeout(binanceOpenInterestHist(s.linear, "5m", 13), 5000, "open interest"),
-    timeout(economicCalendar({ minImpact: "High" }), 5000, "calendar"),
-    timeout(getNews({ coin: s.base, hours: 1, minImpact: "high", limit: 5 }), 6000, "news"),
+    timeout(coindcxFuturesPrice(s.coindcx), 4000, "CoinDCX price"),
+    timeout(getCandles(symbol, "5m", 300), 4000, "5m candles"),
+    timeout(getCandles(symbol, "1h", 300), 4000, "1h candles"),
+    timeout(getHistory(symbol, tf, 400, opts.source ?? "auto"), 4000, `${tf} candles`),
+    timeout(binanceFlowCandles("futures", s.linear, "5m", 30), 4000, "order flow"),
+    timeout(binanceOrderbook(s.linear, 500), 4000, "Binance book"),
+    timeout(coindcxFuturesOrderbook(s.coindcx, 50), 4000, "CoinDCX book"),
+    timeout(binanceOpenInterestHist(s.linear, "5m", 13), 4000, "open interest"),
+    timeout(economicCalendar({ minImpact: "High" }), 4000, "calendar"),
+    timeout(getNews({ coin: s.base, hours: 1, minImpact: "high", limit: 5 }), 4000, "news"),
   ]);
   const errors: string[] = [];
   const val = <T>(r: PromiseSettledResult<T>): T | null => (r.status === "fulfilled" ? r.value : (errors.push((r.reason as Error).message), null));
