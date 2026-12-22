@@ -73,6 +73,7 @@ export function Drawer({ open, title, onClose, children, footer }: { open: boole
   useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
+    document.body.style.setProperty('--bar', `${window.innerWidth - document.documentElement.clientWidth}px`);
     document.body.classList.add('locked');
     panel.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {

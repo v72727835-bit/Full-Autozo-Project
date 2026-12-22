@@ -53,10 +53,10 @@
   -webkit-text-size-adjust: 100%;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scrollbar-gutter: stable; }
-html:has(.login-page) { scrollbar-gutter: auto; }
+html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); -webkit-tap-highlight-color: transparent; }
-body.locked { overflow: hidden; }
+/* --bar is the scrollbar width, so the page behind a drawer stays still. */
+body.locked { overflow: hidden; padding-right: var(--bar, 0); }
 h1, h2, h3, h4, p { margin: 0; }
 h1, h2, h3 { text-wrap: balance; }
 h1 { font-size: 30px; line-height: 1.12; font-weight: 700; font-stretch: 112%; letter-spacing: -.015em; }
@@ -85,7 +85,7 @@ img, svg { display: block; }
 .gap-sm { gap: 7px; }
 .stack { display: flex; flex-direction: column; gap: 14px; }
 .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.link { color: var(--go); font-weight: 600; background: none; border: 0; padding: 0; }
+.link { color: var(--go2); font-weight: 600; background: none; border: 0; padding: 0; }
 .link:has(> .ic), .with-icon { display: inline-flex; align-items: center; gap: 4px; }
 .link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
