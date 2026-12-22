@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { Category } from '../types/models';
 import { colors, radius, spacing } from '../theme';
 import { AppText } from './AppText';
@@ -17,11 +17,9 @@ export function CategoryTile({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={category.name}
-      style={({ pressed }) => [styles.tile, { opacity: pressed ? 0.8 : 1 }]}
+      style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
-      <View style={[styles.icon, { backgroundColor: category.tint }]}>
-        <Icon name={category.icon} size={22} color={colors.textOnLight} />
-      </View>
+      <Icon name={category.icon} size={24} color={colors.text} />
       <AppText variant="smallStrong" align="center" numberOfLines={1}>
         {category.short}
       </AppText>
@@ -31,16 +29,11 @@ export function CategoryTile({
 
 const styles = StyleSheet.create({
   tile: {
-    width: '20%',
+    width: '25%',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
-  icon: {
-    width: 54,
-    height: 54,
+    gap: spacing.xs,
+    paddingVertical: spacing.md,
     borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
+  pressed: { backgroundColor: colors.surfaceRaised },
 });

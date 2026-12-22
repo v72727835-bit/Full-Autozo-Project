@@ -18,7 +18,7 @@ export function SectionHeader({
       <AppText variant="h2">{title}</AppText>
       {action && onAction ? (
         <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button">
-          <AppText variant="smallStrong" color={colors.violet}>
+          <AppText variant="smallStrong" color={colors.link}>
             {action}
           </AppText>
         </Pressable>
@@ -111,7 +111,7 @@ export function RatingStars({
           <Icon
             name={i <= Math.round(value) ? 'star' : 'star-outline'}
             size={size}
-            color={colors.warning}
+            color={colors.star}
           />
         </Pressable>
       ))}
@@ -177,22 +177,18 @@ export function Stat({
   label,
   value,
   unit,
-  tint,
 }: {
   label: string;
   value: string;
   unit?: string;
-  tint: string;
 }) {
   return (
     <View style={styles.stat}>
-      <View style={[styles.statPill, { backgroundColor: tint }]}>
-        <AppText variant="caption" color={colors.textOnLight}>
-          {label}
-        </AppText>
-      </View>
+      <AppText variant="small" color={colors.textSecondary}>
+        {label}
+      </AppText>
       <View style={styles.statValue}>
-        <AppText variant="display">{value}</AppText>
+        <AppText variant="h1">{value}</AppText>
         {unit ? (
           <AppText
             variant="smallStrong"
@@ -219,14 +215,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
     minHeight: 56,
   },
   rowIcon: {
     width: 40,
     height: 40,
     borderRadius: radius.sm,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surfaceRaised,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -256,17 +252,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.lg,
   },
-  statPill: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing.md,
-    height: 24,
-    borderRadius: radius.pill,
-    justifyContent: 'center',
-  },
   statValue: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    marginTop: spacing.md,
+    marginTop: spacing.xxs,
     gap: 4,
   },
   unit: { marginBottom: 6 },

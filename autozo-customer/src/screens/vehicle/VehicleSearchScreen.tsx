@@ -13,8 +13,10 @@ import {
   LoadingState,
   Screen,
   SegmentedTabs,
+  Monogram,
+  PlateStrip,
 } from '../../components';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, typography } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { FuelType, SearchMode } from '../../types/models';
 import {
@@ -89,11 +91,7 @@ function PlateSearch({ onFound }: { onFound: Found }) {
         We will find the brand, model, year and fuel for you.
       </AppText>
       <View style={styles.plateBox}>
-        <View style={styles.ind}>
-          <AppText variant="caption" color="#FFFFFF">
-            IND
-          </AppText>
-        </View>
+        <PlateStrip width={42} font={12} />
         <TextInput
           value={formatPlate(plate)}
           onChangeText={t => {
@@ -101,7 +99,7 @@ function PlateSearch({ onFound }: { onFound: Found }) {
             setError(null);
           }}
           placeholder="MH 12 AB 1234"
-          placeholderTextColor="#6B6B7B"
+          placeholderTextColor="#8A8A94"
           selectionColor={colors.primary}
           autoCapitalize="characters"
           autoCorrect={false}
@@ -213,7 +211,7 @@ function VinSearch({ onFound }: { onFound: Found }) {
       />
       <Card tone="alt" style={styles.help}>
         <View style={styles.helpHead}>
-          <Icon name="help-circle" size={20} color={colors.violet} />
+          <Icon name="help-circle" size={20} color={colors.text} />
           <AppText variant="bodyStrong">Where do I find it?</AppText>
         </View>
         <AppText variant="small" color={colors.textSecondary}>
@@ -287,11 +285,7 @@ function BrandModelYear({ onDone }: { onDone: Found }) {
                 accessibilityRole="button"
                 accessibilityLabel={b.brand}
               >
-                <View style={styles.brandLogo}>
-                  <AppText variant="h3" color={colors.textOnLight}>
-                    {b.brand.slice(0, 1)}
-                  </AppText>
-                </View>
+                <Monogram name={b.brand} />
                 <AppText variant="smallStrong" align="center" numberOfLines={2}>
                   {b.brand}
                 </AppText>
@@ -319,12 +313,12 @@ function BrandModelYear({ onDone }: { onDone: Found }) {
                     : 'car-sport'
                 }
                 size={24}
-                color={colors.violet}
+                color={colors.text}
               />
               <View style={styles.flex}>
                 <AppText variant="bodyStrong">{m.model}</AppText>
                 <AppText variant="small" color={colors.textSecondary}>
-                  {m.years[m.years.length - 1]}–{m.years[0]} ·{' '}
+                  {m.years[m.years.length - 1]}–{m.years[0]},{' '}
                   {m.fuels.join(', ')}
                 </AppText>
               </View>
@@ -375,7 +369,6 @@ function BrandModelYear({ onDone }: { onDone: Found }) {
           </View>
           <Button
             title="Show parts & services"
-            iconRight="arrow-forward"
             disabled={!ready}
             onPress={() =>
               ready && onDone(buildVehicle(brand, model, year, fuel, variant))
@@ -413,7 +406,7 @@ function Steps({
   ];
   return (
     <View style={styles.steps}>
-      {items.map((s, i) => (
+      {items.map(s => (
         <Pressable
           key={s.key}
           disabled={!s.value}
@@ -424,13 +417,13 @@ function Steps({
         >
           <AppText
             variant="caption"
-            color={s.value ? colors.textOnLight : colors.textMuted}
+            color={s.value ? colors.onSelected : colors.textMuted}
           >
-            {i + 1}. {s.label.toUpperCase()}
+            {s.label}
           </AppText>
           <AppText
             variant="smallStrong"
-            color={s.value ? colors.textOnLight : colors.textMuted}
+            color={s.value ? colors.onSelected : colors.textMuted}
             numberOfLines={1}
           >
             {s.value ?? '—'}
@@ -447,27 +440,20 @@ const styles = StyleSheet.create({
   plateBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.light,
+    backgroundColor: '#FFFFFF',
     borderRadius: radius.md,
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: colors.textOnLight,
-  },
-  ind: {
-    width: 44,
-    alignSelf: 'stretch',
-    backgroundColor: '#1E3A8A',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: '#000000',
   },
   plateInput: {
     flex: 1,
-    height: 64,
-    paddingHorizontal: spacing.lg,
-    color: colors.textOnLight,
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: 2,
+    height: 68,
+    ...typography.display,
+    lineHeight: undefined,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 0,
+    color: '#000000',
+    letterSpacing: 1,
   },
   err: { marginTop: spacing.sm },
   cta: { marginTop: spacing.xl },
@@ -487,14 +473,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     minHeight: 100,
   },
-  brandLogo: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.light,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   modelRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -510,6 +488,6 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     gap: 2,
   },
-  stepDone: { backgroundColor: colors.light },
+  stepDone: { backgroundColor: colors.selected },
   note: { marginTop: spacing.xxl },
 });

@@ -17,6 +17,7 @@ import {
   Screen,
   StatusBadge,
   StatusTimeline,
+  Monogram,
 } from '../../components';
 import { colors, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
@@ -159,7 +160,7 @@ export function OrderTrackingScreen({
             progress={order.status === 'OutForDelivery' ? 0.7 : progress}
           />
           <View style={styles.mapLabel}>
-            <AppText variant="smallStrong" color={colors.textOnLight}>
+            <AppText variant="smallStrong" color={colors.onSelected}>
               {order.status === 'OutForDelivery'
                 ? 'On the way to you'
                 : 'Preparing at partner'}
@@ -172,9 +173,7 @@ export function OrderTrackingScreen({
       order.status !== 'PaymentPending' ? (
         <Card style={styles.otp}>
           <View style={styles.flex}>
-            <AppText variant="caption" color={colors.textSecondary}>
-              COMPLETION OTP
-            </AppText>
+            <AppText variant="bodyStrong">Completion OTP</AppText>
             <AppText variant="small" color={colors.textSecondary}>
               Share only when you receive it
             </AppText>
@@ -187,13 +186,11 @@ export function OrderTrackingScreen({
 
       {order.rider ? (
         <Card style={styles.person}>
-          <View style={styles.avatar}>
-            <Icon name="person" size={22} color={colors.textOnLight} />
-          </View>
+          <Monogram icon="person" />
           <View style={styles.flex}>
             <AppText variant="bodyStrong">{order.rider.name}</AppText>
             <AppText variant="small" color={colors.textSecondary}>
-              {t('Rider')} · ★ {order.rider.rating} · {order.rider.vehicle}
+              {t('Rider')}, ★ {order.rider.rating}, {order.rider.vehicle}
             </AppText>
           </View>
           <IconButton
@@ -207,15 +204,11 @@ export function OrderTrackingScreen({
       ) : null}
 
       <Card style={styles.person}>
-        <View style={styles.avatar}>
-          <AppText variant="h3" color={colors.textOnLight}>
-            {order.business.name.slice(0, 1)}
-          </AppText>
-        </View>
+        <Monogram name={order.business.name} />
         <View style={styles.flex}>
           <AppText variant="bodyStrong">{order.business.name}</AppText>
           <AppText variant="small" color={colors.textSecondary}>
-            {order.business.type} · {order.business.distanceKm} km
+            {order.business.type}, {order.business.distanceKm} km
           </AppText>
         </View>
         <IconButton
@@ -331,8 +324,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: spacing.md,
     top: spacing.md,
-    backgroundColor: colors.light,
-    borderRadius: radius.pill,
+    backgroundColor: colors.selected,
+    borderRadius: radius.sm,
     paddingHorizontal: spacing.md,
     height: 30,
     justifyContent: 'center',
@@ -341,8 +334,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.primary,
   },
   otpText: { letterSpacing: 4 },
   person: {
@@ -350,14 +341,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     marginBottom: spacing.md,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.light,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   section: { marginTop: spacing.lg, marginBottom: spacing.md },
   details: { gap: 4 },

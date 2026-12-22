@@ -9,8 +9,9 @@ import {
   Icon,
   ListRow,
   Screen,
+  Monogram,
 } from '../../components';
-import { colors, radius, spacing } from '../../theme';
+import { colors, spacing } from '../../theme';
 import { RootStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { formatPhone } from '../../utils/format';
@@ -50,15 +51,7 @@ export function AccountScreen() {
         onPress={() => navigation.navigate('EditProfile')}
         accessibilityLabel="Edit profile"
       >
-        <View style={styles.avatar}>
-          {user?.name ? (
-            <AppText variant="h2" color={colors.textOnLight}>
-              {user.name.slice(0, 1).toUpperCase()}
-            </AppText>
-          ) : (
-            <Icon name="person" size={26} color={colors.textOnLight} />
-          )}
-        </View>
+        <Monogram name={user?.name} size={56} />
         <View style={styles.flex}>
           <AppText variant="h3">{user?.name || 'Add your name'}</AppText>
           <AppText variant="small" color={colors.textSecondary}>
@@ -145,7 +138,7 @@ export function AccountScreen() {
         align="center"
         style={styles.version}
       >
-        Autozo customer app · v0.1.0
+        Autozo customer app, version 0.1.0
       </AppText>
     </Screen>
   );
@@ -154,14 +147,6 @@ export function AccountScreen() {
 const styles = StyleSheet.create({
   title: { paddingTop: spacing.md, marginBottom: spacing.lg },
   profile: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.lg,
-    backgroundColor: colors.light,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   flex: { flex: 1 },
   menu: { marginTop: spacing.lg, paddingVertical: spacing.xs },
   version: { marginTop: spacing.xxl },

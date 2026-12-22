@@ -117,15 +117,15 @@ export function OrdersScreen() {
                       color={colors.textSecondary}
                       numberOfLines={1}
                     >
-                      {i.items.map(x => x.name).join(', ') || i.note} ·{' '}
+                      {i.items.map(x => x.name).join(', ') || i.note},{' '}
                       {i.vehicle.model}
                     </AppText>
                   </View>
                 </View>
                 <View style={styles.foot}>
                   <View style={styles.quotePill}>
-                    <AppText variant="smallStrong" color={colors.violet}>
-                      {t('{n} quotes · compare', { n: i.quoteCount })}
+                    <AppText variant="smallStrong" color={colors.link}>
+                      {t('{n} quotes, compare', { n: i.quoteCount })}
                     </AppText>
                   </View>
                   <AppText variant="small" color={colors.textMuted}>
@@ -161,7 +161,7 @@ export function OrdersScreen() {
                     color={colors.textSecondary}
                     numberOfLines={1}
                   >
-                    {o.business.name} · {o.vehicle.model}
+                    {o.business.name}, {o.vehicle.model}
                   </AppText>
                 </View>
                 <AppText variant="bodyStrong">{formatINR(o.total)}</AppText>
@@ -194,7 +194,7 @@ function CatIcon({ id }: { id: Parameters<typeof categoryById>[0] }) {
   const c = categoryById(id);
   return (
     <View style={[styles.icon, { backgroundColor: c.tint }]}>
-      <Icon name={c.icon} size={20} color={colors.textOnLight} />
+      <Icon name={c.icon} size={20} color={colors.text} />
     </View>
   );
 }
@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
     paddingHorizontal: spacing.md,
     height: 28,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     justifyContent: 'center',
   },
 });

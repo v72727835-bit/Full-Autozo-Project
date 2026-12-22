@@ -45,7 +45,7 @@ const SEARCH_MODES: {
   {
     mode: 'bmy',
     icon: 'list',
-    title: 'Brand · Model · Year',
+    title: 'Brand, model and year',
     hint: 'Pick from list',
   },
 ];
@@ -98,11 +98,8 @@ export function HomeScreen({ navigation }: Props) {
     >
       <View style={styles.top}>
         <View style={styles.flex}>
-          <AppText variant="h1" style={styles.hello}>
-            <AppText variant="h1" style={styles.helloLight}>
-              Hello{' '}
-            </AppText>
-            {firstName || 'there'}
+          <AppText variant="h1">
+            {t('Hello')} {firstName || t('there')}
           </AppText>
           <Pressable
             onPress={() =>
@@ -113,14 +110,14 @@ export function HomeScreen({ navigation }: Props) {
             accessibilityRole="button"
             accessibilityLabel="Change location"
           >
-            <Icon name="location" size={15} color={colors.violet} />
+            <Icon name="location" size={15} color={colors.text} />
             <AppText
               variant="smallStrong"
               color={colors.textSecondary}
               numberOfLines={1}
             >
               {location
-                ? `${location.area || location.city} · ${location.pincode}`
+                ? `${location.area || location.city}, ${location.pincode}`
                 : 'Set your location'}
             </AppText>
             <Icon name="chevron-down" size={14} color={colors.textSecondary} />
@@ -131,12 +128,6 @@ export function HomeScreen({ navigation }: Props) {
           label="Notifications"
           badge={unread}
           onPress={() => navigation.navigate('Alerts')}
-        />
-        <IconButton
-          icon="search"
-          label="Search parts and services"
-          variant="light"
-          onPress={() => navigation.navigate('PartSearch')}
         />
       </View>
 
@@ -171,19 +162,22 @@ export function HomeScreen({ navigation }: Props) {
       />
 
       <SectionHeader title="Find what fits your vehicle" />
-      <View style={styles.searchCol}>
-        {SEARCH_MODES.map(m => (
-          <Card
+      <Card style={styles.searchCol}>
+        {SEARCH_MODES.map((m, i) => (
+          <Pressable
             key={m.mode}
+            accessibilityRole="button"
             onPress={() =>
               navigation.navigate('VehicleSearch', { mode: m.mode })
             }
-            style={styles.searchRow}
+            style={({ pressed }) => [
+              styles.searchRow,
+              i > 0 && styles.searchLine,
+              pressed && styles.rowPressed,
+            ]}
             accessibilityLabel={`Search by ${m.title}`}
           >
-            <View style={styles.searchIcon}>
-              <Icon name={m.icon} size={20} color={colors.textOnLight} />
-            </View>
+            <Icon name={m.icon} size={24} color={colors.text} />
             <View style={styles.flex}>
               <AppText variant="bodyStrong">
                 {t('Search by {x}', { x: t(m.title) })}
@@ -192,10 +186,10 @@ export function HomeScreen({ navigation }: Props) {
                 {m.hint}
               </AppText>
             </View>
-            <Icon name="arrow-forward" size={20} color={colors.textSecondary} />
-          </Card>
+            <Icon name="chevron-forward" size={18} color={colors.textMuted} />
+          </Pressable>
         ))}
-      </View>
+      </Card>
 
       <Pressable
         onPress={() => navigation.navigate('Roadside')}
@@ -203,7 +197,7 @@ export function HomeScreen({ navigation }: Props) {
         style={({ pressed }) => [styles.sos, { opacity: pressed ? 0.85 : 1 }]}
       >
         <View style={styles.sosIcon}>
-          <Icon name="warning" size={22} color={colors.bg} />
+          <Icon name="warning" size={22} color={colors.onPrimary} />
         </View>
         <View style={styles.flex}>
           <AppText variant="bodyStrong">Vehicle stopped on the road?</AppText>
@@ -215,7 +209,7 @@ export function HomeScreen({ navigation }: Props) {
       </Pressable>
 
       <SectionHeader title="All services" />
-      <View style={styles.grid}>
+      <Card style={styles.grid}>
         {CATEGORIES.map(c => (
           <CategoryTile
             key={c.id}
@@ -223,7 +217,7 @@ export function HomeScreen({ navigation }: Props) {
             onPress={() => openCategory(c)}
           />
         ))}
-      </View>
+      </Card>
 
       {active.length ? (
         <>
@@ -251,7 +245,7 @@ export function HomeScreen({ navigation }: Props) {
                 <AppText variant="bodyStrong">{formatINR(o.total)}</AppText>
               </View>
               <AppText variant="small" color={colors.textSecondary}>
-                {o.business.name} · {o.vehicle.model}
+                {o.business.name}, {o.vehicle.model}
               </AppText>
               <View style={styles.badgeRow}>
                 <StatusBadge status={o.status} categoryId={o.categoryId} />
@@ -273,8 +267,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xl,
   },
   flex: { flex: 1 },
-  hello: { fontWeight: '800' },
-  helloLight: { fontWeight: '400' },
   loc: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -283,7 +275,12 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     maxWidth: '100%',
   },
-  searchCol: { gap: spacing.sm },
+  searchCol: { padding: 0 },
+  searchLine: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  rowPressed: { backgroundColor: colors.surfaceAlt },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -299,16 +296,10 @@ const styles = StyleSheet.create({
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.lg,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-  },
-  searchIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    backgroundColor: colors.light,
-    alignItems: 'center',
-    justifyContent: 'center',
+    minHeight: 64,
   },
   sos: {
     flexDirection: 'row',
@@ -318,8 +309,6 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.dangerSoft,
-    borderWidth: 1,
-    borderColor: 'rgba(248,113,113,0.35)',
   },
   sosIcon: {
     width: 44,
@@ -329,7 +318,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', padding: spacing.xs },
   order: { marginBottom: spacing.md, gap: 4 },
   orderHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   badgeRow: { marginTop: spacing.sm },

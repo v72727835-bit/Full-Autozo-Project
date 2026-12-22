@@ -27,7 +27,7 @@ function Row({
         value={value}
         onValueChange={onChange}
         trackColor={{ true: colors.primary, false: colors.border }}
-        thumbColor={colors.light}
+        thumbColor={colors.surface}
         accessibilityLabel={title}
       />
     </View>

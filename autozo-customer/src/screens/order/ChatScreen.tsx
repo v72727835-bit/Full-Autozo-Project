@@ -119,9 +119,7 @@ export function ChatScreen({ route }: ScreenProps<'Chat'>) {
               <AppText
                 variant="caption"
                 color={
-                  item.from === 'me'
-                    ? 'rgba(255,255,255,0.75)'
-                    : colors.textMuted
+                  item.from === 'me' ? colors.onSelectedMuted : colors.textMuted
                 }
                 style={styles.time}
               >
@@ -154,7 +152,7 @@ const styles = StyleSheet.create({
   },
   them: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surface,
     borderBottomLeftRadius: 4,
   },
   time: { alignSelf: 'flex-end', marginTop: 2 },
@@ -168,7 +166,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
     overflow: 'hidden',
   },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
@@ -178,6 +178,8 @@ const styles = StyleSheet.create({
     color: colors.text,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
     paddingHorizontal: spacing.lg,
     paddingTop: 13,
     paddingBottom: 13,

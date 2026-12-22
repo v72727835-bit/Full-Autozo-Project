@@ -13,7 +13,7 @@ type Props = {
   size?: 'md' | 'sm';
 };
 
-/** Pill tag. Selected = white pill with dark text (like the reference), otherwise subtle outline. */
+/** Choice tag. Selected is ink with white text, otherwise white with a thin line. */
 export function Chip({
   label,
   selected,
@@ -22,8 +22,8 @@ export function Chip({
   tint,
   size = 'md',
 }: Props) {
-  const bg = selected ? colors.light : tint ? tint : colors.surfaceAlt;
-  const fg = selected || tint ? colors.textOnLight : colors.textSecondary;
+  const bg = selected ? colors.selected : tint ? tint : colors.surface;
+  const fg = selected ? colors.onSelected : colors.text;
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : 'text'}
@@ -35,7 +35,11 @@ export function Chip({
       style={({ pressed }) => [
         styles.chip,
         size === 'sm' && styles.sm,
-        { backgroundColor: bg, opacity: pressed ? 0.8 : 1 },
+        {
+          backgroundColor: bg,
+          borderColor: selected ? colors.selected : colors.border,
+          opacity: pressed ? 0.7 : 1,
+        },
       ]}
     >
       {icon ? (
@@ -57,9 +61,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 38,
+    height: 40,
     paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
+    borderWidth: 1,
   },
-  sm: { height: 26, paddingHorizontal: spacing.md },
+  sm: { height: 32, paddingHorizontal: spacing.md },
 });

@@ -65,7 +65,7 @@ export function ComplaintsScreen({ navigation }: ScreenProps<'Complaints'>) {
               color={colors.textSecondary}
               translate={false}
             >
-              {c.id} · {categoryById(c.categoryId).name} · {c.businessName}
+              {c.id}, {categoryById(c.categoryId).name}, {c.businessName}
             </AppText>
             <AppText variant="small" color={colors.textMuted}>
               {timeAgo(c.createdAt)}

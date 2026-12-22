@@ -59,43 +59,43 @@ export function InvoiceScreen({ route }: ScreenProps<'Invoice'>) {
       <Card tone="light" style={styles.paper}>
         <View style={styles.head}>
           <View>
-            <AppText variant="h2" color={colors.textOnLight}>
+            <AppText variant="h2" color={colors.text}>
               AUTOZO
             </AppText>
-            <AppText variant="small" color={colors.textOnLightSecondary}>
+            <AppText variant="small" color={colors.textSecondary}>
               Tax invoice
             </AppText>
           </View>
           <View style={styles.right}>
-            <AppText variant="smallStrong" color={colors.textOnLight}>
+            <AppText variant="smallStrong" color={colors.text}>
               {o.id}
             </AppText>
-            <AppText variant="small" color={colors.textOnLightSecondary}>
+            <AppText variant="small" color={colors.textSecondary}>
               {formatDateTime(o.createdAt)}
             </AppText>
           </View>
         </View>
         <View style={styles.sep} />
-        <AppText variant="caption" color={colors.textOnLightSecondary}>
-          SOLD BY
+        <AppText variant="caption" color={colors.textSecondary}>
+          Sold by
         </AppText>
-        <AppText variant="bodyStrong" color={colors.textOnLight}>
+        <AppText variant="bodyStrong" color={colors.text}>
           {o.business.name}
         </AppText>
-        <AppText variant="small" color={colors.textOnLightSecondary}>
+        <AppText variant="small" color={colors.textSecondary}>
           GSTIN: shown once partner KYC is live
         </AppText>
         <View style={styles.gap} />
-        <AppText variant="caption" color={colors.textOnLightSecondary}>
-          FOR VEHICLE
+        <AppText variant="caption" color={colors.textSecondary}>
+          For vehicle
         </AppText>
-        <AppText variant="bodyStrong" color={colors.textOnLight}>
+        <AppText variant="bodyStrong" color={colors.text}>
           {o.vehicle.brand} {o.vehicle.model}{' '}
           {o.vehicle.plateNumber
-            ? `· ${formatPlate(o.vehicle.plateNumber)}`
+            ? `(${formatPlate(o.vehicle.plateNumber)})`
             : ''}
         </AppText>
-        <AppText variant="small" color={colors.textOnLightSecondary}>
+        <AppText variant="small" color={colors.textSecondary}>
           {categoryById(o.categoryId).name}
         </AppText>
         <View style={styles.sep} />
@@ -113,7 +113,7 @@ export function InvoiceScreen({ route }: ScreenProps<'Invoice'>) {
         <Line label="Total paid" value={formatINR(o.total)} strong />
         <AppText
           variant="small"
-          color={colors.textOnLightSecondary}
+          color={colors.textSecondary}
           style={styles.method}
         >
           Paid by {o.paymentMethod?.toUpperCase()}
@@ -136,15 +136,12 @@ function Line({
     <View style={styles.line}>
       <AppText
         variant={strong ? 'h3' : 'body'}
-        color={colors.textOnLight}
+        color={colors.text}
         style={styles.flex}
       >
         {label}
       </AppText>
-      <AppText
-        variant={strong ? 'h3' : 'bodyStrong'}
-        color={colors.textOnLight}
-      >
+      <AppText variant={strong ? 'h3' : 'bodyStrong'} color={colors.text}>
         {value}
       </AppText>
     </View>
@@ -155,7 +152,11 @@ const styles = StyleSheet.create({
   paper: { marginTop: spacing.sm, padding: spacing.xl },
   head: { flexDirection: 'row', justifyContent: 'space-between' },
   right: { alignItems: 'flex-end' },
-  sep: { height: 1, backgroundColor: '#E2E2EA', marginVertical: spacing.lg },
+  sep: {
+    height: 1,
+    backgroundColor: colors.divider,
+    marginVertical: spacing.lg,
+  },
   gap: { height: spacing.md },
   line: { flexDirection: 'row', paddingVertical: 4, gap: spacing.md },
   flex: { flex: 1 },

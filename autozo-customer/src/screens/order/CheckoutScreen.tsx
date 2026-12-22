@@ -12,8 +12,9 @@ import {
   ListRow,
   PriceRow,
   Screen,
+  Monogram,
 } from '../../components';
-import { colors, radius, spacing } from '../../theme';
+import { colors, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { categoryById } from '../../mocks/catalog';
 import { useAppStore, useDefaultAddress } from '../../store/useAppStore';
@@ -69,22 +70,18 @@ export function CheckoutScreen({ route, navigation }: ScreenProps<'Checkout'>) {
       header={<Header title="Confirm booking" />}
       footer={
         <Button
-          title={t('Confirm · {amount}', { amount: formatINR(total) })}
+          title={t('Confirm for {amount}', { amount: formatINR(total) })}
           onPress={confirm}
           loading={loading}
         />
       }
     >
       <Card style={styles.biz}>
-        <View style={styles.logo}>
-          <AppText variant="h3" color={colors.textOnLight}>
-            {quote.business.name.slice(0, 1)}
-          </AppText>
-        </View>
+        <Monogram name={quote.business.name} size={48} />
         <View style={styles.flex}>
           <AppText variant="bodyStrong">{quote.business.name}</AppText>
           <AppText variant="small" color={colors.textSecondary}>
-            ★ {quote.business.rating} · {quote.business.distanceKm} km ·{' '}
+            ★ {quote.business.rating}, {quote.business.distanceKm} km,{' '}
             {quote.business.type}
           </AppText>
         </View>
@@ -100,7 +97,7 @@ export function CheckoutScreen({ route, navigation }: ScreenProps<'Checkout'>) {
           subtitle={addressText || 'No address yet'}
           onPress={() => navigation.navigate('Addresses', { pick: true })}
           right={
-            <AppText variant="smallStrong" color={colors.violet}>
+            <AppText variant="smallStrong" color={colors.link}>
               Change
             </AppText>
           }
@@ -187,14 +184,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     marginTop: spacing.sm,
-  },
-  logo: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.md,
-    backgroundColor: colors.light,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   flex: { flex: 1 },
   section: { marginTop: spacing.xxl, marginBottom: spacing.md },

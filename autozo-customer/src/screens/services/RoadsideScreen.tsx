@@ -53,7 +53,7 @@ export function RoadsideScreen({ navigation }: ScreenProps<'Roadside'>) {
         categoryId: 'towing',
         vehicle,
         items: [],
-        note: `${label}${landmark ? ` · Near ${landmark}` : ''}`,
+        note: `${label}${landmark ? `, Near ${landmark}` : ''}`,
         fulfilment: 'at_location',
       });
       navigation.replace('Quotes', { inquiryId: inq.id });
@@ -107,12 +107,12 @@ export function RoadsideScreen({ navigation }: ScreenProps<'Roadside'>) {
               <Icon
                 name={p.icon}
                 size={26}
-                color={on ? colors.textOnLight : colors.text}
+                color={on ? colors.onSelected : colors.text}
               />
               <AppText
                 variant="smallStrong"
                 align="center"
-                color={on ? colors.textOnLight : colors.text}
+                color={on ? colors.onSelected : colors.text}
               >
                 {p.label}
               </AppText>
@@ -130,7 +130,7 @@ export function RoadsideScreen({ navigation }: ScreenProps<'Roadside'>) {
         Your location
       </AppText>
       <Card tone="alt" style={styles.loc}>
-        <Icon name="navigate" size={22} color={colors.violet} />
+        <Icon name="navigate" size={22} color={colors.text} />
         <View style={styles.flex}>
           <AppText variant="bodyStrong">
             {saved
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.border,
   },
-  tileOn: { backgroundColor: colors.light, borderColor: colors.light },
+  tileOn: { backgroundColor: colors.selected, borderColor: colors.selected },
   err: { marginTop: spacing.sm },
   loc: {
     flexDirection: 'row',
@@ -227,6 +227,6 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(248,113,113,0.4)',
+    borderColor: colors.danger,
   },
 });

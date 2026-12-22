@@ -1,35 +1,70 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { radius, spacing } from '../theme';
+import { palette } from '../theme';
 import { formatPlate } from '../utils/format';
 import { AppText } from './AppText';
 
-/** Indian number plate look: white plate, black text, blue IND strip. */
+const SIZES = {
+  sm: { height: 28, strip: 18, font: 15, line: 20, ind: 7, border: 1.5 },
+  md: { height: 36, strip: 24, font: 19, line: 26, ind: 8.5, border: 2 },
+  lg: { height: 56, strip: 34, font: 29, line: 38, ind: 11, border: 2.5 },
+};
+
+/** Indian high security plate: white, black frame, chakra sticker over a blue IND. */
 export function PlateBadge({
   plate,
   size = 'md',
 }: {
   plate?: string;
-  size?: 'md' | 'sm';
+  size?: 'lg' | 'md' | 'sm';
 }) {
   if (!plate) return null;
-  const sm = size === 'sm';
+  const s = SIZES[size];
   return (
     <View
-      style={[styles.plate, sm && styles.sm]}
+      style={[styles.plate, { height: s.height, borderWidth: s.border }]}
       accessibilityLabel={`Number plate ${formatPlate(plate)}`}
     >
-      <View style={[styles.ind, sm && styles.indSm]}>
-        <AppText variant="caption" color="#FFFFFF" style={styles.indText}>
-          IND
-        </AppText>
-      </View>
+      <PlateStrip width={s.strip} font={s.ind} />
       <AppText
-        variant={sm ? 'smallStrong' : 'h3'}
-        color="#0B0B12"
-        style={styles.text}
+        variant="h3"
+        color="#000000"
+        translate={false}
+        maxFontSizeMultiplier={1}
+        numberOfLines={1}
+        style={[
+          styles.text,
+          {
+            fontSize: s.font,
+            lineHeight: s.line,
+            paddingRight: s.strip * 0.45,
+          },
+        ]}
       >
         {formatPlate(plate)}
+      </AppText>
+    </View>
+  );
+}
+
+/** Hologram and IND on the left of the plate. Also used by the plate input. */
+export function PlateStrip({ width, font }: { width: number; font: number }) {
+  return (
+    <View style={[styles.strip, { width }]}>
+      <View
+        style={[
+          styles.holo,
+          { width: font * 1.1, height: font * 1.1, borderRadius: font },
+        ]}
+      />
+      <AppText
+        variant="caption"
+        color={palette.blue}
+        translate={false}
+        maxFontSizeMultiplier={1}
+        style={{ fontSize: font, lineHeight: font * 1.4 }}
+      >
+        IND
       </AppText>
     </View>
   );
@@ -40,21 +75,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
+    flexShrink: 0,
     backgroundColor: '#FFFFFF',
-    borderRadius: radius.sm,
-    borderWidth: 1.5,
-    borderColor: '#0B0B12',
-    overflow: 'hidden',
-    height: 34,
+    borderRadius: 5,
+    borderColor: '#000000',
   },
-  sm: { height: 26 },
-  ind: {
-    backgroundColor: '#1E3A8A',
-    height: '100%',
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-  },
-  indSm: { paddingHorizontal: 4 },
-  indText: { fontSize: 9 },
-  text: { paddingHorizontal: spacing.sm, letterSpacing: 1 },
+  strip: { alignItems: 'center', justifyContent: 'center', gap: 1 },
+  holo: { backgroundColor: '#A9C3EC' },
+  text: { letterSpacing: 0.8 },
 });

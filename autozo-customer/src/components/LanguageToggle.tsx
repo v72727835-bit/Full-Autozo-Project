@@ -33,7 +33,7 @@ export function LanguageToggle() {
           >
             <AppText
               variant="smallStrong"
-              color={on ? colors.textOnLight : colors.textSecondary}
+              color={on ? colors.onSelected : colors.textSecondary}
               translate={false}
             >
               {o.label}
@@ -49,17 +49,17 @@ const styles = StyleSheet.create({
   wrap: {
     flexDirection: 'row',
     backgroundColor: colors.surface,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     padding: 3,
     marginLeft: 'auto',
   },
   opt: {
     minWidth: 44,
     height: 32,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
   },
-  on: { backgroundColor: colors.light },
+  on: { backgroundColor: colors.selected },
 });

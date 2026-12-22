@@ -125,7 +125,7 @@ export function PartSearchScreen({
             navigation.navigate('VehicleSearch', { mode: 'plate' })
           }
         >
-          <Icon name="car-sport" size={20} color={colors.violet} />
+          <Icon name="car-sport" size={20} color={colors.text} />
           <AppText
             variant="small"
             color={colors.textSecondary}
@@ -181,12 +181,12 @@ export function PartSearchScreen({
             color={colors.textMuted}
             style={styles.groupTitle}
           >
-            SERVICES
+            Services
           </AppText>
           {result.categories.map(c => (
             <Card key={c.id} style={styles.row} onPress={() => openCategory(c)}>
               <View style={[styles.icon, { backgroundColor: c.tint }]}>
-                <Icon name={c.icon} size={20} color={colors.textOnLight} />
+                <Icon name={c.icon} size={20} color={colors.text} />
               </View>
               <View style={styles.flex}>
                 <AppText variant="bodyStrong">{c.name}</AppText>
@@ -208,8 +208,8 @@ export function PartSearchScreen({
             style={styles.groupTitle}
           >
             {result.hits.length === 1
-              ? t('1 RESULT')
-              : t('{n} RESULTS', { n: result.hits.length })}
+              ? t('1 result')
+              : t('{n} results', { n: result.hits.length })}
           </AppText>
           {result.hits.map(h => {
             const c = categoryById(h.item.categoryId);
@@ -221,7 +221,7 @@ export function PartSearchScreen({
                 accessibilityLabel={`${h.item.name}, ${t('Get quotes')}`}
               >
                 <View style={[styles.icon, { backgroundColor: c.tint }]}>
-                  <Icon name={c.icon} size={20} color={colors.textOnLight} />
+                  <Icon name={c.icon} size={20} color={colors.text} />
                 </View>
                 <View style={styles.flex}>
                   <AppText variant="bodyStrong">{h.item.name}</AppText>
@@ -230,7 +230,7 @@ export function PartSearchScreen({
                     color={colors.textSecondary}
                     translate={false}
                   >
-                    {t(c.short)} ·{' '}
+                    {t(c.short)},{' '}
                     {formatRange(h.item.priceFrom, h.item.priceTo)}
                   </AppText>
                   <View style={styles.tags}>
@@ -245,7 +245,7 @@ export function PartSearchScreen({
                           variant="caption"
                           color={
                             h.matchedBy === 'partNumber'
-                              ? colors.textOnLight
+                              ? colors.onSelected
                               : colors.textSecondary
                           }
                           translate={false}
@@ -258,7 +258,7 @@ export function PartSearchScreen({
                       <View style={[styles.tag, styles.tagOn]}>
                         <AppText
                           variant="caption"
-                          color={colors.textOnLight}
+                          color={colors.onSelected}
                           translate={false}
                         >
                           {h.brand}
@@ -268,7 +268,7 @@ export function PartSearchScreen({
                   </View>
                 </View>
                 <View style={styles.cta}>
-                  <AppText variant="smallStrong" color={colors.violet}>
+                  <AppText variant="smallStrong" color={colors.link}>
                     Get quotes
                   </AppText>
                 </View>
@@ -312,11 +312,11 @@ const styles = StyleSheet.create({
   tag: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     paddingHorizontal: 8,
     height: 22,
     justifyContent: 'center',
   },
-  tagOn: { backgroundColor: colors.light, borderColor: colors.light },
+  tagOn: { backgroundColor: colors.selected, borderColor: colors.selected },
   cta: { alignSelf: 'center' },
 });

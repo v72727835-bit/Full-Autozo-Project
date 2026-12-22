@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.md,
-    borderWidth: 1.5,
+    borderWidth: 1,
     backgroundColor: colors.surface,
   },
   big: { minHeight: 60 },

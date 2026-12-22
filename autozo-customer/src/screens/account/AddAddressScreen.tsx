@@ -101,7 +101,7 @@ export function AddAddressScreen({ navigation }: ScreenProps<'AddAddress'>) {
           value={isDefault}
           onValueChange={setIsDefault}
           trackColor={{ true: colors.primary, false: colors.border }}
-          thumbColor={colors.light}
+          thumbColor={colors.surface}
         />
       </View>
     </Screen>
