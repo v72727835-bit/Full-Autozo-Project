@@ -5,6 +5,7 @@ import { resetDemo, useDb } from '../services/db';
 import { itemsFor } from '../services/store.service';
 import { Logo } from '../components/Logo';
 import { Badge, PageHeader } from '../components/ui';
+import logo from '../assets/logo.png';
 
 /** Demo only: every white label store in one list. A live build is locked to one store with VITE_STORE_SLUG. */
 export function DirectoryPage() {
@@ -13,11 +14,8 @@ export function DirectoryPage() {
     <div className="sf">
       <main className="sf-body">
         <div className="brand" style={{ padding: 0 }}>
-          <span className="brand-mark">A</span>
-          <div>
-            <strong>AUTOZO</strong>
-            <span className="small muted">White Label storefront · demo</span>
-          </div>
+          <img className="brand-logo" src={logo} alt="änshpäth" />
+          <span className="small muted">White Label storefront · demo</span>
         </div>
         <PageHeader
           title="White label stores"

@@ -3,6 +3,7 @@ import { useDb } from '../services/db';
 import { USE_MOCK } from '../services/api';
 import { isActive, logout, setOnline, visibleOffers } from '../services/rider.service';
 import { Toggle } from './ui';
+import logo from '../assets/logo.png';
 
 export function Layout() {
   const db = useDb();
@@ -25,11 +26,8 @@ export function Layout() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark">A</span>
-          <div>
-            <strong>AUTOZO</strong>
-            <span className="small muted">Rider</span>
-          </div>
+          <img className="brand-logo" src={logo} alt="änshpath Rider" />
+          <span className="small muted">Rider</span>
         </div>
         <nav>
           <div className="nav-group">

@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { DEMO_ADMIN } from '../services/admin.service';
 import { USE_MOCK } from '../services/api';
+import logo from '../assets/logo.png';
 
 export function LoginPage() {
   const { admin, login } = useAuth();
@@ -30,11 +31,11 @@ export function LoginPage() {
   return (
     <div className="login-page">
       <div className="login-hero">
-        <span className="brand-mark big">A</span>
-        <h1>AUTOZO</h1>
+        <h1><img className="brand-logo big" src={logo} alt="änshpäth" /></h1>
         <p>Super Admin for customers, business partners, riders, orders, payments and white-label businesses.</p>
       </div>
       <form className="login-card" onSubmit={submit}>
+        <img className="brand-logo login-logo" src={logo} alt="änshpäth" />
         <h2>Admin login</h2>
         <label className="field">
           <span>Email</span>

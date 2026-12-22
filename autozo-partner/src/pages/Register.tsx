@@ -5,6 +5,7 @@ import { register, RegisterForm } from '../services/partner.service';
 import { useDb } from '../services/db';
 import type { CategoryId } from '../types';
 import { Field, FilePick, Toggle } from '../components/ui';
+import logo from '../assets/logo.png';
 
 const STEPS = ['Business type', 'Business details', 'Documents', 'Bank account'];
 const GSTIN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
@@ -83,8 +84,7 @@ export function RegisterPage() {
   return (
     <div className="login-page">
       <section className="login-hero">
-        <span className="brand-mark big">A</span>
-        <h1>AUTOZO</h1>
+        <h1><img className="brand-logo big" src={logo} alt="änshpäth Supplier" /></h1>
         <h2>Join as a Business Partner</h2>
         <p>Register once for all your categories. Autozo checks your documents, then you start getting requests from customers within your service area (5 to 50 km).</p>
         <ol className="small muted" style={{ lineHeight: 1.9 }}>
@@ -92,6 +92,7 @@ export function RegisterPage() {
         </ol>
       </section>
       <div className="login-card" style={{ width: 'min(560px, 94%)', margin: '24px 0' }}>
+        <img className="brand-logo login-logo" src={logo} alt="änshpäth Supplier" />
         <div className="wizard-steps">{STEPS.map((s, i) => <span key={s} className={i <= step ? 'on' : ''} />)}</div>
         <div>
           <span className="small muted">Step {step + 1} of 4 · +91 {f.phone}</span>

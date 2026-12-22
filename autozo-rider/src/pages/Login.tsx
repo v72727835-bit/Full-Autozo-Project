@@ -5,6 +5,7 @@ import { useDb } from '../services/db';
 import { DEMO_OTP, lookupPincode, pincodeFromGps, sendOtp, startSession, verifyOtp } from '../services/rider.service';
 import type { RiderProfile } from '../types';
 import { Field } from '../components/ui';
+import logo from '../assets/logo.png';
 
 type Step = 'phone' | 'otp' | 'location';
 
@@ -54,8 +55,7 @@ export function LoginPage() {
   return (
     <div className="login-page">
       <section className="login-hero">
-        <span className="brand-mark big">A</span>
-        <h1>AUTOZO</h1>
+        <h1><img className="brand-logo big" src={logo} alt="änshpath Rider" /></h1>
         <h2>Rider</h2>
         <p>Pick up parts from Autozo shops near you, deliver them to vehicle owners with an OTP, and get your delivery fees paid to your bank.</p>
         <div className="hero-types">
@@ -63,6 +63,7 @@ export function LoginPage() {
         </div>
       </section>
       <form className="login-card" onSubmit={step === 'phone' ? onPhone : step === 'otp' ? onOtp : onLocation}>
+        <img className="brand-logo login-logo" src={logo} alt="änshpath Rider" />
         <div className="wizard-steps">{(['phone', 'otp', 'location'] as Step[]).map((s, i) => <span key={s} className={['phone', 'otp', 'location'].indexOf(step) >= i ? 'on' : ''} />)}</div>
         {step === 'phone' && (
           <>

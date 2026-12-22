@@ -50,11 +50,10 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; background: var(-
 /* Shell */
 .shell { display: flex; min-height: 100vh; }
 .sidebar { width: 248px; flex-shrink: 0; background: var(--ink900); border-right: 1px solid var(--border); padding: 18px 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-.brand { display: flex; gap: 10px; align-items: center; padding: 4px 8px 18px; }
-.brand > div { display: flex; flex-direction: column; }
-.brand strong { letter-spacing: .12em; }
-.brand-mark { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; background: linear-gradient(135deg, #e9d5ff, #f5b8f8 45%, #8b5cf6); color: #120b24; }
-.brand-mark.big { width: 64px; height: 64px; font-size: 30px; border-radius: 18px; }
+.brand { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 4px 8px 18px; }
+.brand-logo { display: block; width: 150px; height: auto; }
+.brand-logo.big { width: min(320px, 100%); }
+.brand-logo.login-logo { display: none; }
 .nav-group { margin-bottom: 14px; }
 .nav-title { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 6px 10px; }
 .nav-link { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; color: var(--text2); }
@@ -254,6 +253,7 @@ input[type=date] { color-scheme: dark; width: auto; }
   .sidebar { display: none; }
   .login-page { grid-template-columns: 1fr; }
   .login-hero { display: none; }
+  .brand-logo.login-logo { display: block; width: 190px; }
   .split { grid-template-columns: 1fr; }
   .grid-2 { grid-template-columns: 1fr; }
   .search { width: 100%; }

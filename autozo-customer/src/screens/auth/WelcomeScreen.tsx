@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import {
   AppText,
   Button,
@@ -32,10 +32,12 @@ export function WelcomeScreen({ navigation }: ScreenProps<'Welcome'>) {
       }
     >
       <View style={styles.brandRow}>
-        <View style={styles.logo}>
-          <Icon name="car-sport" size={22} color={colors.textOnLight} />
-        </View>
-        <AppText variant="h2">AUTOZO</AppText>
+        <Image
+          source={require('../../assets/logo.png')}
+          style={styles.logo}
+          resizeMode="contain"
+          accessibilityLabel="änshpäth User Portal"
+        />
         <LanguageToggle />
       </View>
 
@@ -84,12 +86,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   logo: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: colors.light,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 156,
+    height: 64,
   },
   hero: {
     marginTop: spacing.xxl,
