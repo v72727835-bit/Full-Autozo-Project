@@ -9,7 +9,7 @@ React Native CLI 0.87 (no Expo), TypeScript, React Navigation 7, Zustand.
 | --- | --- |
 | App opens | `Welcome` |
 | Mobile number | `PhoneLogin` |
-| OTP (Firebase) | `VerifyOtp` |
+| OTP | `VerifyOtp` |
 | GPS + pincode auto fill (manual pincode allowed) | `LocationSetup` |
 | One screen, half Business Partner / half Customer | `Gateway` → `BusinessPartner` (partner app info) |
 | Customer home: vehicle card, search, all categories, roadside SOS | `Home` (tab) |
@@ -46,7 +46,8 @@ npm run android      # needs Android SDK + emulator/device
 cd ios && bundle install && bundle exec pod install && cd .. && npm run ios   # macOS only
 ```
 
-Demo login: any valid mobile number, OTP **123456**.
+The app talks to `https://anshpath.com/api` (`src/config/env.ts`). There is no demo login: without an SMS
+account, add test numbers with a fixed OTP in the admin panel under Connections.
 
 Checks:
 
@@ -56,34 +57,30 @@ npm run lint
 npm test             # validators, vehicle lookup and the full inquiry → payment flow
 ```
 
-## What is mocked (and how to switch to real)
+## Where the data comes from
 
-Everything in `src/services/*` has the final function signatures. Each function notes the backend endpoint it maps to.
-
-| Area | Today | To make it real |
-| --- | --- | --- |
-| OTP | Demo OTP `123456` | Put `google-services.json` in `android/app/` (and `GoogleService-Info.plist` for iOS), set `USE_FIREBASE_OTP: true` in `src/config/env.ts`. Backend needs a `POST /auth/phone { firebaseIdToken }` endpoint (current backend only has identifier + password login). |
-| GPS → pincode | Real device GPS; reverse-geocode is mocked unless a key is set | Set `GOOGLE_MAPS_API_KEY` (Geocoding API) in `env.ts`. |
-| Vehicle master DB, plate & VIN decode | `src/mocks/vehicles.ts` | Client's licensed provider (registration lookup / VIN decoder / TecDoc-style catalogue). Swap bodies in `vehicle.service.ts` and `catalog.service.ts`. |
-| Inquiry, quotes, booking, orders, notifications, chat | In-memory store in `marketplace.service.ts`; paid orders move one status every 12 s so tracking looks live | New backend endpoints listed in comments, push/socket for status. |
-| Payment | Simulated success |
-| Complaints | In-memory; an open complaint moves to "In review" after 20 s | `POST /complaints` with photo upload, support panel replies. | Backend Razorpay order + signature verify (already in the existing backend). |
-| Live map | Stylised route (`RouteMap`) | `react-native-maps` + rider GPS once the Maps key is set. |
-
-Set `USE_MOCK_API` in `src/config/env.ts` once endpoints are ready. Never commit keys: `google-services.json` and `.env*` are git-ignored.
+| Area | Source |
+| --- | --- |
+| Login | OTP from `anshpath-api`, by SMS once an SMS account is connected |
+| GPS to pincode | Phone GPS, matched with the pincode list on the server |
+| Brand, model, year | The admin's vehicle list |
+| Number plate and VIN | The licensed provider connected by the admin. Until then the customer picks brand and model |
+| Requests, quotes, bookings, chat, complaints | `anshpath-api` |
+| Payment | The payment page of the connected Razorpay or Cashfree account, or cash |
+| Live map | OpenStreetMap pictures and the rider's shared location |
 
 ## Structure
 
 ```
 src/
-  config/env.ts            app config & placeholders
+  config/env.ts            server address
   theme/                   colours (contrast-checked), type scale, spacing
   components/              Button, Input, Card, Chip, OtpInput, SegmentedTabs, PlateBadge,
-                           VehicleHero, FitmentList, StatusTimeline, RouteMap, States…
+                           VehicleHero, FitmentList, StatusTimeline, States…
   navigation/              RootNavigator (auth → location → gateway → app), MainTabs, types
   screens/                 auth, gateway, home, vehicle, inquiry, services, order, account
-  services/                auth, location, vehicle, catalog, marketplace (typed, swappable)
-  mocks/                   vehicle master data, categories, catalogue, partners
+  services/                auth, location, vehicle, catalog, marketplace (calls to the server)
+  data/                    fixed lists such as categories
   store/useAppStore.ts     user, location, vehicles, addresses, settings (persisted)
   types/models.ts          shared domain types
 ```

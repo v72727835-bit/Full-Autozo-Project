@@ -1,7 +1,7 @@
 # Autozo Super Admin (new, web only)
 
 A fresh web admin panel for the new Autozo app (customer app in `autozo-customer/`, PR #84).
-It does not touch the old `autozo-admin/` and is not part of the deploy workflow yet.
+It does not touch the old `autozo-admin/`; it is deployed to admin.anshpath.com.
 
 Stack: Vite + React 18 + TypeScript + React Router (hash routes, so the build works from any static host).
 
@@ -14,7 +14,12 @@ npm run dev        # http://localhost:5180
 npm run build      # static files in dist/
 ```
 
-Demo login: `admin@autozo.in` / `Admin@123` (there is also a "Fill demo login" button).
+All data comes from the common server, `anshpath-api`. While developing, start it first; the dev
+server here sends `/api` to it. There are no demo logins. Without an SMS account, add test numbers
+with a fixed OTP in the admin panel under Connections.
+
+First visit: the page asks for the setup code (GitHub secret `ANSHPATH_SETUP_CODE`) and creates the
+owner's login. After that the code is not used again.
 
 ## Screens
 
@@ -30,15 +35,16 @@ Demo login: `admin@autozo.in` / `Admin@123` (there is also a "Fill demo login" b
 | Notifications | Two-way: inbox with replies, send to all / customers / partners / riders with templates and phone preview |
 | Payments | By status and date range, totals per gateway (Autozo and white-label gateways) |
 | Settlements | Partner and rider payouts, mark as settled (one or many), bank details and auto update |
-| Vehicle Master | Brand → model → years → fuel → variants, add model; licensed data provider not connected yet |
+| Vehicle Master | Brand → model → years → fuel → variants, add model. The list is a starting point to correct and extend |
 | Categories & Status | Turn categories on/off, status steps and the extra step per category |
 | White Label | Own logo, own payment gateway, own GST, rider payment, 5-50 km area, bank auto update, setup checklist, go live / pause |
 | Settings | Quote expiry, GST, delivery fee, service area limits, rider pay per delivery, OTP length, support contact |
 
 Every list has search, sort (click a column), pages and CSV export.
 
-## Demo data vs real
+## Real money and private data
 
-- All data comes from `src/mocks/data.ts` (same businesses and vehicles as the customer app's mocks). Changes made in the panel last until the page is reloaded.
-- Nothing sends real notifications, moves money or calls a gateway.
-- To connect the backend, set `VITE_API_BASE_URL` (see `.env.example`). Screens only call `src/services/admin.service.ts`; planned routes are in `src/services/api.ts`.
+- A settlement can be marked paid only for a verified bank account and with the bank's UTR.
+- A white label store's private data opens only with a written reason, for 60 minutes. It is logged and
+  the store owner is told.
+- SMS, WhatsApp, payment and vehicle data accounts are entered on the Connections page.

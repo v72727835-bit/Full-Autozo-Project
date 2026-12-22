@@ -22,9 +22,11 @@ function backup() {
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.db')).sort().slice(0, -14)) fs.rmSync(path.join(dir, f));
 }
 
-/** Approved stores' own domains for the server's certificate script, and its answer back. */
+/** Web addresses of approved stores for the server's certificate script (store-domains.sh), and its answer back. */
 function domains() {
-  const want = app.stores.find({ status: 'Live' }).filter((s) => s.domain); const file = path.join(cfg.dataDir, 'domains.txt'); const text = want.map((s) => s.domain).sort().join('\n');
+  // A paused store keeps its address: its page tells customers that it is closed for now.
+  const open = [...app.stores.find({ status: 'Live' }), ...app.stores.find({ status: 'Paused' })]; const want = open.filter((s) => s.domain);
+  const file = path.join(cfg.dataDir, 'domains.txt'); const text = [...open.map((s) => `${s.slug}.${cfg.baseDomain}`), ...want.map((s) => s.domain)].sort().join('\n');
   if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) fs.writeFileSync(file, text);
   const live = path.join(cfg.dataDir, 'domains-live.txt'); if (!fs.existsSync(live)) return;
   const ready = new Set(fs.readFileSync(live, 'utf8').split('\n'));
