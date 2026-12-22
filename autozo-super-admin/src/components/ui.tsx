@@ -4,8 +4,8 @@ import { Icon } from './Icon';
 import { link } from '../services/live';
 import type { OrderStatus } from '../types';
 
-export function Badge({ value, tone }: { value: string; tone?: Tone }) {
-  const label =
+export function Badge({ value, tone, text }: { value: string; tone?: Tone; /** Other words for the same state. */ text?: string }) {
+  const label = text ??
     (STATUS_LABEL as Record<string, string>)[value] ??
     ({ in_stock: 'In stock', limited: 'Limited', out_of_stock: 'Out of stock', InReview: 'In review', OnDelivery: 'On delivery', Uploaded: 'To check', Requested: 'To decide', Review: 'To approve', AtPickup: 'At pickup', PickedUp: 'Picked up', AtDrop: 'At drop' } as Record<string, string>)[value] ??
     value;
@@ -109,7 +109,8 @@ export function Drawer({ open, title, onClose, children, footer }: { open: boole
   );
 }
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+export function Field({ label, children, group }: { label: string; children: ReactNode; /** For a set of buttons: a label would name only the first one. */ group?: boolean }) {
+  if (group) return <div className="field" role="group" aria-label={label}><span>{label}</span>{children}</div>;
   return (
     <label className="field">
       <span>{label}</span>

@@ -68,7 +68,7 @@ export function OrdersPage() {
             { key: 'veh', label: 'Vehicle', value: (x) => `${x.vehicle.brand} ${x.vehicle.model} ${x.vehicle.plateNumber ?? ''}`, render: (x) => <span className="small">{x.vehicle.brand} {x.vehicle.model}<div className="muted">{x.vehicle.plateNumber}</div></span> },
             { key: 'total', label: 'Total', num: true, value: (x) => x.total, render: (x) => inr(x.total) },
             { key: 'pay', label: 'Payment', value: (x) => x.paymentMethod, render: (x) => <>{PAY[x.paymentMethod] ?? 'Not chosen'}<div className="small muted">{x.paid ? 'Paid' : 'Not paid'}</div></> },
-            { key: 'status', label: 'Status', value: (x) => x.status, render: (x) => <><Badge value={x.status} />{x.otpLocked && <div className="small muted">OTP locked</div>}</> },
+            { key: 'status', label: 'Status', value: (x) => x.status, render: (x) => <><Badge value={x.status} text={x.status === 'Paid' && x.paymentMethod === 'cod' ? 'Confirmed' : undefined} />{x.otpLocked && <div className="small muted">OTP locked</div>}</> },
           ]}
         />
       </Card>

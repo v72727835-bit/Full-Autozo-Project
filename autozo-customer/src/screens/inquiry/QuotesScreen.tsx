@@ -209,7 +209,7 @@ export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
             open
               ? data.inquiry.askedCount
                 ? t(
-                    '{n} partners near you have your request. Prices show here as they reply, and you get an alert.',
+                    'Shops with your request: {n}. Prices show here as they reply, and you get an alert.',
                     { n: data.inquiry.askedCount },
                   )
                 : 'We have no partner for this work in your area. Our team can see your request and is looking for one.'

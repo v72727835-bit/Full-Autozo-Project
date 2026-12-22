@@ -136,7 +136,9 @@ function VehicleCard() {
                 <option value="">Brand</option>{brands.map((b) => <option key={b}>{b}</option>)}
               </select>
               <select className="input" aria-label="Model" disabled={!brand} value={modelId} onChange={(e) => { setModelId(e.target.value); setYear(''); setFuel(''); }}>
-                <option value="">Model</option>{models.filter((x) => x.brand === brand).map((x) => <option key={x.id} value={x.id}>{x.model}</option>)}
+                <option value="">Model</option>{(['Car', 'Bike', 'Commercial'] as const).map((k) => ({ k, list: models.filter((x) => x.brand === brand && x.type === k).sort((a, b) => a.model.localeCompare(b.model)) })).filter((g) => g.list.length).map((g) => (
+                  <optgroup key={g.k} label={{ Car: 'Cars', Bike: 'Bikes and scooters', Commercial: 'Trucks, autos and buses' }[g.k]}>{g.list.map((x) => <option key={x.id} value={x.id}>{x.model}</option>)}</optgroup>
+                ))}
               </select>
               <select className="input" aria-label="Year" disabled={!m} value={year} onChange={(e) => setYear(e.target.value)}>
                 <option value="">Year</option>{years.map((y) => <option key={y}>{y}</option>)}

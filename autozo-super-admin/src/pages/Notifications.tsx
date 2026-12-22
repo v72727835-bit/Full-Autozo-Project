@@ -70,8 +70,8 @@ export function NotificationsPage() {
         <div className="grid-2">
           <Card title="New message">
             <form className="stack" onSubmit={send}>
-              <Field label="Send to"><div className="seg">{(['All', 'Customers', 'Partners', 'Riders', 'Stores'] as Audience[]).map((a) => <button type="button" key={a} className={a === audience ? 'seg-btn active' : 'seg-btn'} onClick={() => setAudience(a)}>{a}</button>)}</div></Field>
-              <Field label="Start from"><div className="row gap-sm wrap">{TEMPLATES.map((t) => <button type="button" key={t.title} className="chip btn-chip" onClick={() => setF(t)}>{t.title}</button>)}</div></Field>
+              <Field group label="Send to"><div className="seg">{(['All', 'Customers', 'Partners', 'Riders', 'Stores'] as Audience[]).map((a) => <button type="button" key={a} className={a === audience ? 'seg-btn active' : 'seg-btn'} onClick={() => setAudience(a)}>{a}</button>)}</div></Field>
+              <Field group label="Start from"><div className="row gap-sm wrap">{TEMPLATES.map((t) => <button type="button" key={t.title} className="chip btn-chip" onClick={() => setF(t)}>{t.title}</button>)}</div></Field>
               <Field label="Title"><input className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={60} /></Field>
               <Field label={`Message (${f.body.length} of 240)`}><textarea className="input" rows={4} value={f.body} maxLength={240} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
               <button className="btn primary" disabled={!may || !f.title.trim() || !f.body.trim()}>Send to {reach}</button>

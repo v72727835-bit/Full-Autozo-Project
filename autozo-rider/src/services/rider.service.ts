@@ -68,24 +68,43 @@ export const setBankAutoUpdate = (v: boolean) => send('setBankAutoUpdate', { v }
 
 /* ---------------- Live location ---------------- */
 
-let last = 0;
 export type Sharing = 'off' | 'waiting' | 'on' | 'blocked';
 /** Sends the phone's GPS point every 20 seconds while the rider is online or on a job. */
 export function useShareLocation(on: boolean): Sharing {
-  const [state, setState] = useState<Sharing>('off');
+  const [state, setState] = useState<Sharing>(on ? share.state : 'off');
   useEffect(() => {
-    if (!on) return setState('off');
-    if (!navigator.geolocation) return setState('blocked');
-    setState('waiting');
-    const id = navigator.geolocation.watchPosition((p) => {
-      setState('on');
-      if (Date.now() - last < 20_000) return;
-      last = Date.now();
-      void send('setLocation', { lat: p.coords.latitude, lng: p.coords.longitude }, undefined, true);
-    }, (e) => setState(e.code === e.PERMISSION_DENIED ? 'blocked' : 'waiting'), { enableHighAccuracy: true, maximumAge: 10_000 });
-    return () => navigator.geolocation.clearWatch(id);
+    if (!on) { setState('off'); return undefined; }
+    setState(share.state);
+    share.listeners.add(setState);
+    if (share.listeners.size === 1) startSharing();
+    return () => { share.listeners.delete(setState); if (!share.listeners.size) stopSharing(); };
   }, [on]);
   return state;
+}
+
+/** One watcher for the whole page, however many places show its state. */
+const share = { state: 'waiting' as Sharing, listeners: new Set<(s: Sharing) => void>(), watch: 0, timer: 0, at: undefined as { lat: number; lng: number } | undefined, sent: 0 };
+const tell = (s: Sharing) => { share.state = s; share.listeners.forEach((f) => f(s)); };
+const post = (gap: number) => {
+  if (!share.at || Date.now() - share.sent < gap) return;
+  share.sent = Date.now();
+  void send('setLocation', share.at, undefined, true);
+};
+function startSharing() {
+  if (!navigator.geolocation) return tell('blocked');
+  tell('waiting');
+  share.watch = navigator.geolocation.watchPosition((p) => {
+    share.at = { lat: p.coords.latitude, lng: p.coords.longitude };
+    tell('on');
+    post(20_000);
+  }, (e) => tell(e.code === e.PERMISSION_DENIED ? 'blocked' : 'waiting'), { enableHighAccuracy: true, maximumAge: 10_000 });
+  // The phone reports only movement. A rider who waits must still count as here.
+  share.timer = window.setInterval(() => post(60_000), 15_000);
+}
+function stopSharing() {
+  navigator.geolocation?.clearWatch(share.watch);
+  window.clearInterval(share.timer);
+  share.state = 'waiting'; share.at = undefined;
 }
 
 /* ---------------- Jobs ---------------- */

@@ -123,7 +123,7 @@ export function PartnersPage() {
               {['Authorised dealer', 'Distributor', 'Retailer', 'Garage', 'Washing centre', 'Battery dealer', 'Tyre dealer', 'Towing', 'RTO agent', 'Insurance advisor'].map((t) => <option key={t}>{t}</option>)}
             </select>
           </Field>
-          <Field label="Categories">
+          <Field group label="Categories">
             <div className="row gap-sm wrap">
               {db.categories.map((c) => (
                 <label key={c.id} className="check-chip">

@@ -73,6 +73,8 @@ export interface Order {
   subtotal: number; deliveryFee: number; gst: number; total: number; status: OrderStatus; timeline: { status: OrderStatus; at: string; by: By; note?: string }[];
   paymentMethod: string; paid: boolean; deliveryOtp: string; otpTries: number; otpChecked: boolean; address: string; area: string; pincode: string; lat: number; lng: number; distanceKm: number;
   slot?: string; jobId?: string; riderId?: string; proofs: Proof[]; oldBatteryPicked?: boolean; createdAt: string; rating?: number; review?: string; commission: number; selfDelivery?: boolean; settled?: boolean;
+  /** Pieces taken from the partner's list when they accepted. They go back if the order is cancelled. */
+  taken?: { itemId: string; qty: number }[];
 }
 
 export type Flow = 'delivery' | 'service' | 'rto';
@@ -127,7 +129,7 @@ export interface FileRec { id: string; owner: string; name: string; mime: string
 export interface Audit { id: string; actor: string; actorName: string; action: string; target: string; note?: string; at: string }
 export interface Plan { id: string; name: string; price: number; months: number; registrationFee: number; commissionPercent: number; active: boolean }
 export interface Sent { id: string; audience: string; title: string; body: string; sentAt: string; reach: number }
-export interface MasterModel { id: string; brand: string; model: string; type: string; yearFrom: number; yearTo: number; fuels: string[]; variants: string[]; engine: string; partsMapped: number }
+export interface MasterModel { id: string; brand: string; model: string; type: string; yearFrom: number; /** 0 = still sold. */ yearTo: number; fuels: string[]; variants: string[]; engine: string; partsMapped: number }
 export interface Access { id: string; adminId: string; storeId: string; reason: string; until: string }
 
 export interface Settings {

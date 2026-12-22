@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { baseDocuments } from '../mocks/data';
+import { baseDocuments } from '../data/lists';
 import { logout, register, RegisterForm } from '../services/rider.service';
 import { upload, useDb, useStatus } from '../services/db';
 import { Wait } from '../App';
@@ -85,7 +85,7 @@ export function RegisterPage() {
         <h2>Join as a Rider</h2>
         <p>Register once. We check your documents, then you get delivery jobs from shops inside your work area (5 to 50 km).</p>
         <ol className="small muted" style={{ lineHeight: 1.9 }}>
-          {STEPS.map((s, i) => <li key={s} style={{ color: i === step ? 'var(--mint)' : undefined }}>{s}</li>)}
+          {STEPS.map((s, i) => <li key={s} style={{ color: '#fff', opacity: i === step ? 1 : 0.65, fontWeight: i === step ? 700 : 400 }}>{s}</li>)}
         </ol>
       </section>
       <div className="login-card" style={{ width: 'min(560px, 94%)', margin: '24px 0' }}>
@@ -99,11 +99,11 @@ export function RegisterPage() {
         {step === 0 && (
           <div className="form-grid">
             <Field label="Full name (as on driving licence)" error={err('name')} className="full"><input className="input" value={f.name} onChange={(e) => set('name', e.target.value)} /></Field>
-            <Field label="Vehicle" className="full">
+            <Field group label="Vehicle" className="full">
               <div className="choice-grid">
                 {VEHICLES.map((v) => (
-                  <button type="button" key={v.type} className={`choice ${f.vehicleType === v.type ? 'on' : ''}`} onClick={() => set('vehicleType', v.type)}>
-                    <span>{f.vehicleType === v.type ? '✓ ' : ''}{v.type}</span>
+                  <button type="button" key={v.type} aria-pressed={f.vehicleType === v.type} className={`choice ${f.vehicleType === v.type ? 'on' : ''}`} onClick={() => set('vehicleType', v.type)}>
+                    <span>{v.type}</span>
                     <small>{v.note}</small>
                   </button>
                 ))}

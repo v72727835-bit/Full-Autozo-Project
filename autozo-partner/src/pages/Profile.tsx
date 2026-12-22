@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDb } from '../services/db';
 import { logout, removeCategory, requestCategory, updateProfile, uploadDocument } from '../services/partner.service';
-import { CATEGORIES, categoryName } from '../mocks/data';
+import { CATEGORIES, categoryName } from '../data/lists';
 import { date } from '../lib';
 import { Icon } from '../components/Icon';
 import { Badge, Card, Field, FilePick, KV, PageHeader } from '../components/ui';
@@ -67,7 +67,7 @@ export function ProfilePage() {
       <Card title="Categories">
         <p className="small muted" style={{ marginTop: 0 }}>Adding a category needs our approval. You get requests only in the categories marked active.</p>
         <div className="choice-grid">
-          {CATEGORIES.filter((c) => c.id !== 'accessories').map((c) => {
+          {CATEGORIES.map((c) => {
             const on = p.categories.includes(c.id);
             const wait = pending.includes(c.id);
             return (

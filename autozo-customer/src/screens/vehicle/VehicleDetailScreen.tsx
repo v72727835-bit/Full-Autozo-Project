@@ -44,7 +44,7 @@ export function VehicleDetailScreen({
     <Screen
       header={
         <Header
-          title="Vehicle found"
+          title="Parts and services"
           right={
             <IconButton
               icon={saved ? 'bookmark' : 'bookmark-outline'}
@@ -78,16 +78,7 @@ export function VehicleDetailScreen({
         )
       }
     >
-      <VehicleHero
-        vehicle={vehicle}
-        caption={
-          vehicle.plateNumber
-            ? 'Matched by number plate'
-            : vehicle.vin
-            ? 'Matched by VIN'
-            : 'Selected model'
-        }
-      />
+      <VehicleHero vehicle={vehicle} />
 
       <View style={styles.stats}>
         {vehicle.engine ? (

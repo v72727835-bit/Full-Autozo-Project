@@ -146,6 +146,19 @@ test('marketplace: request, quote, booking, payment, rider, OTP, settlement, rat
   assert.equal((await ok('/partner/state', partner)).partner.rating, 4); assert.equal((await ok('/rider/state', rider)).rider.rating, 5);
 });
 
+test('a sold part leaves the partner stock and comes back when the order is cancelled', async () => {
+  const pieces = async () => (await ok('/partner/state', partner)).catalog.find((x: any) => x.partNumber === '55810-M68P00').stockQty;
+  const had = await pieces();
+  await ok('/customer/do/createInquiry', customer, { categoryId: 'spare_parts', vehicle: CAR, items: [{ id: 'p1', name: 'Brake pads', categoryId: 'spare_parts' }], fulfilment: 'delivery', pincode: '221001', at: NEAR });
+  const lead = (await ok('/partner/state', partner)).leads.find((x: any) => x.status === 'New');
+  await ok('/partner/do/sendQuote', partner, { leadId: lead.id, quote: { price: 1450, deliveryFee: 0, etaMins: 60, partNumber: '55810-m68p00', stock: 'in_stock', warrantyMonths: 0 } });
+  const quote = (await ok('/customer/state', customer)).inquiries.flatMap((x: any) => x.quotes).find((x: any) => x.price === 1450);
+  const id = (await ok('/customer/do/bookQuote', customer, { quoteId: quote.id, address: 'House 4, Lanka' })).result.id;
+  assert.equal(await pieces(), had);
+  await ok('/partner/do/advanceOrder', partner, { orderId: id }); assert.equal(await pieces(), had - 1);
+  await ok('/customer/do/cancelOrder', customer, { orderId: id, reason: 'Changed my mind' }); assert.equal(await pieces(), had);
+});
+
 test('five wrong OTPs lock an order until support opens it', async () => {
   const o = app.orders.need(orderId); o.status = 'OutForDelivery'; o.jobId = undefined; o.otpTries = 0; app.orders.save(o);
   const wrong = o.deliveryOtp === '1111' ? '2222' : '1111';

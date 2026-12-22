@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDb } from '../services/db';
 import { markAlertRead, markConversationRead, sendMessage } from '../services/partner.service';
-import { categoryName } from '../mocks/data';
+import { categoryName } from '../data/lists';
 import { dateTime, timeAgo } from '../lib';
 import type { Alert, CategoryId } from '../types';
 import { Icon, IconName } from '../components/Icon';

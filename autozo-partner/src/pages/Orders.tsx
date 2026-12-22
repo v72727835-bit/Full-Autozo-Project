@@ -5,7 +5,7 @@ import {
   addProof, advanceOrder, blockers, cancelOrder, checkDeliveryOtp, nextStatus, openChat, riderJob, setOldBatteryPicked,
 } from '../services/partner.service';
 import { link } from '../services/live';
-import { categoryName } from '../mocks/data';
+import { categoryName } from '../data/lists';
 import { dateTime, EXTRA_STEP, inr, kindOf, LABEL, needsOtp, NEXT_ACTION, PROOF_RULES, STEP_LABEL, statusLabel, timeAgo } from '../lib';
 import { ORDER_FLOW } from '../types';
 import type { Order } from '../types';
@@ -97,7 +97,7 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
       </div>
       {o.status !== 'Cancelled' && (
         <div className="stepper">
-          {steps.map((s, i) => <div key={s} className={`s ${i < at || o.status === 'Closed' ? 'done' : i === at ? 'now' : ''}`}><i />{STEP_LABEL[kind][s]}</div>)}
+          {steps.map((s, i) => <div key={s} className={`s ${i < at || o.status === 'Closed' ? 'done' : i === at ? 'now' : ''}`}><i />{statusLabel(o, s)}</div>)}
         </div>
       )}
 
@@ -138,7 +138,7 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
       {next && o.status !== 'Received' && o.status !== 'OutForDelivery' && (
         <div className="action-box">
           <strong>Next: {STEP_LABEL[kind][next]}</strong>
-          {o.categoryId === 'rto' && o.status === 'Paid' && (
+          {kindOf(o.categoryId) === 'document' && o.status === 'Paid' && (
             <FilePick label="Signed forms / documents" accept="image/*,application/pdf" file={o.proofs.find((p) => p.kind === 'document')?.name} onPick={(f) => addProof(o.id, 'document', f)} />
           )}
           {kind === 'product' && o.status === 'Processing' ? (
@@ -195,7 +195,7 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
           [o.categoryId === 'towing' ? 'Pickup and drop' : kind === 'product' ? 'Deliver to' : 'Address', o.address],
           ['Slot', o.slot ?? (kind === 'product' ? 'As quoted' : 'Not fixed')],
           ...(o.rider ? [['Rider', `${o.rider.name}, ${o.rider.vehicle}`] as [string, string]] : []),
-          ['Payment', LABEL[o.paymentMethod]],
+          ['Payment', paid || o.paymentMethod === 'cod' ? LABEL[o.paymentMethod] : 'Not paid yet'],
         ]} />
         {o.status !== 'Cancelled' && o.status !== 'Received' && (
           <button className="btn mint-outline small" style={{ alignSelf: 'flex-start' }} onClick={async () => { const id = await openChat(o.id); if (id) nav(`/messages?chat=${id}`); }}>Chat with customer</button>

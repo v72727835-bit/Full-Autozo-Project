@@ -86,7 +86,13 @@ export function GarageScreen() {
                 }`}
               >
                 <Icon
-                  name={v.type === 'Bike' ? 'bicycle' : 'car-sport'}
+                  name={
+                    v.type === 'Bike'
+                      ? 'bicycle'
+                      : v.type === 'Commercial'
+                      ? 'bus'
+                      : 'car-sport'
+                  }
                   size={26}
                   color={on ? colors.text : colors.textSecondary}
                 />

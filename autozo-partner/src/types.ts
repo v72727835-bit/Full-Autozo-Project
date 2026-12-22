@@ -14,7 +14,9 @@ export type CategoryId =
   | 'rto'
   | 'insurance'
   | 'warranty'
-  | 'accessories';
+  | 'accessories'
+  | 'finance'
+  | 'dealer';
 
 export interface Category {
   id: CategoryId;

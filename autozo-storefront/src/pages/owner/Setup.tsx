@@ -58,7 +58,7 @@ export function SetupPage() {
             <div key={d.id} className="stack doc-row">
               <div className="row between"><strong>{d.name}{d.required ? '' : ' (optional)'}</strong><Badge value={d.status} label={d.status === 'Uploaded' ? 'Being checked' : undefined} /></div>
               {d.status === 'Rejected' && d.note && <span className="error small">{d.note}</span>}
-              {d.status === 'Verified' ? <a className="link small" href={link(d.url)} target="_blank" rel="noreferrer">Open {d.file}</a> : <FilePick label={d.file ? 'Uploaded' : 'Photo or PDF'} accept="image/jpeg,image/png,image/webp,application/pdf" file={d.file} onPick={(f) => void saveWithFile('uploadDocument', { docId: d.id }, 'fileId', f, `${d.name} uploaded.`)} />}
+              {d.status === 'Verified' ? <a className="link small" href={link(d.url)} target="_blank" rel="noreferrer">Open {d.file}</a> : <FilePick label={d.file ? 'Uploaded' : 'Choose a file'} hint="Photo or PDF" accept="image/jpeg,image/png,image/webp,application/pdf" file={d.file} onPick={(f) => void saveWithFile('uploadDocument', { docId: d.id }, 'fileId', f, `${d.name} uploaded.`)} />}
             </div>
           ))}
         </div>

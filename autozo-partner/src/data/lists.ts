@@ -12,6 +12,8 @@ export const CATEGORIES: Category[] = [
   { id: 'insurance', name: 'Insurance', kind: 'document', description: 'Renewal, compare and claim help' },
   { id: 'warranty', name: 'Extended Warranty', kind: 'document', description: 'Extended warranty plans' },
   { id: 'accessories', name: 'Accessories', kind: 'product', description: 'Car and bike accessories' },
+  { id: 'finance', name: 'Vehicle Finance', kind: 'document', description: 'New and used vehicle loans, refinance' },
+  { id: 'dealer', name: 'Car & Bike Dealers', kind: 'document', description: 'Buy, sell or exchange a vehicle' },
 ];
 
 export const categoryName = (id: CategoryId) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
@@ -25,8 +27,11 @@ export const PARTNER_TYPES: { type: string; categories: CategoryId[] }[] = [
   { type: 'Tyre dealer', categories: ['tyres'] },
   { type: 'Battery & alternator', categories: ['battery'] },
   { type: 'Towing & roadside', categories: ['towing'] },
+  { type: 'Accessories shop', categories: ['accessories'] },
   { type: 'RTO agent', categories: ['rto'] },
   { type: 'Insurance advisor', categories: ['insurance', 'warranty'] },
+  { type: 'Loan / finance agent', categories: ['finance'] },
+  { type: 'Car / bike dealer', categories: ['dealer'] },
 ];
 
 export const baseDocuments = (cats: CategoryId[]): PartnerDocument[] => [

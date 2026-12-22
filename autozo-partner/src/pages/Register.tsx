@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { CATEGORIES, PARTNER_TYPES, baseDocuments } from '../mocks/data';
+import { CATEGORIES, PARTNER_TYPES, baseDocuments } from '../data/lists';
 import { logout, register, RegisterForm } from '../services/partner.service';
 import { upload, useDb, useStatus } from '../services/db';
 import { Wait } from '../App';
@@ -93,7 +93,7 @@ export function RegisterPage() {
         <h2>Join as a Business Partner</h2>
         <p>Register once for all your categories. änshpäth checks your documents, then you start getting requests from customers within your service area (5 to 50 km).</p>
         <ol className="small muted" style={{ lineHeight: 1.9 }}>
-          {STEPS.map((s, i) => <li key={s} style={{ color: i === step ? 'var(--mint)' : undefined }}>{s}</li>)}
+          {STEPS.map((s, i) => <li key={s} style={{ color: '#fff', opacity: i === step ? 1 : 0.65, fontWeight: i === step ? 700 : 400 }}>{s}</li>)}
         </ol>
       </section>
       <div className="login-card" style={{ width: 'min(560px, 94%)', margin: '24px 0' }}>
@@ -106,20 +106,20 @@ export function RegisterPage() {
 
         {step === 0 && (
           <>
-            <Field label="What does your business do?" error={err('type')}>
+            <Field group label="What does your business do?" error={err('type')}>
               <div className="choice-grid">
                 {PARTNER_TYPES.map((t) => (
-                  <button type="button" key={t.type} className={`choice ${f.type === t.type ? 'on' : ''}`} onClick={() => setF((x) => ({ ...x, type: t.type, categories: [...new Set([...x.categories, ...t.categories])] }))}>
+                  <button type="button" key={t.type} aria-pressed={f.type === t.type} className={`choice ${f.type === t.type ? 'on' : ''}`} onClick={() => setF((x) => ({ ...x, type: t.type, categories: [...new Set([...x.categories, ...t.categories])] }))}>
                     {t.type}
                   </button>
                 ))}
               </div>
             </Field>
-            <Field label="Categories you serve (pick all that apply)" error={err('categories')}>
+            <Field group label="Categories you serve (pick all that apply)" error={err('categories')}>
               <div className="choice-grid">
-                {CATEGORIES.filter((c) => c.id !== 'accessories').map((c) => (
-                  <button type="button" key={c.id} className={`choice ${f.categories.includes(c.id) ? 'on' : ''}`} onClick={() => toggleCat(c.id)}>
-                    <span>{f.categories.includes(c.id) ? '✓ ' : ''}{c.name}</span>
+                {CATEGORIES.map((c) => (
+                  <button type="button" key={c.id} aria-pressed={f.categories.includes(c.id)} className={`choice ${f.categories.includes(c.id) ? 'on' : ''}`} onClick={() => toggleCat(c.id)}>
+                    <span>{c.name}</span>
                     <small>{c.description}</small>
                   </button>
                 ))}

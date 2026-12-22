@@ -6,7 +6,7 @@ import {
   setCashCollected, setOldBatteryPicked, useShareLocation,
 } from '../services/rider.service';
 import type { Sent } from '../services/live';
-import { CATEGORY_NAME } from '../mocks/data';
+import { CATEGORY_NAME } from '../data/lists';
 import { dateTime, inr, LABEL, mapLink, NEXT_ACTION, ORDER_SEES, rideMins, STEP_LABEL, timeLeft } from '../lib';
 import { JOB_FLOW } from '../types';
 import type { DeliveryJob, Stop } from '../types';

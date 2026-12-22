@@ -8,6 +8,7 @@ import {
   Inquiry,
   Order,
   OrderStatus,
+  PaymentMethod,
   Quote,
   Vehicle,
 } from '../types/models';
@@ -39,7 +40,13 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 };
 
 /** Category-specific wording for the "Processing" and "On the way" steps. */
-export const statusLabelFor = (status: OrderStatus, categoryId: CategoryId) => {
+export const statusLabelFor = (
+  status: OrderStatus,
+  categoryId: CategoryId,
+  payment?: PaymentMethod,
+) => {
+  // Pay on delivery: the booking is fixed, the money comes at the end.
+  if (status === 'Paid' && payment === 'cod') return 'Confirmed';
   const kind = categoryById(categoryId).kind;
   if (status === 'Processing') {
     if (kind === 'service') return 'Work in progress';

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useDb } from '../services/db';
 import { nextStatus, setOnline } from '../services/partner.service';
-import { categoryName } from '../mocks/data';
+import { categoryName } from '../data/lists';
 import { EXTRA_STEP, inr, NEXT_ACTION, kindOf, statusLabel, timeAgo, timeLeft } from '../lib';
 import { Icon } from '../components/Icon';
 import { Badge, Card, Empty, PageHeader, Stat, VehicleLine } from '../components/ui';

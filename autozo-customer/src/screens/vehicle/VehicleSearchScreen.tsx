@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import {
   AppText,
@@ -18,7 +18,7 @@ import {
 } from '../../components';
 import { colors, radius, spacing, typography } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
-import { FuelType, SearchMode } from '../../types/models';
+import { FuelType, SearchMode, VehicleType } from '../../types/models';
 import {
   buildVehicle,
   getBrands,
@@ -42,8 +42,12 @@ export function VehicleSearchScreen({
 }: ScreenProps<'VehicleSearch'>) {
   const [mode, setMode] = useState<SearchMode>(route.params?.mode ?? 'plate');
   const [plate, setPlate] = useState(route.params?.plate ?? '');
+  const [step, setStep] = useState('brand');
   return (
-    <Screen header={<Header title="Find your vehicle" />}>
+    <Screen
+      header={<Header title="Find your vehicle" />}
+      step={`${mode} ${step}`}
+    >
       <SegmentedTabs tabs={TABS} value={mode} onChange={setMode} />
       <View style={styles.body}>
         {mode === 'plate' ? (
@@ -63,6 +67,7 @@ export function VehicleSearchScreen({
           <BrandModelYear
             plate={plate}
             setPlate={setPlate}
+            onStep={setStep}
             onDone={v => navigation.navigate('VehicleDetail', { vehicle: v })}
           />
         ) : null}
@@ -232,13 +237,16 @@ function VinSearch({ onFound }: { onFound: Found }) {
 function BrandModelYear({
   plate,
   setPlate,
+  onStep,
   onDone,
 }: {
   plate: string;
   setPlate: (v: string) => void;
+  onStep: (step: string) => void;
   onDone: Found;
 }) {
   const { data: brands, loading, error, reload } = useAsync(getBrands, []);
+  const [kind, setKind] = useState<VehicleType>('Car');
   const [brand, setBrand] = useState<string | null>(null);
   const [model, setModel] = useState<MasterModel | null>(null);
   const [year, setYear] = useState<number | null>(null);
@@ -246,17 +254,24 @@ function BrandModelYear({
   const [variant, setVariant] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [plateError, setPlateError] = useState<string | null>(null);
+  const at = !brand ? 'brand' : !model ? 'model' : 'year';
+  useEffect(() => onStep(at), [at, onStep]);
 
   const models = useMemo(
-    () => brands?.find(b => b.brand === brand)?.models ?? [],
-    [brands, brand],
+    () =>
+      (brands?.find(b => b.brand === brand)?.models ?? [])
+        .filter(m => m.type === kind)
+        .sort((a, b) => a.model.localeCompare(b.model)),
+    [brands, brand, kind],
   );
   const filteredBrands = useMemo(
     () =>
-      (brands ?? []).filter(b =>
-        b.brand.toLowerCase().includes(query.toLowerCase()),
+      (brands ?? []).filter(
+        b =>
+          b.models.some(m => m.type === kind) &&
+          b.brand.toLowerCase().includes(query.trim().toLowerCase()),
       ),
-    [brands, query],
+    [brands, query, kind],
   );
 
   if (loading) return <LoadingState label="Loading brands…" />;
@@ -281,6 +296,16 @@ function BrandModelYear({
 
       {!brand ? (
         <>
+          <View style={[styles.chips, styles.kinds]}>
+            {KINDS.map(k => (
+              <Chip
+                key={k.type}
+                label={k.label}
+                selected={kind === k.type}
+                onPress={() => setKind(k.type)}
+              />
+            ))}
+          </View>
           <AppText variant="h2" style={styles.stepTitle}>
             Choose brand
           </AppText>
@@ -425,6 +450,12 @@ function BrandModelYear({
   );
 }
 
+const KINDS: { type: VehicleType; label: string }[] = [
+  { type: 'Car', label: 'Car' },
+  { type: 'Bike', label: 'Bike or scooter' },
+  { type: 'Commercial', label: 'Truck, auto or bus' },
+];
+
 function Steps({
   brand,
   model,
@@ -501,6 +532,7 @@ const styles = StyleSheet.create({
   cta: { marginTop: spacing.xl },
   pick: { marginTop: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  kinds: { marginTop: spacing.lg },
   mono: { letterSpacing: 1.5 },
   help: { marginTop: spacing.xl, gap: spacing.sm },
   helpHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

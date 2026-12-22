@@ -1,6 +1,11 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { CategoryId, OrderEvent, OrderStatus } from '../types/models';
+import {
+  CategoryId,
+  OrderEvent,
+  OrderStatus,
+  PaymentMethod,
+} from '../types/models';
 import { colors, pathColor, spacing } from '../theme';
 import { STATUS_FLOW, statusLabelFor } from '../services/marketplace.service';
 import { formatDateTime } from '../utils/format';
@@ -13,10 +18,12 @@ export function StatusTimeline({
   status,
   timeline,
   categoryId,
+  payment,
 }: {
   status: OrderStatus;
   timeline: OrderEvent[];
   categoryId: CategoryId;
+  payment?: PaymentMethod;
 }) {
   if (status === 'Cancelled') {
     return (
@@ -47,7 +54,7 @@ export function StatusTimeline({
           <View
             key={s}
             style={styles.row}
-            accessibilityLabel={`${statusLabelFor(s, categoryId)} ${
+            accessibilityLabel={`${statusLabelFor(s, categoryId, payment)} ${
               done ? 'done' : current ? 'current step' : 'upcoming'
             }`}
           >
@@ -82,7 +89,7 @@ export function StatusTimeline({
                 variant={current ? 'bodyStrong' : 'body'}
                 color={done || current ? colors.text : colors.textMuted}
               >
-                {statusLabelFor(s, categoryId)}
+                {statusLabelFor(s, categoryId, payment)}
               </AppText>
               {at && (done || current) ? (
                 <AppText variant="small" color={colors.textSecondary}>

@@ -137,7 +137,11 @@ export function OrderTrackingScreen({
       refreshing={false}
     >
       <View style={styles.statusRow}>
-        <StatusBadge status={order.status} categoryId={order.categoryId} />
+        <StatusBadge
+          status={order.status}
+          categoryId={order.categoryId}
+          payment={order.paymentMethod}
+        />
         <AppText variant="h2">{formatINR(order.total)}</AppText>
       </View>
 
@@ -287,6 +291,7 @@ export function OrderTrackingScreen({
           status={order.status}
           timeline={order.timeline}
           categoryId={order.categoryId}
+          payment={order.paymentMethod}
         />
       </Card>
 

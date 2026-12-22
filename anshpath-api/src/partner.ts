@@ -168,6 +168,7 @@ export function partnerActions(app: App): Actions {
       verified(c);
       const o = order(c, i.orderId); const kind = kindOfOrder(app, o);
       if (o.status === 'Received') {
+        app.takeStock(o);
         app.moveOrder(o, 'Accepted', 'partner', i.note);
         if (kind !== 'towing') {
           if (o.paymentMethod === 'cod') app.moveOrder(o, 'Paid', 'system', 'Customer pays on delivery');

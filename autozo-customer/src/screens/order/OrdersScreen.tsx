@@ -174,7 +174,11 @@ export function OrdersScreen() {
                 <AppText variant="bodyStrong">{formatINR(o.total)}</AppText>
               </View>
               <View style={styles.foot}>
-                <StatusBadge status={o.status} categoryId={o.categoryId} />
+                <StatusBadge
+                  status={o.status}
+                  categoryId={o.categoryId}
+                  payment={o.paymentMethod}
+                />
                 <AppText variant="small" color={colors.textMuted}>
                   {timeAgo(o.createdAt)}
                 </AppText>

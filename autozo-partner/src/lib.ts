@@ -24,7 +24,7 @@ export function timeLeft(iso: string) {
   if (mins <= 0) return 'expired';
   if (mins < 60) return `${mins} min left`;
   const h = Math.floor(mins / 60);
-  return h < 24 ? `${h} h ${mins % 60} min left` : `${Math.floor(h / 24)} d left`;
+  return h < 24 ? `${h} h ${mins % 60} min left` : `${Math.floor(h / 24)} ${h < 48 ? 'day' : 'days'} left`;
 }
 
 export const duration = (mins?: number) => {
@@ -73,7 +73,7 @@ export type Kind = 'product' | 'service' | 'towing' | 'document';
 
 export const kindOf = (c: CategoryId, order?: Order): Kind => {
   if (c === 'towing') return 'towing';
-  if (c === 'rto' || c === 'insurance' || c === 'warranty') return 'document';
+  if (['rto', 'insurance', 'warranty', 'finance', 'dealer'].includes(c)) return 'document';
   if (c === 'spare_parts' || c === 'tyres' || c === 'accessories') return 'product';
   if (c === 'battery' && order) return order.items.some((i) => i.partNumber) ? 'product' : 'service';
   return 'service';
@@ -88,7 +88,7 @@ export const STEP_LABEL: Record<Kind, Record<FlowStatus, string>> = {
 };
 
 export const statusLabel = (o: Order, s: OrderStatus = o.status) =>
-  s === 'Cancelled' ? 'Cancelled' : STEP_LABEL[kindOf(o.categoryId, o)][s];
+  s === 'Cancelled' ? 'Cancelled' : s === 'Paid' && o.paymentMethod === 'cod' ? 'Confirmed' : STEP_LABEL[kindOf(o.categoryId, o)][s];
 
 /** Button text for the partner's next step on an order. */
 export const NEXT_ACTION: Record<Kind, Partial<Record<FlowStatus, string>>> = {

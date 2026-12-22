@@ -8,7 +8,7 @@ import { date, dateTime, inr } from '../lib';
 import type { StoreData, WhiteLabelBusiness } from '../types';
 
 type Filter = 'all' | WhiteLabelBusiness['status'];
-const Logo = ({ w, big }: { w: WhiteLabelBusiness; big?: boolean }) => <span className={`wl-logo ${big ? 'big' : ''}`} style={{ background: w.logoUrl ? '#fff' : w.logoColor }}>{w.logoUrl ? <img src={link(w.logoUrl)} alt="" /> : w.logoText || w.name.slice(0, 2).toUpperCase()}</span>;
+const Logo = ({ w, big }: { w: WhiteLabelBusiness; big?: boolean }) => <span className={`wl-logo ${big ? 'big' : ''}`} style={{ background: w.logoUrl ? '#fff' : w.logoColor, color: '#fff' }}>{w.logoUrl ? <img src={link(w.logoUrl)} alt="" /> : w.logoText || w.name.slice(0, 2).toUpperCase()}</span>;
 
 export function WhiteLabelPage() {
   const db = useDb();
@@ -134,7 +134,7 @@ function AddStore({ onClose }: { onClose: () => void }) {
       <div className="stack">
         {text('name', 'Store name')}
         <div className="row gap">{text('owner', 'Owner')}{digits('phone', 'Owner mobile, 10 digits', 10)}</div>
-        <Field label="What it sells"><div className="row gap-sm wrap">{db.categories.filter((c) => c.enabled).map((c) => <label key={c.id} className="check-chip"><input type="checkbox" checked={f.categories.includes(c.id)} onChange={(e) => setF({ ...f, categories: e.target.checked ? [...f.categories, c.id] : f.categories.filter((x) => x !== c.id) })} /> {c.name}</label>)}</div></Field>
+        <Field group label="What it sells"><div className="row gap-sm wrap">{db.categories.filter((c) => c.enabled).map((c) => <label key={c.id} className="check-chip"><input type="checkbox" checked={f.categories.includes(c.id)} onChange={(e) => setF({ ...f, categories: e.target.checked ? [...f.categories, c.id] : f.categories.filter((x) => x !== c.id) })} /> {c.name}</label>)}</div></Field>
         {text('address', 'Shop address')}
         <div className="row gap">{text('city', 'City')}{digits('pincode', 'Pincode', 6)}</div>
         <Field label={`Service area: ${f.serviceRadiusKm} km`}><input type="range" min={db.settings.minRadiusKm} max={db.settings.maxRadiusKm} value={f.serviceRadiusKm} onChange={(e) => setF({ ...f, serviceRadiusKm: Number(e.target.value) })} /></Field>

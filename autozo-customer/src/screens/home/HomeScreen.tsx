@@ -230,7 +230,11 @@ export function HomeScreen({ navigation }: Props) {
                 {o.business.name}, {o.vehicle.model}
               </AppText>
               <View style={styles.badgeRow}>
-                <StatusBadge status={o.status} categoryId={o.categoryId} />
+                <StatusBadge
+                  status={o.status}
+                  categoryId={o.categoryId}
+                  payment={o.paymentMethod}
+                />
               </View>
             </Card>
           ))}

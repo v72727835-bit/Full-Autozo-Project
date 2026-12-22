@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDb } from '../services/db';
 import { replyComplaint } from '../services/partner.service';
-import { categoryName } from '../mocks/data';
+import { categoryName } from '../data/lists';
 import { dateTime, timeAgo } from '../lib';
 import type { Complaint, ComplaintStatus } from '../types';
 import { Badge, Drawer, Empty, FilePick, PageHeader, Tabs, Timeline } from '../components/ui';

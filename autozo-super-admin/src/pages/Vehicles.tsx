@@ -14,7 +14,7 @@ export function VehiclesPage() {
   const [q, setQ] = useState('');
   const [type, setType] = useState<'all' | VehicleType>('all');
   const [adding, setAdding] = useState(false);
-  const [form, setForm] = useState({ brand: '', model: '', type: 'Car' as VehicleType, yearFrom: 2018, yearTo: new Date().getFullYear(), fuels: ['Petrol'] as FuelType[], variants: '', engine: '' });
+  const [form, setForm] = useState({ brand: '', model: '', type: 'Car' as VehicleType, yearFrom: 2018, yearTo: 0, fuels: ['Petrol'] as FuelType[], variants: '', engine: '' });
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -61,9 +61,9 @@ export function VehiclesPage() {
           columns={[
             { key: 'brand', label: 'Brand', value: (m) => `${m.brand} ${m.model}`, render: (m) => <strong>{m.brand}</strong> },
             { key: 'model', label: 'Model', value: (m) => m.model, render: (m) => <>{m.model}<div className="small muted">{m.type}</div></> },
-            { key: 'years', label: 'Years', value: (m) => m.yearFrom, render: (m) => `${m.yearFrom} to ${m.yearTo}` },
+            { key: 'years', label: 'Years', value: (m) => m.yearFrom, render: (m) => `${m.yearFrom} to ${m.yearTo || 'now'}` },
             { key: 'fuel', label: 'Fuel', value: (m) => m.fuels.join('/'), render: (m) => m.fuels.map((f) => <span key={f} className="chip">{f}</span>) },
-            { key: 'var', label: 'Variants', value: (m) => m.variants.join('/'), render: (m) => <span className="small">{m.variants.join(', ')}</span> },
+            { key: 'var', label: 'Variants', value: (m) => m.variants.join('/'), render: (m) => <span className="small">{m.variants.join(', ') || 'Not added'}</span> },
             { key: 'engine', label: 'Engine', value: (m) => m.engine, render: (m) => <span className="small">{m.engine}</span> },
             { key: 'act', label: '', render: (m) => may && <button className="btn ghost small" onClick={() => { if (window.confirm(`Remove ${m.brand} ${m.model} from the list?`)) void send('removeVehicleModel', { id: m.id }, 'Removed'); }}>Remove</button> },
           ]}
@@ -81,9 +81,9 @@ export function VehiclesPage() {
           </Field>
           <div className="row gap">
             <Field label="Year from"><input className="input" type="number" value={form.yearFrom} onChange={(e) => setForm({ ...form, yearFrom: Number(e.target.value) })} /></Field>
-            <Field label="Year to"><input className="input" type="number" value={form.yearTo} onChange={(e) => setForm({ ...form, yearTo: Number(e.target.value) })} /></Field>
+            <Field label="Last year (empty if still sold)"><input className="input" type="number" value={form.yearTo || ''} onChange={(e) => setForm({ ...form, yearTo: Number(e.target.value) })} /></Field>
           </div>
-          <Field label="Fuel">
+          <Field group label="Fuel">
             <div className="row gap-sm wrap">
               {FUELS.map((f) => (
                 <label key={f} className="check-chip">

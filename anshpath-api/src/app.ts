@@ -344,9 +344,21 @@ export class App {
     this.orders.save(o);
   }
 
+  /** Keeps the partner's stock list right: a sold part leaves it, matched by part number. */
+  takeStock(o: T.Order) {
+    o.taken = [];
+    for (const l of o.items) {
+      const it = l.partNumber ? this.items.find({ owner: `partner:${o.partnerId}` }).find((x) => x.stock && x.partNumber?.toUpperCase() === l.partNumber!.toUpperCase()) : undefined;
+      if (!it?.stock) continue;
+      const qty = Math.min(it.stock, l.qty); it.stock -= qty; this.items.save(it); o.taken.push({ itemId: it.id, qty });
+    }
+  }
+
   cancelOrder(o: T.Order, by: T.By, reason: string) {
     if (['OutForDelivery', 'Completed', 'Closed', 'Cancelled'].includes(o.status)) throw new AppError('This order can no longer be cancelled');
     this.cancelJob(o.jobId, reason);
+    for (const t of o.taken ?? []) { const it = this.items.get(t.itemId); if (it?.stock !== undefined) { it.stock += t.qty; this.items.save(it); } }
+    o.taken = undefined;
     this.moveOrder(o, 'Cancelled', by, reason);
     if (o.paid) this.askRefund('market', o.id, `Cancelled by ${by}: ${reason}`, by);
   }

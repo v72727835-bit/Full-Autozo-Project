@@ -101,14 +101,10 @@ export function Drawer({ open, title, onClose, children, footer }: { open: boole
   );
 }
 
-export function Field({ label, children, className, error }: { label: string; children: ReactNode; className?: string; error?: string }) {
-  return (
-    <label className={`field ${className ?? ''}`}>
-      <span>{label}</span>
-      {children}
-      {error && <span className="error small">{error}</span>}
-    </label>
-  );
+export function Field({ label, children, className, error, group }: { label: string; children: ReactNode; className?: string; error?: string; /** For a set of buttons: a label would name only the first one. */ group?: boolean }) {
+  const inner = <><span>{label}</span>{children}{error && <span className="error small">{error}</span>}</>;
+  const cls = `field ${className ?? ''}`;
+  return group ? <div className={cls} role="group" aria-label={label}>{inner}</div> : <label className={cls}>{inner}</label>;
 }
 
 export function KV({ items }: { items: [string, ReactNode][] }) {

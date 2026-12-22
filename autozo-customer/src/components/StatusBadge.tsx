@@ -1,5 +1,5 @@
 import React from 'react';
-import { CategoryId, OrderStatus } from '../types/models';
+import { CategoryId, OrderStatus, PaymentMethod } from '../types/models';
 import { colors, marks } from '../theme';
 import { STATUS_LABEL, statusLabelFor } from '../services/marketplace.service';
 import { StatusMark } from './StatusMark';
@@ -33,13 +33,15 @@ export const statusTone = (s?: OrderStatus | 'Quote' | 'Reminder') => {
 export function StatusBadge({
   status,
   categoryId,
+  payment,
 }: {
   status: OrderStatus;
   categoryId?: CategoryId;
+  payment?: PaymentMethod;
 }) {
   const t = statusTone(status);
   const label = categoryId
-    ? statusLabelFor(status, categoryId)
+    ? statusLabelFor(status, categoryId, payment)
     : STATUS_LABEL[status];
   return <StatusMark label={label} color={colors.text} mark={t.mark} />;
 }

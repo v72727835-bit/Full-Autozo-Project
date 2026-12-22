@@ -36,7 +36,7 @@ export function DashboardPage() {
       <PageHeader title="Dashboard" sub="What is happening now, and what is waiting for you" />
       {see('settings') && setup.some((x) => !x.ok) && (
         <Card title="Finish the setup" actions={<span className="small muted">{setup.filter((x) => x.ok).length} of {setup.length} done</span>}>
-          <ul className="todo">{setup.filter((x) => !x.ok).map((x) => <li key={x.label}><Link to={x.to}><span>{x.label}</span><Badge value="Not connected" tone="amber" /></Link></li>)}</ul>
+          <ul className="todo">{setup.filter((x) => !x.ok).map((x) => <li key={x.label}><Link to={x.to}><span>{x.label}</span><Badge value="To do" tone="amber" /></Link></li>)}</ul>
         </Card>
       )}
       <div className="stats">
