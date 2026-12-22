@@ -480,7 +480,7 @@ export class App {
     if (autozoHasMoney) this.addToSettlement(AUTOZO, 'store', s.id, s.name, o.id, o.total - o.commission - riderFee, o.commission);
     else {
       if (o.commission) this.addDue(s.id, 'commission', o.commission, `Platform fee, order #${o.id}`, o.id);
-      if (riderFee) this.addDue(s.id, 'rider', riderFee, `Autozo rider, order #${o.id}`, o.id);
+      if (riderFee) this.addDue(s.id, 'rider', riderFee, `änshpäth rider, order #${o.id}`, o.id);
     }
     if (o.payment === 'cod') { o.paid = true; this.payments.insert({ id: this.sql.nextId('PM', 100001), tenant: s.id, source: 'store', orderId: o.id, customerName: o.customer.name, amount: o.total, method: 'cod', gateway: 'Cash', account: 'cash', status: 'Success', at: nowIso() }); }
     o.settled = true;

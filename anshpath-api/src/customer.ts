@@ -166,11 +166,18 @@ export function shopState(app: App, c: Ctx) {
 export function shopActions(app: App): Actions {
   const order = (c: Ctx, x: string) => { const o = app.storeOrders.need(x, 'Order'); if (o.customerId !== c.id || o.storeId !== c.storeId) throw new AppError('Order not found', 404); return o; };
   const store = (c: Ctx) => app.stores.need(c.storeId, 'Store');
-  const page = (c: Ctx, o: string) => { const s = store(c); return s.domainStatus === 'Live' ? `https://${s.domain}/#/s/${s.slug}/orders/${o}` : `https://${s.slug}.${app.cfg.baseDomain}/#/s/${s.slug}/orders/${o}`; };
+  /** Back to the address the shopper came from, because the login lives there. Only our own addresses and the store's own domain count. */
+  const page = (c: Ctx, o: string, origin = '') => {
+    const s = store(c); const base = app.cfg.baseDomain; let host = '';
+    try { const u = new URL(origin); if (u.protocol === 'https:' && !u.port) host = u.hostname; } catch { /* use the usual address */ }
+    const own = s.domainStatus === 'Live' ? s.domain : undefined;
+    if (!host || !(host === base || host === `www.${base}` || host === `${s.slug}.${base}` || host === own)) host = own ?? `${s.slug}.${base}`;
+    return `https://${host}/#/s/${s.slug}/orders/${o}`;
+  };
   return {
     updateProfile: act(z.object({ name: text(80) }), (c, i) => { const u = app.customers.need(c.id); u.name = i.name; app.customers.save(u); }),
     placeOrder: act(placeInput, (c, i) => { const u = app.customers.need(c.id); if (!u.name) throw new AppError('Enter your name'); return { id: placeStoreOrder(app, store(c), u, i).id }; }),
-    startPayment: actAsync(z.object({ orderId: id }), async (c, i) => { order(c, i.orderId); return { url: await app.startPayment('store', i.orderId, page(c, i.orderId)) }; }),
+    startPayment: actAsync(z.object({ orderId: id, origin: z.string().max(200).optional() }), async (c, i) => { order(c, i.orderId); return { url: await app.startPayment('store', i.orderId, page(c, i.orderId, i.origin)) }; }),
     checkPayment: actAsync(z.object({ orderId: id }), async (c, i) => { order(c, i.orderId); return { paid: await app.checkPayment(i.orderId) }; }),
     uploadDoc: act(z.object({ orderId: id, name: text(120), fileId: id }), (c, i) => {
       const o = order(c, i.orderId); const d = o.docs.find((x) => x.name === i.name); if (!d || d.status === 'Verified' || o.cancelled) throw new AppError('Document not found', 404);

@@ -1,67 +1,45 @@
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { FormEvent, useState } from 'react';
 import { dateTime } from '../../lib';
-import { useDb } from '../../services/db';
-import { saveBank, storeBySlug, updateStore } from '../../services/store.service';
-import { Card, Field, KV, PageHeader, Toggle } from '../../components/ui';
+import { canEdit, save, useOwner } from '../../services/owner';
+import { OnlyLook } from '../../components/OwnerLayout';
+import { Badge, Card, Field, KV, PageHeader } from '../../components/ui';
 
 export function BankPage() {
-  const { slug } = useParams();
-  const db = useDb();
-  const store = storeBySlug(db, slug)!;
+  const db = useOwner();
+  const { store } = db;
   const b = store.bank;
-  const [editing, setEditing] = useState(false);
-  const [holder, setHolder] = useState(b.holder);
-  const [bank, setBank] = useState(b.bank);
-  const [acct, setAcct] = useState('');
-  const [ifsc, setIfsc] = useState(b.ifsc);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-
-  const save = () => {
-    const digits = acct.replace(/\D/g, '');
-    if (digits.length < 9) return setMsg({ ok: false, text: 'Enter the full account number' });
-    const e = saveBank(store, { ...b, holder, bank, accountLast4: digits.slice(-4), ifsc });
-    if (e) return setMsg({ ok: false, text: e });
-    setEditing(false); setAcct('');
-    setMsg({ ok: true, text: b.autoUpdate && store.gatewayConnected
-      ? `Saved. Your ${store.gateway} settlement account was updated too, so the next payout goes to this account.`
-      : `Saved here. Auto update is off, so also change the settlement account in your ${store.gateway} dashboard.` });
-  };
-
+  const may = canEdit(db, 'money');
+  const has = !!b.accountLast4;
+  const [editing, setEditing] = useState(!has);
+  const [f, setF] = useState({ holder: b.holder || store.owner, bank: b.bank, account: '', again: '', ifsc: b.ifsc });
+  const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
+  const same = f.account === f.again;
+  const submit = async (e: FormEvent) => { e.preventDefault(); if ((await save('saveBank', { holder: f.holder, bank: f.bank, account: f.account, ifsc: f.ifsc, autoUpdate: true }, 'Saved. Our team checks the new account before the next payout.')).ok) { setEditing(false); set({ account: '', again: '' }); } };
   return (
     <>
-      <PageHeader title="Bank account" sub={`Where ${store.gateway} sends your money.`} />
+      <PageHeader title="Bank account" sub="Where änshpäth sends your payouts, with a real bank reference for each one." />
+      {!may && <OnlyLook />}
       <div className="grid-2">
-        <Card title="Payout account" actions={!editing && <button className="btn ghost small" onClick={() => { setEditing(true); setMsg(null); }}>Change bank</button>}>
-          {!editing ? (
-            <KV items={[
-              ['Account holder', b.holder],
-              ['Bank', b.bank],
-              ['Account', `••••${b.accountLast4}`],
-              ['IFSC', b.ifsc],
-              ['Last changed', b.updatedAt ? dateTime(b.updatedAt) : '—'],
-              ['Gateway', `${store.gateway}${store.gatewayConnected ? '' : ' (not connected)'}`],
-            ]} />
+        <Card title="Payout account" actions={has && !editing && may && <button className="btn ghost small" onClick={() => setEditing(true)}>Change bank</button>}>
+          {!editing || !may ? (
+            <KV items={[['Account holder', b.holder || 'Not added'], ['Bank', b.bank || 'Not added'], ['Account', has ? `ends in ${b.accountLast4}` : 'Not added'], ['IFSC', b.ifsc || 'Not added'], ['Check', <Badge value={b.verified ? 'Verified' : 'Pending'} label={b.verified ? 'Checked by our team' : 'Not checked yet'} />], ...(b.updatedAt ? [['Last changed', dateTime(b.updatedAt)] as [string, string]] : [])]} />
           ) : (
-            <div className="stack">
-              <Field label="Account holder"><input className="input" value={holder} onChange={(e) => setHolder(e.target.value)} /></Field>
-              <Field label="Bank name"><input className="input" value={bank} onChange={(e) => setBank(e.target.value)} /></Field>
-              <Field label="Account number"><input className="input" inputMode="numeric" value={acct} onChange={(e) => setAcct(e.target.value)} /></Field>
-              <Field label="IFSC"><input className="input upper" maxLength={11} value={ifsc} onChange={(e) => setIfsc(e.target.value.toUpperCase())} /></Field>
-              <div className="row gap"><button className="btn primary" onClick={save}>Save bank</button><button className="btn ghost" onClick={() => setEditing(false)}>Cancel</button></div>
-            </div>
+            <form className="stack" onSubmit={submit}>
+              <Field label="Account holder, as in the passbook"><input className="input" value={f.holder} onChange={(e) => set({ holder: e.target.value })} /></Field>
+              <Field label="Bank name"><input className="input" value={f.bank} onChange={(e) => set({ bank: e.target.value })} /></Field>
+              <Field label="Account number"><input className="input" inputMode="numeric" autoComplete="off" maxLength={18} value={f.account} onChange={(e) => set({ account: e.target.value.replace(/\D/g, '') })} /></Field>
+              <Field label="Account number again" error={f.again && !same ? 'The two numbers are not the same' : undefined}><input className="input" inputMode="numeric" autoComplete="off" maxLength={18} value={f.again} onChange={(e) => set({ again: e.target.value.replace(/\D/g, '') })} /></Field>
+              <Field label="IFSC"><input className="input upper" maxLength={11} value={f.ifsc} onChange={(e) => set({ ifsc: e.target.value.toUpperCase() })} placeholder="SBIN0001234" /></Field>
+              <div className="row gap"><button className="btn primary" disabled={f.account.length < 9 || !same || f.ifsc.length !== 11}>Save bank</button>{has && <button type="button" className="btn ghost" onClick={() => setEditing(false)}>Cancel</button>}</div>
+            </form>
           )}
-          {msg && <div className={msg.ok ? 'success' : 'error'} style={{ marginTop: 10 }}>{msg.text}</div>}
         </Card>
-        <Card title="Bank auto update">
+        <Card title="Which money comes here?">
           <div className="stack">
-            <Toggle checked={b.autoUpdate} onChange={(v) => { updateStore(store.id, { bank: { ...b, autoUpdate: v } }); setMsg(null); }} label={b.autoUpdate ? 'On' : 'Off'} />
-            <span className="small muted">
-              {b.autoUpdate
-                ? `When you change your bank here, Autozo updates the settlement account at ${store.gateway} for you. No second form.`
-                : `When you change your bank here, you also have to change it in the ${store.gateway} dashboard yourself.`}
-            </span>
-            <div className="notice">For safety the real panel asks for an OTP on the owner's number before a bank change is saved.</div>
+            {store.gatewayMode === 'own'
+              ? <p>Online payments go straight into your own {store.gateway || 'gateway'} account. {store.gateway || 'The gateway'} settles them to the bank account saved in its own dashboard. If you change your bank, change it there as well.</p>
+              : <p>Online payments are collected in the änshpäth gateway account. After an order closes, the amount minus our commission is sent to this bank account.</p>}
+            <p className="muted small">Your full account number is kept locked. Nobody sees it in a list, and we message you whenever the bank account changes.</p>
           </div>
         </Card>
       </div>

@@ -31,7 +31,7 @@ export const canPayOnline = (app: App, s: T.Store) => (s.gatewayMode === 'autozo
 export function ownStore(app: App, s: T.Store, c: Ctx) {
   const { gatewaySealed: _g, bank, documents, logoFileId, photoFileId, ...rest } = s;
   const money = !!c.perms.money;
-  return { ...rest, logoUrl: app.fileUrl(logoFileId), photoUrl: app.fileUrl(photoFileId), bank: money ? showBank(bank) : emptyBank(), documents: c.perms.setup ? showDocs(app, documents) : [], onlineReady: canPayOnline(app, s), checklist: checklist(app, s), sharedGateway: app.integrations.gatewaySealed ? app.integrations.gateway : '' };
+  return { ...rest, webAddress: `${s.slug}.${app.cfg.baseDomain}`, logoUrl: app.fileUrl(logoFileId), photoUrl: app.fileUrl(photoFileId), bank: money ? showBank(bank) : emptyBank(), documents: c.perms.setup ? showDocs(app, documents) : [], onlineReady: canPayOnline(app, s), checklist: checklist(app, s), sharedGateway: app.integrations.gatewaySealed ? app.integrations.gateway : '' };
 }
 
 export function checklist(app: App, s: T.Store) {
@@ -68,7 +68,7 @@ export function storeState(app: App, c: Ctx) {
   const orders = p.orders ? app.storeOrders.find({ storeId: s.id }, { limit: 2000 }).filter((o) => !branch || o.branchId === branch) : [];
   const complaints = p.orders ? app.complaints.find({ tenant: s.id }) : [];
   return {
-    me: { id: c.id, name: c.name, role: c.storeRole, perms: p }, store: ownStore(app, s, c), catalog: storeItems(app, s.id, true), orders: orders.map((o) => showStoreOrder(app, o, false)),
+    me: { id: c.id, name: c.name, role: c.storeRole, perms: p }, stores: app.staff.find({ phone: app.staff.need(c.id).phone, active: true }).map((x) => app.stores.need(x.storeId)).map((x) => ({ slug: x.slug, name: x.name })), store: ownStore(app, s, c), catalog: storeItems(app, s.id, true), orders: orders.map((o) => showStoreOrder(app, o, false)),
     staff: p.staff ? app.staff.find({ storeId: s.id }) : [], riders: p.riders || p.orders ? app.riders.find({ tenant: s.id }).map((r) => showRider(app, r)) : [],
     alerts: showAlerts(app, c.address), conversations: p.orders ? showChats(app, c.address) : [],
     refunds: p.money ? app.refunds.find({ tenant: s.id }) : [], payments: p.money ? app.payments.find({ tenant: s.id }).map(({ url: _u, linkId: _l, ...x }) => x) : [],
@@ -82,7 +82,7 @@ export function storeState(app: App, c: Ctx) {
 /* ------------------------------ create ------------------------------ */
 
 const slugOf = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'store';
-const RESERVED = ['www', 'admin', 'partner', 'rider', 'app', 'api', 'mail', 'ftp', 'store', 'stores', 'cpanel', 'webmail'];
+const RESERVED = ['www', 'admin', 'partner', 'rider', 'app', 'api', 'mail', 'ftp', 'store', 'stores', 'cpanel', 'webmail', 'login', 'new', 'owner'];
 export function freeSlug(app: App, name: string) {
   const base = slugOf(name); let slug = base; let n = 1;
   while (RESERVED.includes(slug) || app.stores.one({ slug })) slug = `${base}-${++n}`;
@@ -137,7 +137,7 @@ export function placeStoreOrder(app: App, s: T.Store, c: T.Customer, f: z.output
   if (flow === 'service' && !f.slot) throw new AppError('Pick a time slot');
   const out: T.StoreOrder['lines'] = []; let subtotal = 0; let discount = 0;
   for (const { l, item } of items) {
-    out.push({ itemId: item.id, name: item.brand && item.kind === 'product' ? `${item.name} · ${item.brand}` : item.name, qty: l.qty, price: item.price }); subtotal += item.price * l.qty;
+    out.push({ itemId: item.id, name: item.brand && item.kind === 'product' ? `${item.name}, ${item.brand}` : item.name, qty: l.qty, price: item.price }); subtotal += item.price * l.qty;
     if (l.exchange && item.oldBatteryExchange) { out.push({ itemId: `${item.id}x`, name: 'Old battery exchange', qty: l.qty, price: -item.oldBatteryExchange, exchange: true }); discount += item.oldBatteryExchange * l.qty; }
     if (item.stock !== undefined) { item.stock -= l.qty; app.items.save(item); }
   }
@@ -215,7 +215,7 @@ export function storeActions(app: App): Actions {
       s.status = 'Review'; s.reviewNote = undefined; app.stores.save(s); app.log(c, 'store.submit', c.address);
       app.notifyAdmin({ type: 'approval', title: 'Store ready to approve', body: s.name, link: '/white-label' });
     }, 'setup'),
-    setPaused: act(z.object({ on: z.boolean() }), (c, i) => { const s = my(c); if (i.on ? s.status !== 'Live' : s.status !== 'Paused') throw new AppError('Not possible now'); if (!i.on && s.reviewNote) throw new AppError('Autozo paused this store. Contact support.'); s.status = i.on ? 'Paused' : 'Live'; app.stores.save(s); }, 'setup'),
+    setPaused: act(z.object({ on: z.boolean() }), (c, i) => { const s = my(c); if (i.on ? s.status !== 'Live' : s.status !== 'Paused') throw new AppError('Not possible now'); if (!i.on && s.reviewNote) throw new AppError('We paused this store. Contact support.'); s.status = i.on ? 'Paused' : 'Live'; app.stores.save(s); }, 'setup'),
     setDomain: act(z.object({ domain: z.string().trim().toLowerCase().regex(/^(?=.{4,100}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/, 'Write it like www.mystore.com').or(z.literal('')) }), (c, i) => {
       const s = my(c); if (i.domain && (i.domain === app.cfg.baseDomain || i.domain.endsWith(`.${app.cfg.baseDomain}`) || i.domain.endsWith('autozo.org'))) throw new AppError('Use a domain that you own');
       if (i.domain && app.stores.find({ domain: i.domain }).some((x) => x.id !== s.id)) throw new AppError('This domain is already used by another store');

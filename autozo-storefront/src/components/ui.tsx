@@ -154,8 +154,8 @@ export function Timeline({ events }: { events: { label: string; status: string; 
   );
 }
 
-/** File picker. In the demo only the file name is kept; the real app uploads it. */
-export function FilePick({ label, accept, file, onPick, hint }: { label: string; accept: string; file?: string; onPick: (name: string) => void; hint?: string }) {
+/** File picker. The caller uploads the file. */
+export function FilePick({ label, accept, file, onPick, hint }: { label: string; accept: string; file?: string; onPick: (file: File) => void; hint?: string }) {
   const ref = useRef<HTMLInputElement>(null);
   return (
     <div className={`upload ${file ? 'done' : ''}`}>
@@ -164,7 +164,7 @@ export function FilePick({ label, accept, file, onPick, hint }: { label: string;
         <div>{label}</div>
         <div className="small muted ellipsis">{file ?? hint ?? 'Photo, video or PDF'}</div>
       </div>
-      <input ref={ref} type="file" accept={accept} onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f.name); e.target.value = ''; }} />
+      <input ref={ref} type="file" accept={accept} onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f); e.target.value = ''; }} />
       <button type="button" className="btn ghost small" onClick={() => ref.current?.click()}>{file ? 'Change' : 'Upload'}</button>
     </div>
   );

@@ -1,40 +1,48 @@
-import { Link, useParams } from 'react-router-dom';
-import { dateTime, inr, stepLabel, toneForOrder } from '../../lib';
-import { useDb } from '../../services/db';
-import { storeBySlug, visitOf } from '../../services/store.service';
+import { Link, useNavigate } from 'react-router-dom';
+import { dateTime, inr, stepLabel, timeAgo, toneForOrder } from '../../lib';
+import { sendOtp, useShop, verifyOtp } from '../../services/shop';
+import { OtpLogin } from '../../components/OtpLogin';
 import { Badge, Card, PageHeader } from '../../components/ui';
 
 export function MyOrdersPage() {
-  const { slug } = useParams();
-  const db = useDb();
-  const store = storeBySlug(db, slug)!;
-  const v = visitOf(db, store.id);
+  const { shop, store, customer, orders, alerts } = useShop();
+  const nav = useNavigate();
   const base = `/s/${store.slug}`;
-  if (!v.customer) {
+  if (!customer) {
     return (
       <>
         <PageHeader title="My orders" />
-        <Card><div className="empty">Log in from the <Link className="link" to={`${base}/cart`}>cart</Link> to see your orders.</div></Card>
+        <Card title="Log in with your mobile number" className="narrow"><OtpLogin send={(p) => sendOtp(shop, p)} verify={(p, c) => verifyOtp(shop, p, c)} /></Card>
       </>
     );
   }
-  const orders = db.orders.filter((o) => o.storeId === store.id && o.customer.phone === v.customer!.phone);
+  const news = alerts.filter((a) => !a.read);
+  const read = (id?: string) => shop.live.send('markAlertRead', { id }, (d) => { d.alerts.forEach((a) => { if (!id || a.id === id) a.read = true; }); });
   return (
     <>
-      <PageHeader title="My orders" sub={`${v.customer.name}, ${v.customer.phone}`} />
-      {orders.length === 0 ? <Card><div className="empty">No orders yet.</div></Card> : (
+      <PageHeader title="My orders" sub={`${customer.name ? `${customer.name}, ` : ''}${customer.phone}`} actions={<button className="btn ghost" onClick={shop.live.logout}>Log out</button>} />
+      {news.length > 0 && (
+        <Card title="New for you" actions={<button className="btn ghost small" onClick={() => void read()}>Mark all read</button>}>
+          <div className="list-pane">
+            {news.slice(0, 8).map((a) => (
+              <button key={a.id} className="inbox-item unread" onClick={() => { void read(a.id); if (a.orderId) nav(`${base}/orders/${a.orderId}`); }}>
+                <div className="row"><strong className="ellipsis">{a.title}</strong><span className="small muted">{timeAgo(a.at)}</span></div>
+                <span className="small muted">{a.body}</span>
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
+      {orders.length === 0 ? <Card><div className="empty">No orders yet. <Link className="link" to={base}>Shop {store.name}</Link></div></Card> : (
         <div className="cards">
           {orders.map((o) => (
             <Link key={o.id} to={`${base}/orders/${o.id}`} className="item-card">
               <div className="row between">
                 <strong>#{o.id}</strong>
-                <Badge value={stepLabel(o)} tone={toneForOrder(o)} />
+                {o.payUrl || (o.payment === 'online' && !o.paid && !o.cancelled) ? <Badge value="Pending" label="Payment pending" /> : <Badge value={stepLabel(o)} tone={toneForOrder(o)} />}
               </div>
               <div className="small">{o.lines.filter((l) => !l.exchange).map((l) => l.name).join(', ')}</div>
-              <div className="row between small muted">
-                <span>{dateTime(o.createdAt)}</span>
-                <strong style={{ color: 'var(--text)' }}>{inr(o.total)}</strong>
-              </div>
+              <div className="row between small muted"><span>{dateTime(o.createdAt)}</span><strong>{inr(o.total)}</strong></div>
             </Link>
           ))}
         </div>

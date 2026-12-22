@@ -1,68 +1,53 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { deliveryFee, inr, km } from '../../lib';
-import { PLACES } from '../../mocks/data';
-import { useDb } from '../../services/db';
-import { RADIUS_MAX, RADIUS_MIN, storeBySlug, updateStore } from '../../services/store.service';
+import { deliveryFee, inr } from '../../lib';
+import { useMaster } from '../../services/master';
+import { canEdit, save, useOwner } from '../../services/owner';
+import { OnlyLook } from '../../components/OwnerLayout';
 import { Card, Field, PageHeader } from '../../components/ui';
 
 export function DeliveryPage() {
-  const { slug } = useParams();
-  const db = useDb();
-  const store = storeBySlug(db, slug)!;
-  const [radius, setRadius] = useState(store.serviceRadiusKm);
-  const [rider, setRider] = useState(store.riderPayment);
-  const [baseFee, setBaseFee] = useState(store.deliveryBase);
-  const [perKm, setPerKm] = useState(store.deliveryPerKm);
-  const [saved, setSaved] = useState(false);
-  const draft = { ...store, serviceRadiusKm: radius, deliveryBase: baseFee, deliveryPerKm: perKm };
-  const near = PLACES.map((p) => ({ p, d: km(store, p) })).filter((x) => x.d <= 60).sort((a, b) => a.d - b.d);
-  const touch = <T,>(fn: (v: T) => void) => (v: T) => { fn(v); setSaved(false); };
-
+  const db = useOwner();
+  const { store } = db;
+  const { settings } = useMaster();
+  const may = canEdit(db, 'riders');
+  const [d, setD] = useState({ serviceRadiusKm: store.serviceRadiusKm, riderPayment: store.riderPayment, deliveryBase: store.deliveryBase, deliveryPerKm: store.deliveryPerKm, washProof: store.washProof });
+  const set = (p: Partial<typeof d>) => setD((x) => ({ ...x, ...p }));
+  const places = 1 + store.branches.filter((b) => b.active).length;
   return (
     <>
-      <PageHeader title="Delivery area & riders" sub="Pick how far you serve (5 to 50 km) and who pays the delivery rider." />
+      <PageHeader title="Area & delivery charge" sub="How far you serve and what a delivery or a home visit costs." actions={may && <button className="btn primary" onClick={() => void save('updateDelivery', d, 'Saved. New orders use it.')}>Save</button>} />
+      {!may && <OnlyLook />}
       <div className="grid-2">
         <Card title="Service area">
           <div className="stack">
-            <div className="row between"><span className="muted">Around {store.address}, {store.city}</span><span className="radius-val">{radius} km</span></div>
-            <input type="range" min={RADIUS_MIN} max={RADIUS_MAX} step={1} value={radius} onChange={(e) => touch(setRadius)(Number(e.target.value))} />
-            <div className="row between small muted"><span>{RADIUS_MIN} km</span><span>{RADIUS_MAX} km</span></div>
-            <h4 style={{ margin: '6px 0 0' }}>Areas near you</h4>
-            <div className="stack" style={{ gap: 6 }}>
-              {near.map(({ p, d }) => (
-                <div key={p.pincode} className="row between small">
-                  <span>{p.area}, {p.city} <span className="muted">· {p.pincode}</span></span>
-                  <span className={d <= radius ? 'success' : 'muted'}>{d} km, {d <= radius ? 'served' : 'outside'}</span>
-                </div>
-              ))}
-            </div>
+            <span className="radius-val">{d.serviceRadiusKm} km</span>
+            <input type="range" aria-label="Service area in km" disabled={!may} min={settings.minRadiusKm} max={settings.maxRadiusKm} value={d.serviceRadiusKm} onChange={(e) => set({ serviceRadiusKm: Number(e.target.value) })} />
+            <div className="row between small muted"><span>{settings.minRadiusKm} km</span><span>{settings.maxRadiusKm} km</span></div>
+            <p className="small muted">{places > 1 ? `Measured from each of your ${places} places. An order goes to the nearest one.` : `Measured from ${store.address}, ${store.city}. Add branches to reach further.`}</p>
           </div>
         </Card>
-        <Card title="Rider payment">
+        <Card title="Who pays the rider?">
           <div className="stack">
-            <label className={`pay-opt ${rider === 'business' ? 'on' : ''}`}>
-              <input type="radio" checked={rider === 'business'} onChange={() => touch(setRider)('business')} />
-              <div className="grow"><strong>My own rider, I pay</strong><div className="small muted">Your rider delivers. The delivery charge comes to you with the order and you pay your rider.</div></div>
+            <label className={`pay-opt ${d.riderPayment === 'business' ? 'on' : ''}`}>
+              <input type="radio" name="rider" disabled={!may} checked={d.riderPayment === 'business'} onChange={() => set({ riderPayment: 'business' })} />
+              <div className="grow"><strong>My own riders, I pay</strong><div className="small muted">Add them on the My riders page. The delivery charge comes to you with the bill.</div></div>
             </label>
-            <label className={`pay-opt ${rider === 'autozo' ? 'on' : ''}`}>
-              <input type="radio" checked={rider === 'autozo'} onChange={() => touch(setRider)('autozo')} />
-              <div className="grow"><strong>Autozo rider, Autozo pays</strong><div className="small muted">An Autozo rider near you picks up. Autozo pays the rider from the delivery charge.</div></div>
+            <label className={`pay-opt ${d.riderPayment === 'autozo' ? 'on' : ''}`}>
+              <input type="radio" name="rider" disabled={!may} checked={d.riderPayment === 'autozo'} onChange={() => set({ riderPayment: 'autozo' })} />
+              <div className="grow"><strong>änshpäth riders, änshpäth pays</strong><div className="small muted">The nearest verified rider picks up. You keep the delivery charge, and the rider's trip cost is taken from your payout.</div></div>
             </label>
             <div className="form-grid">
-              <Field label="Delivery charge (fixed)"><input className="input" type="number" min={0} value={baseFee} onChange={(e) => touch(setBaseFee)(Math.max(0, Number(e.target.value)))} /></Field>
-              <Field label="Plus per km"><input className="input" type="number" min={0} value={perKm} onChange={(e) => touch(setPerKm)(Math.max(0, Number(e.target.value)))} /></Field>
+              <Field label="Fixed charge (₹)"><input className="input" type="number" min={0} disabled={!may} value={d.deliveryBase} onChange={(e) => set({ deliveryBase: Math.max(0, Number(e.target.value)) })} /></Field>
+              <Field label="Plus for each km (₹)"><input className="input" type="number" min={0} disabled={!may} value={d.deliveryPerKm} onChange={(e) => set({ deliveryPerKm: Math.max(0, Number(e.target.value)) })} /></Field>
             </div>
-            <div className="mini-card small">
-              <span>Customer pays at 3 km: <strong>{inr(deliveryFee(draft, 3))}</strong>, at 10 km: <strong>{inr(deliveryFee(draft, 10))}</strong></span>
-              <span className="muted">{rider === 'business' ? 'You pay your rider from this.' : 'Autozo pays its rider from this.'}</span>
-            </div>
+            <p>A customer 3 km away pays <strong>{inr(deliveryFee(d, 3))}</strong>, and 10 km away <strong>{inr(deliveryFee(d, 10))}</strong>.</p>
           </div>
         </Card>
-      </div>
-      <div className="row gap">
-        <button className="btn primary" onClick={() => { updateStore(store.id, { serviceRadiusKm: radius, riderPayment: rider, deliveryBase: baseFee, deliveryPerKm: perKm }); setSaved(true); }}>Save</button>
-        {saved && <span className="success">Saved. New orders use {radius} km and {rider === 'business' ? 'your own rider' : 'Autozo riders'}.</span>}
+        {store.categories.includes('washing') && (
+          <Card title="Washing proof">
+            <div className="choice-grid">{([['photo', 'Photos', 'Before and after'], ['photo_video', 'Photos and video', 'Before and after']] as const).map(([v, a, b]) => <button key={v} disabled={!may} aria-pressed={d.washProof === v} className={`choice ${d.washProof === v ? 'on' : ''}`} onClick={() => set({ washProof: v })}>{a}<small>{b}</small></button>)}</div>
+          </Card>
+        )}
       </div>
     </>
   );

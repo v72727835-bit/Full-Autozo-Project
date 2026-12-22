@@ -159,3 +159,53 @@
   .invoice, .invoice * { visibility: visible; }
   .invoice { position: absolute; inset: 0 0 auto; }
 }
+
+/* Pictures the store or the customer uploaded */
+.logo.file { padding: 0; background: #fff; }
+.logo.file img { width: 100%; height: 100%; object-fit: contain; }
+.product .thumb { overflow: hidden; }
+.product .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.item-pic { width: 44px; height: 44px; flex-shrink: 0; border-radius: 6px; display: grid; place-items: center; overflow: hidden; background: var(--brand-tint); color: var(--brand-text); }
+.item-pic img { width: 100%; height: 100%; object-fit: cover; }
+.proof { margin: 0; }
+.proof .ph { width: 100%; overflow: hidden; }
+.proof .ph img { width: 100%; height: 100%; object-fit: cover; }
+video.ph { object-fit: cover; background: #111; }
+.complaint-photo { max-width: 100%; max-height: 320px; margin-top: 14px; border-radius: var(--r); }
+.sf-hero.with-photo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); align-items: center; }
+.sf-hero.with-photo > img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; }
+.sf-hero > .stack { gap: 24px; }
+
+.card.narrow { max-width: 460px; width: 100%; }
+.line-total { min-width: 76px; text-align: right; }
+.stock-box { width: 78px; text-align: right; }
+.otp-box { align-items: center; text-align: center; }
+.rider-map { width: 100%; height: 280px; border: 0; border-radius: var(--r-lg); background: var(--raised); }
+.stars { display: flex; gap: 2px; }
+.stars button { background: none; border: 0; padding: 6px; color: var(--border2); border-radius: var(--r); }
+.stars button:not(:disabled):hover, .stars button.on { color: var(--brand-text); }
+.stars button.on svg { fill: currentColor; }
+.doc-row { gap: 8px; }
+fieldset.plain { border: 0; padding: 0; margin: 0; }
+fieldset.plain legend { padding: 0 0 6px; font-size: 14px; font-weight: 600; }
+.new-store { max-width: 760px; width: 100%; margin: 0 auto; padding: 30px 32px; gap: 20px; }
+.city-found { place-items: center start; }
+
+/* The main address */
+.dir-login { background: transparent; color: #fff; border-color: rgba(255,255,255,.5); }
+.dir-login:hover { border-color: #fff; }
+.dir-pitch { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 48px; flex-wrap: wrap; padding: 26px 0 30px; }
+.dir-pitch h1 { font-size: clamp(32px, 5.2vw, 58px); line-height: 1.02; font-weight: 750; font-stretch: 118%; letter-spacing: -.025em; max-width: 14ch; }
+.dir-pitch p { margin-top: 14px; font-size: 18px; max-width: 54ch; color: var(--text2); text-wrap: pretty; }
+.dir-pitch .btn { min-height: 48px; padding: 0 24px; font-size: 17px; }
+a.dir-card:hover { box-shadow: 0 0 0 2px var(--brand); }
+
+.sf .bottom-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 60px; font-size: 12.5px; font-weight: 550; color: var(--muted); background: none; border: 0; }
+.shell.menu-open .side-foot { display: flex; justify-content: space-between; padding-top: 12px; }
+.side-foot .link { color: #fff; }
+@media (min-width: 901px) { .side-foot .link { display: none; } }
+@media (max-width: 900px) {
+  .sf-hero.with-photo { grid-template-columns: 1fr; }
+  .new-store { padding: 20px 16px; }
+  .dir-pitch { padding: 10px 0 16px; }
+}
