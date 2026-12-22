@@ -1,0 +1,154 @@
+/**
+ * Data shapes for the Rider (delivery partner) panel.
+ * Ids and fields follow the Super Admin (autozo-super-admin/src/types.ts) and
+ * the Business Partner panel (autozo-partner/src/types.ts): a rider job is the
+ * delivery leg of a partner order, so all panels can share one backend later.
+ */
+
+export type CategoryId = 'spare_parts' | 'tyres' | 'battery' | 'accessories';
+
+export type Verification = 'Pending' | 'Verified' | 'Rejected';
+export type DocStatus = 'Verified' | 'Uploaded' | 'Missing' | 'Rejected';
+
+export interface RiderDocument {
+  id: string;
+  name: string;
+  required: boolean;
+  status: DocStatus;
+  file?: string;
+}
+
+export interface BankAccount {
+  holder: string;
+  bank: string;
+  accountLast4: string;
+  ifsc: string;
+  /** Payouts go to this account automatically when a payout is settled. */
+  autoUpdate: boolean;
+}
+
+export type VehicleType = 'Bike' | 'Scooter' | 'Electric scooter' | 'Three-wheeler';
+
+export interface RiderVehicle {
+  type: VehicleType;
+  model: string;
+  plate: string;
+}
+
+export interface RiderProfile {
+  id: string;
+  name: string;
+  phone: string;
+  vehicle: RiderVehicle;
+  city: string;
+  pincode: string;
+  /** Where the rider starts the day; jobs are offered within the work area from here. */
+  baseArea: string;
+  /** Work area, 5 to 50 km. */
+  serviceRadiusKm: number;
+  rating: number;
+  ratingCount: number;
+  verification: Verification;
+  /** Online = getting new delivery jobs. */
+  online: boolean;
+  documents: RiderDocument[];
+  bank: BankAccount;
+  joinedAt: string;
+}
+
+export type PaymentMethod = 'upi' | 'card' | 'netbanking' | 'cod';
+
+/**
+ * Rider steps for one delivery. Each step also moves the partner order
+ * (status engine): Accepted keeps it at "Packing", PickedUp sets
+ * "Out for delivery", Delivered sets "Delivered".
+ */
+export const JOB_FLOW = ['Accepted', 'AtPickup', 'PickedUp', 'AtDrop', 'Delivered'] as const;
+export type FlowStep = (typeof JOB_FLOW)[number];
+export type JobStatus = 'Offered' | FlowStep | 'Returned' | 'Missed' | 'Declined';
+
+export interface JobEvent {
+  status: JobStatus;
+  at: string;
+  note?: string;
+  by: 'rider' | 'partner' | 'customer' | 'system';
+}
+
+export interface Stop {
+  name: string;
+  phone: string;
+  address: string;
+  area: string;
+  pincode: string;
+}
+
+export interface DeliveryJob {
+  id: string;
+  /** The partner order this delivery belongs to (same id in Partner and Super Admin). */
+  orderId: string;
+  categoryId: CategoryId;
+  items: { name: string; qty: number; partNumber?: string }[];
+  /** Customer vehicle the part is for, shown so the rider can check the right box. */
+  forVehicle: string;
+  partnerId: string;
+  pickup: Stop;
+  drop: Stop;
+  /** From the rider to the shop, when the job was offered. */
+  toPickupKm: number;
+  /** From the shop to the customer. */
+  tripKm: number;
+  /** What the rider earns for this job. */
+  fee: number;
+  paymentMethod: PaymentMethod;
+  /** Cash to collect at the door for pay-on-delivery orders. */
+  codAmount: number;
+  cashCollected: boolean;
+  /** The customer reads this 4-digit code from the Autozo app at hand-over. */
+  deliveryOtp: string;
+  otpChecked: boolean;
+  /** Battery jobs: bring the old battery back to the shop. */
+  oldBatteryPickup?: boolean;
+  oldBatteryPicked?: boolean;
+  status: JobStatus;
+  timeline: JobEvent[];
+  offeredAt: string;
+  /** An offer goes to the next rider after this. */
+  offerExpiresAt: string;
+  returnReason?: string;
+  deliveredAt?: string;
+  rating?: number;
+}
+
+/** One-way alerts from Autozo (new job, payout, account...). */
+export interface Alert {
+  id: string;
+  type: 'job' | 'delivery' | 'payout' | 'account' | 'admin';
+  title: string;
+  body: string;
+  at: string;
+  read: boolean;
+  link?: string;
+}
+
+/** Two-way chat with the customer or the shop on a job, or with Autozo support. */
+export interface Conversation {
+  id: string;
+  with: 'customer' | 'partner' | 'support';
+  title: string;
+  jobId?: string;
+  messages: { from: 'me' | 'them'; text: string; at: string }[];
+  unread: number;
+}
+
+export type SettlementStatus = 'Pending' | 'Settled';
+
+/** Rider payment: delivery fees for completed jobs, paid to the bank. */
+export interface Settlement {
+  id: string;
+  jobIds: string[];
+  amount: number;
+  status: SettlementStatus;
+  dueOn: string;
+  settledAt?: string;
+  reference?: string;
+}
