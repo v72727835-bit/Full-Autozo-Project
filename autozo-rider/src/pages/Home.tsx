@@ -20,7 +20,7 @@ export function HomePage() {
 
   return (
     <>
-      <PageHeader title={`${greet}, ${r.name.split(' ')[0]}`} sub={`${r.vehicle.type} · ${r.vehicle.model} · ${r.vehicle.plate} · ${r.serviceRadiusKm} km from ${r.baseArea}`} />
+      <PageHeader title={`${greet}, ${r.name.split(' ')[0]}`} sub={`${r.vehicle.type}, ${r.vehicle.model}, ${r.vehicle.plate}, ${r.serviceRadiusKm} km from ${r.baseArea}`} />
 
       {r.verification === 'Pending' && (
         <div className="banner warn">
@@ -44,7 +44,7 @@ export function HomePage() {
           <span>{active.items.map((i) => i.name).join(', ')}</span>
           <Route j={active} />
           <span className="small muted">Customer and shop see: {ORDER_SEES[active.status]}</span>
-          <Link className="btn primary block big-action" to={`/jobs/${active.id}`}>{NEXT_ACTION[active.status as never] ?? 'Open'} ›</Link>
+          <Link className="btn primary block big-action" to={`/jobs/${active.id}`}>{NEXT_ACTION[active.status as never] ?? 'Open'}</Link>
           </div>
         </Card>
       )}
@@ -53,7 +53,7 @@ export function HomePage() {
         <Stat label="New jobs" value={offers.length} hint={!verified ? 'after approval' : !r.online ? 'go online to see' : outside ? `${outside} more outside ${r.serviceRadiusKm} km` : 'inside your area'} tone="mint" />
         <Stat label="Delivered today" value={today.length} hint={`${today.reduce((s, j) => s + j.tripKm, 0).toFixed(1)} km ridden`} tone="violet" />
         <Stat label="Earned today" value={inr(today.reduce((s, j) => s + j.fee, 0))} hint={`payout pending ${inr(pending)}`} tone="amber" />
-        <Stat label="Rating" value={r.ratingCount ? `★ ${r.rating}` : '—'} hint={r.ratingCount ? `${r.ratingCount} ratings` : 'no ratings yet'} tone="blue" />
+        <Stat label="Rating" value={r.ratingCount ? `★ ${r.rating}` : 'New'} hint={r.ratingCount ? `${r.ratingCount} ratings` : 'no ratings yet'} tone="blue" />
       </div>
 
       <Card title="New jobs near you" actions={<Link className="link small" to="/jobs">See all</Link>}>

@@ -85,12 +85,12 @@ export const NEXT_ACTION: Partial<Record<FlowStep, string>> = {
 
 /** What the customer and shop see for each rider step (category status engine). */
 export const ORDER_SEES: Partial<Record<JobStatus, string>> = {
-  Accepted: 'Packing · rider assigned',
-  AtPickup: 'Packing · rider at shop',
+  Accepted: 'Packing, rider assigned',
+  AtPickup: 'Packing, rider at shop',
   PickedUp: 'Out for delivery',
-  AtDrop: 'Out for delivery · rider at door',
+  AtDrop: 'Out for delivery, rider at door',
   Delivered: 'Delivered',
-  Returned: 'Delivery failed · back at shop',
+  Returned: 'Delivery failed, back at shop',
 };
 
 export const LABEL: Record<string, string> = {

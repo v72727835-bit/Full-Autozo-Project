@@ -4,7 +4,7 @@ import { inr, rideMins, STEP_LABEL, timeAgo, timeLeft } from '../lib';
 import type { DeliveryJob } from '../types';
 import { Badge } from './ui';
 
-/** Pickup → drop with distances, used on every job list. */
+/** Pickup and drop with distances, used on every job list. */
 export function Route({ j }: { j: DeliveryJob }) {
   return (
     <div className="route">
@@ -12,15 +12,15 @@ export function Route({ j }: { j: DeliveryJob }) {
         <span className="route-dot pick" />
         <div>
           <strong>{j.pickup.name}</strong>
-          <div className="small muted">{j.pickup.area} · {j.toPickupKm} km from you</div>
+          <div className="small muted">{j.pickup.area}, {j.toPickupKm} km from you</div>
         </div>
       </div>
-      <div className="route-line"><span className="small muted">{j.tripKm} km · about {rideMins(j.tripKm)} min</span></div>
+      <div className="route-line"><span className="small muted">{j.tripKm} km, about {rideMins(j.tripKm)} min</span></div>
       <div className="route-stop">
         <span className="route-dot drop" />
         <div>
           <strong>{j.drop.area}</strong>
-          <div className="small muted">{j.drop.pincode}{j.status !== 'Offered' ? ` · ${j.drop.name}` : ''}</div>
+          <div className="small muted">{j.drop.pincode}{j.status !== 'Offered' ? `, ${j.drop.name}` : ''}</div>
         </div>
       </div>
     </div>

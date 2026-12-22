@@ -74,7 +74,7 @@ export function EarningsPage() {
             const j = db.jobs.find((x) => x.id === id);
             return j ? (
               <Link key={id} className="mini-card row between" to={`/jobs/${id}`} onClick={() => setOpen(null)}>
-                <span><strong>{id}</strong><div className="small muted">{j.pickup.name} → {j.drop.area} · {j.tripKm} km</div></span>
+                <span><strong>{id}</strong><div className="small muted">{j.pickup.name} to {j.drop.area}, {j.tripKm} km</div></span>
                 <span>{inr(j.fee)}</span>
               </Link>
             ) : null;
