@@ -1,25 +1,17 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, Gradient, Icon, Screen } from '../../components';
-import {
-  accentGradient,
-  colors,
-  heroGradient,
-  radius,
-  spacing,
-} from '../../theme';
+import { AppText, Icon, PlateBadge, Screen } from '../../components';
+import { colors, palette, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
-import { useT } from '../../i18n';
 
-const PARTNER_TYPES = [
-  'Seller',
-  'Supplier',
-  'Garage',
-  'Mechanic',
-  'Rider',
-  'RTO',
-  'Insurance',
+/** Shop, workshop, rider, RTO, insurance. */
+const TRADES = [
+  'storefront',
+  'build',
+  'bicycle',
+  'document-text',
+  'shield-checkmark',
 ];
 
 /**
@@ -34,49 +26,43 @@ export function GatewayScreen({ navigation }: ScreenProps<'Gateway'>) {
       edges={['top', 'bottom']}
       contentStyle={styles.content}
     >
-      <View style={styles.top}>
-        <AppText variant="h2">Welcome to AUTOZO</AppText>
-        <Pressable
-          onPress={() =>
-            navigation.navigate('LocationSetup', { mode: 'change' })
-          }
-          style={styles.loc}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Change location"
-        >
-          <Icon name="location" size={16} color={colors.violet} />
-          <AppText
-            variant="smallStrong"
-            color={colors.textSecondary}
-            numberOfLines={1}
-          >
-            {location
-              ? `${location.area || location.city}, ${location.pincode}`
-              : 'Set location'}
-          </AppText>
-        </Pressable>
-      </View>
+      <Pressable
+        onPress={() => navigation.navigate('LocationSetup', { mode: 'change' })}
+        style={styles.loc}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel="Change location"
+      >
+        <Icon name="location" size={18} color={colors.text} />
+        <AppText variant="bodyStrong" numberOfLines={1} style={styles.shrink}>
+          {location
+            ? `${location.area || location.city}, ${location.pincode}`
+            : 'Set location'}
+        </AppText>
+        <Icon name="chevron-down" size={16} color={colors.textSecondary} />
+      </Pressable>
 
       <Half
         label="Business Partner"
         title="I sell or serve vehicles"
         body="Seller, supplier, garage, mechanic, rider, RTO and insurance partners"
-        icon="storefront"
-        gradient={accentGradient}
-        tags={PARTNER_TYPES}
+        art={
+          <View style={styles.trades}>
+            {TRADES.map(name => (
+              <Icon key={name} name={name} size={30} color={palette.navy} />
+            ))}
+          </View>
+        }
         onPress={() => navigation.navigate('BusinessPartner')}
       />
 
       <Half
+        dark
         label="Customer"
         title="I own a vehicle"
         body="Search by number plate, VIN or model. Get parts, service and help near you."
-        icon="car-sport"
-        gradient={heroGradient}
-        tags={['Number plate', 'VIN / Chassis', 'Brand · Model · Year']}
+        art={<PlateBadge plate="MH12AB1234" size="lg" />}
         onPress={() => navigation.replace('Main', { screen: 'Home' })}
-        primary
       />
     </Screen>
   );
@@ -86,22 +72,19 @@ function Half({
   label,
   title,
   body,
-  icon,
-  gradient,
-  tags,
+  art,
   onPress,
-  primary,
+  dark,
 }: {
   label: string;
   title: string;
   body: string;
-  icon: string;
-  gradient: string[];
-  tags: string[];
+  art: React.ReactNode;
   onPress: () => void;
-  primary?: boolean;
+  dark?: boolean;
 }) {
-  const t = useT();
+  const fg = dark ? palette.white : colors.text;
+  const fg2 = dark ? colors.onSelectedMuted : colors.textSecondary;
   return (
     <Pressable
       onPress={onPress}
@@ -109,40 +92,31 @@ function Half({
       accessibilityLabel={`${label}. ${title}`}
       style={({ pressed }) => [
         styles.half,
-        { transform: [{ scale: pressed ? 0.985 : 1 }] },
+        dark && styles.dark,
+        pressed && styles.pressed,
       ]}
     >
-      <Gradient colors={gradient} angle="diagonal" />
-      <View style={styles.halfHead}>
-        <View style={styles.label}>
-          <AppText variant="caption" color={colors.text}>
-            {t(label).toUpperCase()}
-          </AppText>
-        </View>
-        <View style={styles.go}>
-          <Icon name="arrow-forward" size={22} color={colors.text} />
-        </View>
-      </View>
+      {art}
       <View style={styles.flex} />
-      <Icon name={icon} size={primary ? 64 : 52} color="rgba(11,11,18,0.85)" />
-      <AppText variant="h1" color={colors.textOnLight} style={styles.halfTitle}>
+      <AppText variant="h1" color={fg}>
         {title}
       </AppText>
-      <AppText
-        variant="small"
-        color={colors.textOnLightSecondary}
-        style={styles.halfBody}
-      >
+      <AppText color={fg2} style={styles.body}>
         {body}
       </AppText>
-      <View style={styles.tags}>
-        {tags.map(tag => (
-          <View key={tag} style={styles.tag}>
-            <AppText variant="caption" color={colors.textOnLight}>
-              {tag}
-            </AppText>
-          </View>
-        ))}
+      <View style={[styles.go, dark && styles.goMain]}>
+        <AppText
+          variant="bodyStrong"
+          color={dark ? colors.onGo : colors.text}
+          style={styles.flex}
+        >
+          {label}
+        </AppText>
+        <Icon
+          name="chevron-forward"
+          size={20}
+          color={dark ? colors.onGo : colors.text}
+        />
       </View>
     </Pressable>
   );
@@ -150,63 +124,37 @@ function Half({
 
 const styles = StyleSheet.create({
   content: { gap: spacing.md, paddingBottom: spacing.lg },
-  top: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingTop: spacing.md,
-  },
   loc: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
-    height: 34,
-    borderRadius: radius.pill,
-    maxWidth: 180,
+    gap: spacing.sm,
+    minHeight: 48,
   },
-  half: {
-    flex: 1,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    overflow: 'hidden',
-  },
-  halfHead: {
+  trades: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    height: 56,
     alignItems: 'center',
   },
-  label: {
-    backgroundColor: colors.bg,
-    paddingHorizontal: spacing.md,
-    height: 28,
-    borderRadius: radius.pill,
-    justifyContent: 'center',
+  shrink: { flexShrink: 1 },
+  half: {
+    flex: 1,
+    borderRadius: radius.lg,
+    padding: spacing.xl,
+    backgroundColor: colors.surface,
   },
-  go: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    backgroundColor: colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  dark: { backgroundColor: palette.ink },
+  pressed: { opacity: 0.88 },
   flex: { flex: 1 },
-  halfTitle: { marginTop: spacing.sm },
-  halfBody: { marginTop: 2 },
-  tags: {
+  body: { marginTop: spacing.xs },
+  go: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: spacing.md,
+    alignItems: 'center',
+    marginTop: spacing.lg,
+    height: 48,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
   },
-  tag: {
-    backgroundColor: 'rgba(255,255,255,0.55)',
-    paddingHorizontal: spacing.sm,
-    height: 24,
-    borderRadius: radius.pill,
-    justifyContent: 'center',
-  },
+  goMain: { backgroundColor: colors.go },
 });

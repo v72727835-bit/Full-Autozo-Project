@@ -106,7 +106,7 @@ export function RaiseComplaintScreen({
           <Icon
             name={categoryById(order.categoryId).icon}
             size={22}
-            color={colors.violet}
+            color={colors.text}
           />
           <View style={styles.flex}>
             <AppText variant="bodyStrong">
@@ -117,7 +117,7 @@ export function RaiseComplaintScreen({
               color={colors.textSecondary}
               translate={false}
             >
-              {order.id} · {order.business.name} · {formatINR(order.total)}
+              {order.id}, {order.business.name}, {formatINR(order.total)}
             </AppText>
           </View>
         </Card>
@@ -141,7 +141,7 @@ export function RaiseComplaintScreen({
                   color={colors.textSecondary}
                   translate={false}
                 >
-                  {o.id} · {o.business.name} · {formatINR(o.total)}
+                  {o.id}, {o.business.name}, {formatINR(o.total)}
                 </AppText>
               </View>
               <View style={[styles.radio, on && styles.radioOn]}>
@@ -218,7 +218,7 @@ export function RaiseComplaintScreen({
           accessibilityRole="button"
           accessibilityLabel="Add photo"
         >
-          <Icon name="camera-outline" size={26} color={colors.violet} />
+          <Icon name="camera-outline" size={26} color={colors.text} />
           <AppText variant="smallStrong" color={colors.textSecondary}>
             Add a photo of the part or work
           </AppText>

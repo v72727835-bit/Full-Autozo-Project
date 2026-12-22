@@ -32,11 +32,10 @@ export function CategoryScreen({ route, navigation }: ScreenProps<'Category'>) {
         vehicle ? (
           sel.count ? (
             <Button
-              title={t('Get quotes for {n} · from {amount}', {
+              title={t('Get quotes for {n}, from {amount}', {
                 n: sel.count,
                 amount: formatINR(sel.estimate),
               })}
-              iconRight="arrow-forward"
               onPress={() =>
                 navigation.navigate('CreateInquiry', {
                   categoryId: category.id,
@@ -63,7 +62,7 @@ export function CategoryScreen({ route, navigation }: ScreenProps<'Category'>) {
     >
       <View style={styles.intro}>
         <View style={[styles.icon, { backgroundColor: category.tint }]}>
-          <Icon name={category.icon} size={26} color={colors.textOnLight} />
+          <Icon name={category.icon} size={26} color={colors.text} />
         </View>
         <AppText
           variant="body"
@@ -81,19 +80,19 @@ export function CategoryScreen({ route, navigation }: ScreenProps<'Category'>) {
           onPress={() => navigation.navigate('Main', { screen: 'Garage' })}
           accessibilityLabel="Change vehicle"
         >
-          <Icon name="car-sport" size={22} color={colors.violet} />
+          <Icon name="car-sport" size={22} color={colors.text} />
           <View style={styles.flex}>
             <AppText variant="bodyStrong">
               {vehicle.brand} {vehicle.model}
             </AppText>
             <AppText variant="small" color={colors.textSecondary}>
-              {vehicle.variant} · {vehicle.year} · {vehicle.fuel}
+              {vehicle.variant}, {vehicle.year}, {vehicle.fuel}
             </AppText>
           </View>
           {vehicle.plateNumber ? (
             <PlateBadge plate={vehicle.plateNumber} size="sm" />
           ) : (
-            <AppText variant="smallStrong" color={colors.violet}>
+            <AppText variant="smallStrong" color={colors.link}>
               Change
             </AppText>
           )}

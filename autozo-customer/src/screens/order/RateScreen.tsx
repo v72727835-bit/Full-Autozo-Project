@@ -35,7 +35,7 @@ export function RateScreen({ route, navigation }: ScreenProps<'Rate'>) {
       await rateOrder(
         route.params.orderId,
         stars,
-        [...tags, comment].filter(Boolean).join(' · '),
+        [...tags, comment].filter(Boolean).join(', '),
       );
       navigation.goBack();
     } finally {

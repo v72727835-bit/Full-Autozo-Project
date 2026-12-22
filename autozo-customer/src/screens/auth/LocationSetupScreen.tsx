@@ -114,9 +114,9 @@ export function LocationSetupScreen({ route, navigation }: Props) {
       >
         <View style={styles.gpsIcon}>
           {detecting ? (
-            <ActivityIndicator color={colors.textOnLight} />
+            <ActivityIndicator color={colors.text} />
           ) : (
-            <Icon name="locate" size={24} color={colors.textOnLight} />
+            <Icon name="locate" size={24} color={colors.text} />
           )}
         </View>
         <View style={styles.flex}>
@@ -138,7 +138,7 @@ export function LocationSetupScreen({ route, navigation }: Props) {
       <View style={styles.orRow}>
         <Divider />
         <AppText variant="caption" color={colors.textMuted} style={styles.or}>
-          OR ENTER PINCODE
+          Or enter pincode
         </AppText>
       </View>
 
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: radius.md,
-    backgroundColor: colors.light,
+    backgroundColor: colors.surfaceRaised,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,13 +1,14 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CategoryId, OrderEvent, OrderStatus } from '../types/models';
-import { colors, spacing } from '../theme';
+import { colors, pathColor, spacing } from '../theme';
 import { STATUS_FLOW, statusLabelFor } from '../services/marketplace.service';
 import { formatDateTime } from '../utils/format';
 import { AppText } from './AppText';
-import { Icon } from './Icon';
+import { Gradient } from './Gradient';
+import { Arrowhead } from './StatusMark';
 
-/** Vertical status steps: Received → Accepted → Payment → Processing → On the way → Completed → Closed. */
+/** The logo's path drawn downwards. It is coloured as far as the booking has got, and ends in the arrowhead. */
 export function StatusTimeline({
   status,
   timeline,
@@ -20,8 +21,8 @@ export function StatusTimeline({
   if (status === 'Cancelled') {
     return (
       <View style={styles.row}>
-        <View style={[styles.dot, { backgroundColor: colors.danger }]}>
-          <Icon name="close" size={14} color={colors.bg} />
+        <View style={styles.cancelled}>
+          <Arrowhead color={colors.danger} size={14} />
         </View>
         <AppText variant="bodyStrong" color={colors.danger}>
           Booking cancelled
@@ -51,22 +52,30 @@ export function StatusTimeline({
             }`}
           >
             <View style={styles.rail}>
-              <View
-                style={[
-                  styles.dot,
-                  done && styles.dotDone,
-                  current && styles.dotCurrent,
-                ]}
-              >
-                {done ? (
-                  <Icon name="checkmark" size={14} color={colors.bg} />
-                ) : current ? (
-                  <View style={styles.pulse} />
-                ) : null}
-              </View>
               {!last ? (
-                <View style={[styles.line, done && styles.lineDone]} />
+                <View style={styles.line}>
+                  {done ? (
+                    <Gradient
+                      angle="vertical"
+                      colors={[
+                        pathColor(i / (steps.length - 1)),
+                        pathColor((i + 1) / (steps.length - 1)),
+                      ]}
+                    />
+                  ) : null}
+                </View>
               ) : null}
+              {current ? (
+                <View style={styles.head}>
+                  <Arrowhead
+                    down
+                    size={20}
+                    color={pathColor(i / (steps.length - 1))}
+                  />
+                </View>
+              ) : (
+                <View style={[styles.dot, done && styles.dotDone]} />
+              )}
             </View>
             <View style={styles.text}>
               <AppText
@@ -90,26 +99,29 @@ export function StatusTimeline({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  rail: { alignItems: 'center', width: 24 },
-  dot: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+  rail: { alignItems: 'center', alignSelf: 'stretch', width: 24 },
+  cancelled: { width: 24, height: 23, justifyContent: 'center' },
+  line: {
+    position: 'absolute',
+    top: 11,
+    bottom: -13,
+    width: 6,
+    backgroundColor: colors.divider,
+    overflow: 'hidden',
   },
-  dotDone: { backgroundColor: colors.success, borderColor: colors.success },
-  dotCurrent: { borderColor: colors.primary },
-  pulse: {
+  dot: {
+    marginTop: 7,
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.border,
   },
-  line: { width: 2, flex: 1, minHeight: 26, backgroundColor: colors.border },
-  lineDone: { backgroundColor: colors.success },
+  dotDone: {
+    width: 4,
+    height: 4,
+    marginTop: 9,
+    backgroundColor: colors.surface,
+  },
+  head: { backgroundColor: colors.surface, paddingVertical: 1 },
   text: { flex: 1, paddingBottom: spacing.lg, marginTop: 1 },
 });

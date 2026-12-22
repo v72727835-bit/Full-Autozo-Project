@@ -131,8 +131,12 @@ export function AlertsScreen() {
                 <AppText variant="small" color={colors.textSecondary}>
                   {n.body}
                 </AppText>
-                <AppText variant="caption" color={tone.fg} style={styles.cat}>
-                  {c.name.toUpperCase()}
+                <AppText
+                  variant="caption"
+                  color={colors.textMuted}
+                  style={styles.cat}
+                >
+                  {c.name}
                 </AppText>
               </View>
               {!n.read ? <View style={styles.dot} /> : null}
@@ -159,10 +163,10 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
     borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceAlt,
     marginBottom: spacing.sm,
   },
-  unread: { backgroundColor: colors.surfaceAlt },
+  unread: { backgroundColor: colors.surface },
   icon: {
     width: 42,
     height: 42,

@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  DarkTheme,
+  DefaultTheme,
   NavigationContainer,
   Theme,
 } from '@react-navigation/native';
@@ -43,9 +43,9 @@ import { HelpScreen } from '../screens/account/HelpScreen';
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const navTheme: Theme = {
-  ...DarkTheme,
+  ...DefaultTheme,
   colors: {
-    ...DarkTheme.colors,
+    ...DefaultTheme.colors,
     primary: colors.primary,
     background: colors.bg,
     card: colors.surface,

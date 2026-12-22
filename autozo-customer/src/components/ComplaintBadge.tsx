@@ -1,8 +1,7 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
 import { ComplaintStatus } from '../types/models';
-import { colors, radius, spacing } from '../theme';
-import { AppText } from './AppText';
+import { colors, marks } from '../theme';
+import { StatusMark } from './StatusMark';
 
 export const COMPLAINT_LABEL: Record<ComplaintStatus, string> = {
   Open: 'Open',
@@ -11,31 +10,17 @@ export const COMPLAINT_LABEL: Record<ComplaintStatus, string> = {
 };
 
 export function ComplaintBadge({ status }: { status: ComplaintStatus }) {
-  const tone =
+  const mark =
     status === 'Resolved'
-      ? { fg: colors.success, bg: colors.successSoft }
+      ? marks.success
       : status === 'InReview'
-      ? { fg: colors.info, bg: colors.infoSoft }
-      : { fg: colors.warning, bg: colors.warningSoft };
+      ? marks.info
+      : marks.warning;
   return (
-    <View style={[styles.badge, { backgroundColor: tone.bg }]}>
-      <View style={[styles.dot, { backgroundColor: tone.fg }]} />
-      <AppText variant="smallStrong" color={tone.fg}>
-        {COMPLAINT_LABEL[status]}
-      </AppText>
-    </View>
+    <StatusMark
+      label={COMPLAINT_LABEL[status]}
+      color={colors.text}
+      mark={mark}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing.md,
-    height: 28,
-    borderRadius: radius.pill,
-  },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-});

@@ -12,8 +12,9 @@ import {
   LoadingState,
   RatingStars,
   Screen,
+  Monogram,
 } from '../../components';
-import { colors, heroGradient, palette, radius, spacing } from '../../theme';
+import { colors, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import {
   getQuotes,
@@ -24,7 +25,6 @@ import { PartSource, Quote, StockStatus } from '../../types/models';
 import { useT } from '../../i18n';
 import { useAsync } from '../../utils/useAsync';
 import { formatDuration, formatINR } from '../../utils/format';
-import { Gradient } from '../../components/Gradient';
 
 type Sort = 'price' | 'distance' | 'rating' | 'eta';
 const SORTS: { key: Sort; label: string }[] = [
@@ -91,7 +91,7 @@ export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
       header={
         <Header
           title="Compare quotes"
-          subtitle={`${t(category.name)} · ${data.inquiry.vehicle.model}`}
+          subtitle={`${t(category.name)}, ${data.inquiry.vehicle.model}`}
           onBack={() => navigation.navigate('Main', { screen: 'Home' })}
         />
       }
@@ -99,17 +99,14 @@ export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
       {data.quotes.length ? (
         <>
           <View style={styles.summary}>
-            <Gradient colors={heroGradient} angle="horizontal" />
-            <AppText variant="caption" color={colors.textOnLightSecondary}>
-              {t('{n} QUOTES RECEIVED', { n: data.quotes.length })}
+            <AppText variant="small" color={colors.textSecondary}>
+              {t('{n} quotes received', { n: data.quotes.length })}
             </AppText>
             <View style={styles.sumRow}>
-              <AppText variant="hero" color={colors.textOnLight}>
-                {formatINR(min)}
-              </AppText>
+              <AppText variant="hero">{formatINR(min)}</AppText>
               <AppText
                 variant="bodyStrong"
-                color={colors.textOnLightSecondary}
+                color={colors.textSecondary}
                 style={styles.sumTo}
               >
                 {t('to {amount}', { amount: formatINR(max) })}
@@ -117,8 +114,8 @@ export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
             </View>
             {max > min ? (
               <View style={styles.save}>
-                <Icon name="trending-down" size={16} color={colors.text} />
-                <AppText variant="smallStrong" color={colors.text}>
+                <Icon name="trending-down" size={16} color={colors.success} />
+                <AppText variant="smallStrong" color={colors.success}>
                   {t('Save up to {amount} by comparing', {
                     amount: formatINR(max - min),
                   })}
@@ -186,17 +183,13 @@ function QuoteCard({
     <Card style={[styles.card, cheapest && styles.cardBest]}>
       {cheapest ? (
         <View style={styles.best}>
-          <AppText variant="caption" color={colors.onAccent}>
-            BEST PRICE
+          <AppText variant="caption" color={colors.onPrimary}>
+            Best price
           </AppText>
         </View>
       ) : null}
       <View style={styles.row}>
-        <View style={styles.logo}>
-          <AppText variant="h3" color={colors.textOnLight}>
-            {b.name.slice(0, 1)}
-          </AppText>
-        </View>
+        <Monogram name={b.name} />
         <View style={styles.flex}>
           <View style={styles.nameRow}>
             <AppText
@@ -215,7 +208,7 @@ function QuoteCard({
             color={colors.textSecondary}
             numberOfLines={1}
           >
-            {b.specialist ?? b.type} · {b.distanceKm} km
+            {b.specialist ?? b.type}, {b.distanceKm} km
           </AppText>
           <View style={styles.rating}>
             <RatingStars value={b.rating} size={13} />
@@ -275,7 +268,7 @@ function QuoteCard({
         ) : null}
       </View>
       {quote.note ? (
-        <AppText variant="small" color={colors.violet} style={styles.note}>
+        <AppText variant="small" color={colors.link} style={styles.note}>
           “{quote.note}”
         </AppText>
       ) : null}
@@ -292,9 +285,9 @@ function QuoteCard({
 }
 
 const SOURCE_TONE: Record<PartSource, { fg: string; bg: string }> = {
-  OEM: { fg: colors.onAccent, bg: colors.accent },
-  OES: { fg: colors.textOnLight, bg: palette.sky100 },
-  Aftermarket: { fg: colors.textOnLight, bg: palette.grey300 },
+  OEM: { fg: colors.success, bg: colors.successSoft },
+  OES: { fg: colors.info, bg: colors.infoSoft },
+  Aftermarket: { fg: colors.text, bg: colors.surfaceRaised },
 };
 
 function StockBadge({ stock, qty }: { stock: StockStatus; qty?: number }) {
@@ -331,10 +324,7 @@ function Fact({ icon, text }: { icon: string; text: string }) {
 
 const styles = StyleSheet.create({
   summary: {
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    overflow: 'hidden',
-    marginTop: spacing.sm,
+    marginTop: spacing.md,
   },
   sumRow: {
     flexDirection: 'row',
@@ -347,39 +337,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    alignSelf: 'flex-start',
-    backgroundColor: colors.bg,
-    paddingHorizontal: spacing.md,
-    height: 30,
-    borderRadius: radius.pill,
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
   },
   sortScroll: { marginHorizontal: -20, marginVertical: spacing.lg },
   sorts: { gap: spacing.sm, paddingHorizontal: 20 },
   card: {
     marginBottom: spacing.md,
     borderWidth: 1.5,
-    borderColor: 'transparent',
+    borderColor: colors.surface,
   },
-  cardBest: { borderColor: colors.accent },
+  cardBest: { borderColor: colors.success },
   best: {
     position: 'absolute',
     top: 0,
     right: 0,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.success,
     paddingHorizontal: spacing.md,
     paddingVertical: 4,
     borderBottomLeftRadius: radius.md,
   },
   row: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  logo: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    backgroundColor: colors.light,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -403,7 +380,7 @@ const styles = StyleSheet.create({
   stock: {
     paddingHorizontal: spacing.sm,
     height: 22,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     justifyContent: 'center',
   },
   facts: {

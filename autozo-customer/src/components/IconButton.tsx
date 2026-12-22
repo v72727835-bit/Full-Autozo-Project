@@ -13,7 +13,7 @@ type Props = {
   badge?: number;
 };
 
-/** Square rounded icon button, like the white search button in the reference. */
+/** Square icon button. `light` is the stronger one. */
 export function IconButton({
   icon,
   onPress,
@@ -24,11 +24,11 @@ export function IconButton({
 }: Props) {
   const bg =
     variant === 'light'
-      ? colors.light
+      ? colors.selected
       : variant === 'dark'
       ? colors.bg
-      : colors.surfaceAlt;
-  const fg = variant === 'light' ? colors.textOnLight : colors.text;
+      : colors.surface;
+  const fg = variant === 'light' ? colors.onSelected : colors.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -48,7 +48,7 @@ export function IconButton({
       <Icon name={icon} size={size * 0.46} color={fg} />
       {badge ? (
         <View style={styles.badge}>
-          <AppText variant="caption" color={colors.onPrimary}>
+          <AppText variant="caption" color={colors.onGo}>
             {badge > 9 ? '9+' : badge}
           </AppText>
         </View>
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     height: 20,
     paddingHorizontal: 4,
     borderRadius: 10,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.go,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,

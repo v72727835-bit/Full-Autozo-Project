@@ -21,3 +21,5 @@ export * from './FitmentList';
 export * from './RouteMap';
 export * from './ComplaintBadge';
 export * from './LanguageToggle';
+export * from './StatusMark';
+export * from './Monogram';

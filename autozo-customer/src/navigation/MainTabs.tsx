@@ -1,5 +1,4 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../components';
@@ -30,26 +29,6 @@ const LABELS: Record<keyof TabParamList, string> = {
   Account: 'Account',
 };
 
-function TabIcon({
-  name,
-  focused,
-  color,
-}: {
-  name: keyof TabParamList;
-  focused: boolean;
-  color: string;
-}) {
-  return (
-    <View style={[styles.icon, focused && styles.iconOn]}>
-      <Icon
-        name={ICONS[name][focused ? 0 : 1]}
-        size={22}
-        color={focused ? colors.textOnLight : color}
-      />
-    </View>
-  );
-}
-
 export function MainTabs() {
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -62,18 +41,22 @@ export function MainTabs() {
         tabBarLabel: t(LABELS[route.name]),
         tabBarLabelStyle: {
           ...typography.caption,
-          letterSpacing: 0,
-          fontSize: 11,
+          fontSize: 12,
+          lineHeight: 16,
         },
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.divider,
-          height: 64 + insets.bottom,
+          height: 70 + insets.bottom,
           paddingTop: 8,
           paddingBottom: Math.max(insets.bottom, 8),
         },
         tabBarIcon: ({ focused, color }) => (
-          <TabIcon name={route.name} focused={focused} color={color} />
+          <Icon
+            name={ICONS[route.name][focused ? 0 : 1]}
+            size={24}
+            color={color}
+          />
         ),
       })}
     >
@@ -85,14 +68,3 @@ export function MainTabs() {
     </Tab.Navigator>
   );
 }
-
-const styles = StyleSheet.create({
-  icon: {
-    width: 48,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconOn: { backgroundColor: colors.light },
-});

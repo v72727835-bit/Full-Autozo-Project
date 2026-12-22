@@ -86,7 +86,7 @@ export function ComplaintDetailScreen({
         {c.reason}
       </AppText>
       <AppText variant="small" color={colors.textSecondary} translate={false}>
-        {c.orderId} · {categoryById(c.categoryId).name} · {c.businessName}
+        {c.orderId}, {categoryById(c.categoryId).name}, {c.businessName}
       </AppText>
 
       <Card style={styles.steps}>
@@ -138,11 +138,7 @@ export function ComplaintDetailScreen({
       </AppText>
       {[...c.updates].reverse().map((u, i) => (
         <View key={i} style={styles.update}>
-          <Icon
-            name="chatbox-ellipses-outline"
-            size={18}
-            color={colors.violet}
-          />
+          <Icon name="chatbox-ellipses-outline" size={18} color={colors.text} />
           <View style={styles.flex}>
             <AppText variant="body">{u.note}</AppText>
             <AppText variant="small" color={colors.textMuted}>

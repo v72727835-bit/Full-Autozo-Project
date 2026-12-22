@@ -70,7 +70,7 @@ export function DocumentServiceScreen({
         categoryId,
         vehicle,
         items: [],
-        note: [choice, note.trim()].filter(Boolean).join(' · '),
+        note: [choice, note.trim()].filter(Boolean).join(', '),
         fulfilment: 'at_location',
       });
       navigation.replace('Quotes', { inquiryId: inq.id });
@@ -88,7 +88,6 @@ export function DocumentServiceScreen({
         <Button
           title={vehicle ? 'Get quotes' : 'Add vehicle to continue'}
           variant={vehicle ? 'primary' : 'outline'}
-          iconRight="arrow-forward"
           onPress={send}
           loading={loading}
         />
@@ -100,13 +99,13 @@ export function DocumentServiceScreen({
 
       {vehicle ? (
         <Card tone="alt" style={styles.vehicle}>
-          <Icon name="car-sport" size={22} color={colors.violet} />
+          <Icon name="car-sport" size={22} color={colors.text} />
           <View style={styles.flex}>
             <AppText variant="bodyStrong">
               {vehicle.brand} {vehicle.model}
             </AppText>
             <AppText variant="small" color={colors.textSecondary}>
-              {vehicle.year} · {vehicle.fuel}
+              {vehicle.year}, {vehicle.fuel}
             </AppText>
           </View>
           <PlateBadge plate={vehicle.plateNumber} size="sm" />

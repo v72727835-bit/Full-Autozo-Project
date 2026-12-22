@@ -11,7 +11,7 @@ import {
   Stat,
   VehicleHero,
 } from '../../components';
-import { colors, palette, spacing } from '../../theme';
+import { colors, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { CATEGORIES, categoryById } from '../../mocks/catalog';
@@ -59,11 +59,10 @@ export function VehicleDetailScreen({
       footer={
         sel.count ? (
           <Button
-            title={t('Get quotes for {n} · from {amount}', {
+            title={t('Get quotes for {n}, from {amount}', {
               n: sel.count,
               amount: formatINR(sel.estimate),
             })}
-            iconRight="arrow-forward"
             onPress={() =>
               navigation.navigate('CreateInquiry', {
                 categoryId: cat,
@@ -87,10 +86,10 @@ export function VehicleDetailScreen({
         vehicle={vehicle}
         caption={
           vehicle.plateNumber
-            ? 'MATCHED BY NUMBER PLATE'
+            ? 'Matched by number plate'
             : vehicle.vin
-            ? 'MATCHED BY VIN'
-            : 'SELECTED MODEL'
+            ? 'Matched by VIN'
+            : 'Selected model'
         }
       />
 
@@ -99,12 +98,10 @@ export function VehicleDetailScreen({
           label="Engine"
           value={vehicle.engine.split(' ')[0]}
           unit={vehicle.engine.split(' ').slice(1).join(' ')}
-          tint={palette.lilac}
         />
         <Stat
           label="Gearbox"
           value={vehicle.transmission === 'Automatic' ? 'AT' : 'MT'}
-          tint={palette.mint400}
         />
       </View>
       {vehicle.vin ? (

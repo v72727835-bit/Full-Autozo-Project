@@ -1,25 +1,32 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
 import { CategoryId, OrderStatus } from '../types/models';
-import { colors, radius, spacing } from '../theme';
+import { colors, marks } from '../theme';
 import { STATUS_LABEL, statusLabelFor } from '../services/marketplace.service';
-import { AppText } from './AppText';
+import { StatusMark } from './StatusMark';
 
 export const statusTone = (s: OrderStatus | 'Quote' | 'Reminder') => {
   switch (s) {
     case 'Completed':
     case 'Closed':
     case 'Paid':
-      return { fg: colors.success, bg: colors.successSoft };
+      return {
+        fg: colors.success,
+        bg: colors.successSoft,
+        mark: marks.success,
+      };
     case 'PaymentPending':
     case 'Reminder':
-      return { fg: colors.warning, bg: colors.warningSoft };
+      return {
+        fg: colors.warning,
+        bg: colors.warningSoft,
+        mark: marks.warning,
+      };
     case 'Cancelled':
-      return { fg: colors.danger, bg: colors.dangerSoft };
+      return { fg: colors.danger, bg: colors.dangerSoft, mark: marks.danger };
     case 'Quote':
-      return { fg: colors.violet, bg: colors.primarySoft };
+      return { fg: colors.info, bg: colors.infoSoft, mark: marks.info };
     default:
-      return { fg: colors.info, bg: colors.infoSoft };
+      return { fg: colors.info, bg: colors.infoSoft, mark: marks.info };
   }
 };
 
@@ -34,25 +41,5 @@ export function StatusBadge({
   const label = categoryId
     ? statusLabelFor(status, categoryId)
     : STATUS_LABEL[status];
-  return (
-    <View style={[styles.badge, { backgroundColor: t.bg }]}>
-      <View style={[styles.dot, { backgroundColor: t.fg }]} />
-      <AppText variant="smallStrong" color={t.fg}>
-        {label}
-      </AppText>
-    </View>
-  );
+  return <StatusMark label={label} color={colors.text} mark={t.mark} />;
 }
-
-const styles = StyleSheet.create({
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing.md,
-    height: 28,
-    borderRadius: radius.pill,
-  },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-});
