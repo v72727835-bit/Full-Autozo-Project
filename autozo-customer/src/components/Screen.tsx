@@ -25,7 +25,7 @@ type Props = {
   contentStyle?: StyleProp<ViewStyle>;
 };
 
-/** Every screen sits in this: safe area, dark canvas, keyboard handling and an optional sticky footer. */
+/** Every screen sits in this: safe area, grey canvas, keyboard handling and an optional sticky footer. */
 export function Screen({
   children,
   scroll = true,
@@ -40,7 +40,7 @@ export function Screen({
   const pad = padded ? { paddingHorizontal: layout.screenPadding } : null;
   return (
     <SafeAreaView style={styles.root} edges={edges}>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle="dark-content" />
       {header}
       <KeyboardAvoidingView
         style={styles.flex}
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: layout.screenPadding,
     paddingTop: spacing.md,
     paddingBottom: spacing.lg,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.surface,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.divider,
   },

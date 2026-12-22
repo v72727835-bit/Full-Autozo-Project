@@ -33,7 +33,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Dashboard" sub="Everything happening on Autozo right now" />
+      <PageHeader title="Dashboard" sub="What is happening across the platform, and what is waiting for you" />
       <div className="stats">
         <Stat label="Customers" value={db.customers.length} hint={`${db.customers.filter((c) => c.status === 'Blocked').length} blocked`} />
         <Stat label="Business partners" value={db.partners.length} hint={`${db.partners.filter((p) => p.verification === 'Verified').length} verified`} tone="green" />
@@ -50,7 +50,7 @@ export function DashboardPage() {
               <li key={t.label}>
                 <Link to={t.to}>
                   <span>{t.label}</span>
-                  <span className={t.n ? 'pill pill-hot' : 'pill'}>{t.n}</span>
+                  <span className={t.n ? 'todo-n' : 'todo-n none'}>{t.n}</span>
                 </Link>
               </li>
             ))}
@@ -61,7 +61,7 @@ export function DashboardPage() {
             {byStatus.map((x) => (
               <div key={x.s} className="bar-row">
                 <span className="bar-label">{STATUS_LABEL[x.s]}</span>
-                <span className="bar"><span style={{ width: `${(x.n / maxS) * 100}%` }} className={`bar-fill fill-${x.s === 'Cancelled' ? 'red' : 'violet'}`} /></span>
+                <span className="bar"><span style={{ width: `${(x.n / maxS) * 100}%` }} className={`bar-fill ${x.s === 'Cancelled' ? 'fill-red' : ''}`} /></span>
                 <span className="bar-n">{x.n}</span>
               </div>
             ))}
@@ -75,14 +75,14 @@ export function DashboardPage() {
             {byCat.map((x) => (
               <div key={x.c.id} className="bar-row">
                 <span className="bar-label">{x.c.name}</span>
-                <span className="bar"><span style={{ width: `${(x.n / maxC) * 100}%` }} className="bar-fill fill-green" /></span>
-                <span className="bar-n">{x.n} · {inr(x.amt)}</span>
+                <span className="bar"><span style={{ width: `${(x.n / maxC) * 100}%` }} className="bar-fill" /></span>
+                <span className="bar-n">{x.n} <span className="muted">{inr(x.amt)}</span></span>
               </div>
             ))}
           </div>
         </Card>
         <Card title="Latest orders" actions={<Link to="/orders" className="link small">See all</Link>}>
-          <table className="table compact">
+          <div className="table-wrap"><table className="table compact">
             <tbody>
               {db.orders.slice(0, 7).map((o) => (
                 <tr key={o.id}>
@@ -93,7 +93,7 @@ export function DashboardPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </Card>
       </div>
     </>

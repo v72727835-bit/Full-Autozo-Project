@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { brandVars } from '../../lib';
 import { useDb } from '../../services/db';
 import { storeBySlug, updateStore } from '../../services/store.service';
+import { Icon } from '../../components/Icon';
 import { Logo } from '../../components/Logo';
 import { Card, Field, FilePick, PageHeader } from '../../components/ui';
 import type { Store } from '../../types';
@@ -51,13 +52,13 @@ export function BrandingPage() {
             <div className="preview-phone" style={brandVars(draft)}>
               <div className="pp-top"><Logo store={draft} size="sm" /><strong className="ellipsis">{draft.name || 'Store name'}</strong></div>
               <div className="pp-body">
-                <div className="sf-hero" style={{ padding: 14 }}>
+                <div className="sf-hero">
                   <div className="row gap"><Logo store={draft} /><div><strong>{draft.name}</strong><div className="small muted">{draft.tagline}</div></div></div>
-                  {draft.specialist && <span className="owner-chip">🔧 {draft.specialist}</span>}
+                  {draft.specialist && <span className="owner-chip"><Icon name="wrench" size={15} />{draft.specialist}</span>}
                 </div>
                 <div className="product" style={{ padding: 10 }}>
                   <strong className="small">Sample item</strong>
-                  <div className="row between"><span className="price" style={{ fontSize: 16 }}>₹999</span><button className="btn primary small" style={{ background: draft.logoColor }}>Add</button></div>
+                  <div className="row between"><span className="price" style={{ fontSize: 16 }}>₹999</span><button className="btn primary small">Add</button></div>
                 </div>
                 <button className="btn primary block">Pay with {store.gateway}</button>
               </div>

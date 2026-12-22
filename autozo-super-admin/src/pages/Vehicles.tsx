@@ -29,7 +29,7 @@ export function VehiclesPage() {
 
   return (
     <>
-      <PageHeader title="Vehicle Master" sub="Brand → model → year → variant list used by number plate, VIN and brand-model-year search" actions={<button className="btn primary" onClick={() => setAdding(true)}>+ Add model</button>} />
+      <PageHeader title="Vehicle list" sub="Brands, models, years and variants customers can pick or find by number plate and VIN" actions={<button className="btn primary" onClick={() => setAdding(true)}>Add model</button>} />
       <div className="notice">
         Plate and VIN lookup will use the licensed vehicle data provider the client picks (TecDoc, OEM catalogue or a VAHAN-based API). Until then this list is demo data and models can be added by hand.
       </div>

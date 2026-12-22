@@ -65,7 +65,7 @@ export function GarageScreen() {
         <>
           <VehicleHero
             vehicle={current}
-            caption="SELECTED VEHICLE"
+            caption="Selected vehicle"
             onPress={() =>
               current &&
               navigation.navigate('VehicleDetail', { vehicle: current })
@@ -88,14 +88,14 @@ export function GarageScreen() {
                 <Icon
                   name={v.type === 'Bike' ? 'bicycle' : 'car-sport'}
                   size={26}
-                  color={on ? colors.violet : colors.textSecondary}
+                  color={on ? colors.text : colors.textSecondary}
                 />
                 <View style={styles.flex}>
                   <AppText variant="bodyStrong">
                     {v.brand} {v.model}
                   </AppText>
                   <AppText variant="small" color={colors.textSecondary}>
-                    {v.variant} · {v.year} · {v.fuel}
+                    {v.variant}, {v.year}, {v.fuel}
                   </AppText>
                   {v.plateNumber ? (
                     <View style={styles.plate}>
@@ -104,11 +104,7 @@ export function GarageScreen() {
                   ) : null}
                 </View>
                 {on ? (
-                  <Icon
-                    name="checkmark-circle"
-                    size={24}
-                    color={colors.violet}
-                  />
+                  <Icon name="checkmark-circle" size={24} color={colors.text} />
                 ) : null}
                 <IconButton
                   icon="trash-outline"

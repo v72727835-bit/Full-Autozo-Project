@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useRef } from 'react';
 import { dateTime, LABEL, toneFor, Tone } from '../lib';
-
+import { Icon } from './Icon';
 
 export function Badge({ value, tone, label }: { value: string; tone?: Tone; label?: string }) {
   return <span className={`badge badge-${tone ?? toneFor(value)}`}>{label ?? LABEL[value] ?? value}</span>;
@@ -46,7 +46,7 @@ export function Tabs<T extends string>({ value, options, onChange }: { value: T;
   return (
     <div className="tabs">
       {options.map((o) => (
-        <button key={o.value} className={o.value === value ? 'tab active' : 'tab'} onClick={() => onChange(o.value)}>
+        <button key={o.value} type="button" aria-pressed={o.value === value} className={o.value === value ? 'tab active' : 'tab'} onClick={() => onChange(o.value)}>
           {o.label}
           {o.count !== undefined && <span className="tab-count">{o.count}</span>}
         </button>
@@ -56,22 +56,43 @@ export function Tabs<T extends string>({ value, options, onChange }: { value: T;
 }
 
 export function Search({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
-  return <input className="input search" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />;
+  return <input className="input search" type="search" aria-label={placeholder} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />;
 }
 
 export function Drawer({ open, title, onClose, children, footer }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+  const panel = useRef<HTMLElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    document.body.style.setProperty('--bar', `${window.innerWidth - document.documentElement.clientWidth}px`);
+    document.body.classList.add('locked');
+    panel.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close.current();
+      if (e.key !== 'Tab' || !panel.current) return;
+      const stops = [...panel.current.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)')].filter((x) => x.offsetParent);
+      const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+      if (document.activeElement === edge || (e.shiftKey && document.activeElement === panel.current)) {
+        e.preventDefault();
+        (e.shiftKey ? stops[stops.length - 1] : stops[0])?.focus();
+      }
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.classList.remove('locked');
+      before?.focus({ preventScroll: true });
+    };
+  }, [open]);
   if (!open) return null;
   return (
     <div className="drawer-backdrop" onClick={onClose}>
-      <aside className="drawer" onClick={(e) => e.stopPropagation()}>
+      <aside className="drawer" ref={panel} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <div className="drawer-head">
           <h2>{title}</h2>
-          <button className="btn ghost" onClick={onClose} aria-label="Close">✕</button>
+          <button className="icon-btn" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
         </div>
         <div className="drawer-body">{children}</div>
         {footer && <div className="drawer-foot">{footer}</div>}
@@ -139,7 +160,7 @@ export function FilePick({ label, accept, file, onPick, hint }: { label: string;
   const ref = useRef<HTMLInputElement>(null);
   return (
     <div className={`upload ${file ? 'done' : ''}`}>
-      <span>{file ? '✓' : '⇪'}</span>
+      <Icon name={file ? 'check' : 'upload'} />
       <div className="grow">
         <div>{label}</div>
         <div className="small muted ellipsis">{file ?? hint ?? 'Photo, video or PDF'}</div>

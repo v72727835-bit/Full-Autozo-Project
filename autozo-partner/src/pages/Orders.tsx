@@ -8,6 +8,7 @@ import { categoryName } from '../mocks/data';
 import { dateTime, EXTRA_STEP, inr, kindOf, LABEL, needsOtp, NEXT_ACTION, PROOF_RULES, STEP_LABEL, statusLabel, timeAgo } from '../lib';
 import { ORDER_FLOW } from '../types';
 import type { Order } from '../types';
+import { Icon } from '../components/Icon';
 import { Badge, Drawer, Empty, FilePick, KV, PageHeader, Search, Tabs, Timeline, Toggle, VehicleLine } from '../components/ui';
 
 type Tab = 'Active' | 'Done' | 'Cancelled';
@@ -48,10 +49,10 @@ export function OrdersPage() {
               <span>{o.items.map((i) => i.name).join(', ')}</span>
               <VehicleLine v={o.vehicle} small />
               <div className="row between">
-                <span className="small muted">{o.customerName} · {timeAgo(o.createdAt)}</span>
+                <span className="small muted">{o.customerName}, {timeAgo(o.createdAt)}</span>
                 <strong>{inr(o.total)}</strong>
               </div>
-              {act && <span className="small link">{NEXT_ACTION[kindOf(o.categoryId, o)][o.status as never]} ›</span>}
+              {act && <span className="small link">{NEXT_ACTION[kindOf(o.categoryId, o)][o.status as never]}<Icon name="next" size={14} bold /></span>}
               {o.status === 'PaymentPending' && <span className="small muted">Waiting for customer payment</span>}
             </button>
           );
@@ -85,9 +86,9 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
 
   return (
     <Drawer open title={`Order ${o.id}`} onClose={onClose}>
-      <div className="row gap-sm wrap" style={{ marginTop: 12 }}>
+      <div className="row gap-sm wrap">
         <Badge value={o.status} label={statusLabel(o)} />
-        <span className="small muted">{categoryName(o.categoryId)} · booked {dateTime(o.createdAt)}</span>
+        <span className="small muted">{categoryName(o.categoryId)}, booked {dateTime(o.createdAt)}</span>
       </div>
       {o.status !== 'Cancelled' && (
         <div className="stepper">
@@ -158,7 +159,7 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
             <Toggle checked={!!o.oldBatteryPicked} onChange={(v) => setOldBatteryPicked(o.id, v)} label="Old battery picked up from the customer" />
           )}
           {needsOtp(o) && (
-            o.otpChecked ? <span className="success">✓ Delivery OTP matched</span> : (
+            o.otpChecked ? <span className="success"><Icon name="check" size={18} bold />Delivery OTP matched</span> : (
               <div className="row gap wrap">
                 <input className="input otp-input" inputMode="numeric" maxLength={4} placeholder="OTP" value={otp} onChange={(e) => { setOtp(e.target.value.replace(/\D/g, '')); setOtpMsg(''); }} />
                 <button className="btn ghost" disabled={otp.length !== 4} onClick={() => setOtpMsg(checkDeliveryOtp(o.id, otp) ? '' : 'OTP does not match. Ask the customer to read it from the app.')}>Check OTP</button>
@@ -180,9 +181,9 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
         <KV items={[
           ['Customer', o.customerName],
           ['Phone', paid ? <a className="link" href={`tel:${o.customerPhone.replace(/\s/g, '')}`}>{o.customerPhone}</a> : 'After payment'],
-          [o.categoryId === 'towing' ? 'Pickup → drop' : kind === 'product' ? 'Deliver to' : 'Address', o.address],
-          ['Slot', o.slot ?? (kind === 'product' ? 'As quoted' : '—')],
-          ...(o.rider ? [['Rider', `${o.rider.name} · ${o.rider.vehicle}`] as [string, string]] : []),
+          [o.categoryId === 'towing' ? 'Pickup and drop' : kind === 'product' ? 'Deliver to' : 'Address', o.address],
+          ['Slot', o.slot ?? (kind === 'product' ? 'As quoted' : 'Not fixed')],
+          ...(o.rider ? [['Rider', `${o.rider.name}, ${o.rider.vehicle}`] as [string, string]] : []),
           ['Payment', LABEL[o.paymentMethod]],
         ]} />
         {o.status !== 'Cancelled' && o.status !== 'Received' && (
@@ -197,7 +198,7 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
             <tr key={i.name}>
               <td>
                 {i.name} × {i.qty}
-                {i.partNumber && <div className="small muted">{i.partSource ? `${i.partSource} · ` : ''}{i.partBrand ? `${i.partBrand} · ` : ''}<code>{i.partNumber}</code></div>}
+                {i.partNumber && <div className="small muted">{i.partSource ? `${i.partSource}, ` : ''}{i.partBrand ? `${i.partBrand}, ` : ''}<code>{i.partNumber}</code></div>}
               </td>
               <td className="num">{inr(i.price * i.qty)}</td>
             </tr>

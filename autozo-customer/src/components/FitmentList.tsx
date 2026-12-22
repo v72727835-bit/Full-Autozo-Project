@@ -77,12 +77,8 @@ export function FitmentList({
       ) : null}
       {groups.map(([group, items]) => (
         <View key={group} style={styles.group}>
-          <AppText
-            variant="caption"
-            color={colors.textMuted}
-            style={styles.groupTitle}
-          >
-            {group.toUpperCase()}
+          <AppText variant="h3" style={styles.groupTitle}>
+            {group}
           </AppText>
           {items.map(item => {
             const on = !!selected[item.id];
@@ -107,12 +103,12 @@ export function FitmentList({
                   <AppText variant="small" color={colors.textSecondary}>
                     {formatRange(item.priceFrom, item.priceTo)}
                     {item.durationMins
-                      ? ` · ${formatDuration(item.durationMins)}`
+                      ? `, ${formatDuration(item.durationMins)}`
                       : ''}
-                    {item.partNumber ? ` · ${item.partNumber}` : ''}
+                    {item.partNumber ? `, ${item.partNumber}` : ''}
                   </AppText>
                   {item.note ? (
-                    <AppText variant="small" color={colors.violet}>
+                    <AppText variant="small" color={colors.link}>
                       {item.note}
                     </AppText>
                   ) : null}
@@ -166,13 +162,13 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'transparent',
   },
-  itemOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  itemOn: { borderColor: colors.primary, backgroundColor: colors.surface },
   flex: { flex: 1, gap: 2 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   tag: {
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     paddingHorizontal: 8,
     height: 22,
     justifyContent: 'center',
@@ -180,7 +176,7 @@ const styles = StyleSheet.create({
   check: {
     width: 28,
     height: 28,
-    borderRadius: 8,
+    borderRadius: radius.md,
     borderWidth: 2,
     borderColor: colors.border,
     alignItems: 'center',

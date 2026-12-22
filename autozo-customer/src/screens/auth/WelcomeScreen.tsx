@@ -1,16 +1,16 @@
 import React from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, StatusBar, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   AppText,
   Button,
-  Gradient,
   Icon,
   LanguageToggle,
+  PlateBadge,
   Screen,
 } from '../../components';
-import { colors, heroGradient, radius, spacing } from '../../theme';
+import { colors, palette, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
-import { useT } from '../../i18n';
 
 const POINTS = [
   { icon: 'search', text: 'Find parts by number plate, VIN or model' },
@@ -19,58 +19,43 @@ const POINTS = [
 ];
 
 export function WelcomeScreen({ navigation }: ScreenProps<'Welcome'>) {
-  const t = useT();
   return (
     <Screen
-      edges={['top', 'bottom']}
+      edges={['bottom']}
+      padded={false}
       footer={
         <Button
           title="Continue with mobile number"
-          iconRight="arrow-forward"
           onPress={() => navigation.navigate('PhoneLogin')}
         />
       }
     >
-      <View style={styles.brandRow}>
+      <StatusBar barStyle="light-content" />
+      <SafeAreaView edges={['top']} style={styles.top}>
+        <LanguageToggle />
         <Image
           source={require('../../assets/logo.png')}
           style={styles.logo}
           resizeMode="contain"
           accessibilityLabel="änshpäth User Portal"
         />
-        <LanguageToggle />
-      </View>
-
-      <View style={styles.hero}>
-        <Gradient colors={heroGradient} angle="diagonal" />
-        <AppText variant="caption" color={colors.textOnLightSecondary}>
-          ONE APP FOR YOUR VEHICLE
+        <AppText variant="display" color={palette.white}>
+          Parts, garage, towing, RTO & insurance
         </AppText>
-        <AppText
-          variant="display"
-          color={colors.textOnLight}
-          style={styles.heroTitle}
-        >
-          {t('Parts, garage, towing, RTO & insurance')}
+        <AppText color={colors.onSelectedMuted} style={styles.sub}>
+          One app for your vehicle
         </AppText>
-        <View style={styles.heroIcon}>
-          <Icon name="car-sport" size={96} color="rgba(11,11,18,0.85)" />
-        </View>
+      </SafeAreaView>
+      {/* The plate sits across the edge: everything in the app starts from it. */}
+      <View style={styles.plate}>
+        <PlateBadge plate="MH12AB1234" size="lg" />
       </View>
 
       <View style={styles.points}>
         {POINTS.map(p => (
           <View key={p.icon} style={styles.point}>
-            <View style={styles.pointIcon}>
-              <Icon name={p.icon} size={18} color={colors.violet} />
-            </View>
-            <AppText
-              variant="body"
-              color={colors.textSecondary}
-              style={styles.flex}
-            >
-              {p.text}
-            </AppText>
+            <Icon name={p.icon} size={22} color={colors.text} />
+            <AppText style={styles.flex}>{p.text}</AppText>
           </View>
         ))}
       </View>
@@ -79,34 +64,30 @@ export function WelcomeScreen({ navigation }: ScreenProps<'Welcome'>) {
 }
 
 const styles = StyleSheet.create({
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: spacing.lg,
+  top: {
+    backgroundColor: palette.ink,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.huge + spacing.lg,
   },
   logo: {
-    width: 156,
-    height: 64,
+    width: 236,
+    height: 98,
+    marginTop: spacing.xxxl,
+    marginBottom: spacing.xxxl,
   },
-  hero: {
+  sub: { marginTop: spacing.sm },
+  plate: {
+    marginTop: -28,
+    marginLeft: spacing.xl,
+    alignSelf: 'flex-start',
+    borderRadius: radius.md,
+  },
+  points: {
     marginTop: spacing.xxl,
-    borderRadius: radius.xl,
-    padding: spacing.xxl,
-    minHeight: 280,
-    overflow: 'hidden',
+    paddingHorizontal: spacing.xl,
+    gap: spacing.lg,
   },
-  heroTitle: { marginTop: spacing.sm, maxWidth: 260 },
-  heroIcon: { position: 'absolute', right: 16, bottom: 8, opacity: 0.9 },
-  points: { marginTop: spacing.xxl, gap: spacing.lg },
-  point: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  pointIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  point: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   flex: { flex: 1 },
 });

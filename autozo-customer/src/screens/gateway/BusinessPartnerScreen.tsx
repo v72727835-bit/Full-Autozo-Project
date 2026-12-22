@@ -4,13 +4,12 @@ import {
   AppText,
   Button,
   Card,
-  Gradient,
   Header,
   Icon,
   InfoBanner,
   Screen,
 } from '../../components';
-import { accentGradient, colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 
 const TYPES = [
@@ -68,12 +67,10 @@ export function BusinessPartnerScreen({
       }
     >
       <View style={styles.hero}>
-        <Gradient colors={accentGradient} angle="diagonal" />
-        <Icon name="storefront" size={40} color={colors.onAccent} />
-        <AppText variant="h1" color={colors.onAccent} style={styles.heroTitle}>
+        <AppText variant="h1" color={colors.onPartner} style={styles.heroTitle}>
           Grow your auto business with Autozo
         </AppText>
-        <AppText variant="body" color={colors.onAccent}>
+        <AppText variant="body" color={colors.onSelectedMuted}>
           Get inquiries from vehicle owners near you.
         </AppText>
       </View>
@@ -90,7 +87,7 @@ export function BusinessPartnerScreen({
       <View style={styles.grid}>
         {TYPES.map(t => (
           <Card key={t.title} style={styles.type}>
-            <Icon name={t.icon} size={22} color={colors.accent} />
+            <Icon name={t.icon} size={22} color={colors.partner} />
             <AppText variant="bodyStrong" style={styles.typeTitle}>
               {t.title}
             </AppText>
@@ -107,7 +104,7 @@ export function BusinessPartnerScreen({
       {STEPS.map((s, i) => (
         <View key={s} style={styles.step}>
           <View style={styles.num}>
-            <AppText variant="smallStrong" color={colors.onAccent}>
+            <AppText variant="smallStrong" color={colors.onPartner}>
               {i + 1}
             </AppText>
           </View>
@@ -122,13 +119,13 @@ export function BusinessPartnerScreen({
 
 const styles = StyleSheet.create({
   hero: {
-    borderRadius: radius.xl,
-    padding: spacing.xxl,
-    overflow: 'hidden',
+    borderRadius: radius.lg,
+    padding: spacing.xl,
+    backgroundColor: colors.partner,
     marginTop: spacing.sm,
     marginBottom: spacing.lg,
   },
-  heroTitle: { marginTop: spacing.md, marginBottom: spacing.xs },
+  heroTitle: { marginBottom: spacing.xs },
   section: { marginTop: spacing.xxl, marginBottom: spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   type: { width: '47.5%', gap: 2 },
@@ -142,8 +139,8 @@ const styles = StyleSheet.create({
   num: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.accent,
+    borderRadius: radius.sm,
+    backgroundColor: colors.partner,
     alignItems: 'center',
     justifyContent: 'center',
   },

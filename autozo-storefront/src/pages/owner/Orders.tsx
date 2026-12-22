@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { dateTime, FLOW_STEPS, inr, isDone, NEXT_STEP, stepLabel, toneForOrder } from '../../lib';
 import { useDb } from '../../services/db';
 import { addProof, advance, blockers, cancelOrder, ordersOf, storeBySlug } from '../../services/store.service';
+import { Icon } from '../../components/Icon';
 import { Badge, Card, Drawer, Empty, FilePick, KV, PageHeader, Search, Tabs } from '../../components/ui';
 import type { Order, Store } from '../../types';
 
@@ -45,12 +46,12 @@ export function OwnerOrdersPage() {
               <div className="small">{o.lines.filter((l) => !l.exchange).map((l) => l.name).join(', ')}</div>
               {o.vehicle && <div className="vehicle-line small">{o.vehicle.plate && <span className="plate">{o.vehicle.plate}</span>}<span className="muted">{o.vehicle.label}</span></div>}
               <div className="row between small muted">
-                <span>{o.customer.name} · {o.area} · {o.distanceKm} km</span>
+                <span>{o.customer.name}, {o.area}, {o.distanceKm} km</span>
                 <strong style={{ color: 'var(--text)' }}>{inr(o.total)}</strong>
               </div>
               <div className="row between small muted">
                 <span>{o.slot ?? dateTime(o.createdAt)}</span>
-                <span>{o.payment === 'online' ? `Paid · ${o.gateway}` : 'Cash / pay later'}</span>
+                <span>{o.payment === 'online' ? `Paid, ${o.gateway}` : 'Pay later'}</span>
               </div>
             </button>
           ))}
@@ -104,12 +105,12 @@ function OrderDrawer({ store, order: o, onClose }: { store: Store; order: Order;
         {steps.map((s, i) => <div key={s} className={`s ${i < o.step ? 'done' : i === o.step ? 'now' : ''}`}><i />{s}</div>)}
       </div>
       <KV items={[
-        ['Customer', `${o.customer.name} · ${o.customer.phone}`],
-        ['Address', `${o.customer.address || '—'}, ${o.area} ${o.customer.pincode}`],
+        ['Customer', `${o.customer.name}, ${o.customer.phone}`],
+        ['Address', `${o.customer.address || 'No address'}, ${o.area} ${o.customer.pincode}`],
         ['Distance', `${o.distanceKm} km (your area ${store.serviceRadiusKm} km)`],
-        ['Vehicle', o.vehicle ? <span className="row gap-sm">{o.vehicle.plate && <span className="plate">{o.vehicle.plate}</span>}{o.vehicle.label}</span> : '—'],
+        ['Vehicle', o.vehicle ? <span className="row gap-sm">{o.vehicle.plate && <span className="plate">{o.vehicle.plate}</span>}{o.vehicle.label}</span> : 'Not given'],
         ...(o.slot ? [['Slot', o.slot] as [string, string]] : []),
-        ['Payment', o.payment === 'online' ? `Paid online · ${o.gateway} · into your account` : o.paidTo],
+        ['Payment', o.payment === 'online' ? `Paid online, ${o.gateway}, into your account` : o.paidTo],
       ]} />
 
       <h4>Bill</h4>
@@ -125,7 +126,7 @@ function OrderDrawer({ store, order: o, onClose }: { store: Store; order: Order;
           <h4>Rider</h4>
           {o.rider ? (
             <div className="mini-card">
-              <strong>🛵 {o.rider.name}</strong>
+              <strong>{o.rider.name}</strong>
               <span className="small muted">{o.rider.paidBy === 'business' ? `You pay this rider ${inr(o.rider.fee)}` : `Autozo pays this rider ${inr(o.rider.fee)} from the delivery charge`}</span>
             </div>
           ) : <div className="small muted">{store.riderPayment === 'business' ? 'Your own rider is assigned when you hand over the parcel. You pay the rider.' : 'An Autozo rider is assigned when you hand over the parcel. Autozo pays the rider.'}</div>}
@@ -146,7 +147,7 @@ function OrderDrawer({ store, order: o, onClose }: { store: Store; order: Order;
             {o.proofs.length > 0 && (
               <div className="proof-grid">
                 {o.proofs.map((p, i) => (
-                  <div key={i} className="proof"><div className="ph">{p.type === 'video' ? '▶' : '📷'}</div><div className="cap"><strong>{p.stage} · {p.type}</strong><span className="muted ellipsis">{p.file}</span></div></div>
+                  <div key={i} className="proof"><div className="ph"><Icon name={p.type === 'video' ? 'video' : 'camera'} size={30} /></div><div className="cap"><strong>{p.stage}, {p.type}</strong><span className="muted ellipsis">{p.file}</span></div></div>
                 ))}
               </div>
             )}
@@ -173,7 +174,7 @@ function OrderDrawer({ store, order: o, onClose }: { store: Store; order: Order;
       <ol className="timeline">
         {o.timeline.map((t, i) => (
           <li key={i}>
-            <span className="dot" style={{ background: 'var(--brand)' }} />
+            <span className="dot" />
             <div>
               <strong className="small">{t.note?.startsWith('Cancelled') ? 'Cancelled' : steps[t.step]}</strong>
               <span className="small muted">{dateTime(t.at)}</span>

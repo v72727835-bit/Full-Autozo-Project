@@ -9,6 +9,7 @@ import { CATEGORY_NAME } from '../mocks/data';
 import { dateTime, inr, LABEL, mapLink, NEXT_ACTION, ORDER_SEES, rideMins, STEP_LABEL, timeLeft } from '../lib';
 import { JOB_FLOW } from '../types';
 import type { DeliveryJob, Stop } from '../types';
+import { Icon } from '../components/Icon';
 import { Badge, Card, KV, Timeline, Toggle } from '../components/ui';
 import { Route } from '../components/JobCard';
 
@@ -32,9 +33,9 @@ function JobView({ j, busy }: { j: DeliveryJob; busy: boolean }) {
     <>
       <div className="page-header">
         <div>
-          <Link className="small link" to={j.status === 'Offered' ? '/jobs' : `/jobs?tab=${active ? 'active' : j.status === 'Delivered' ? 'done' : 'failed'}`}>‹ Delivery jobs</Link>
+          <Link className="small link" to={j.status === 'Offered' ? '/jobs' : `/jobs?tab=${active ? 'active' : j.status === 'Delivered' ? 'done' : 'failed'}`}><Icon name="back" size={14} bold />Delivery jobs</Link>
           <h1>{j.status === 'Offered' ? 'New delivery job' : `Job ${j.id}`}</h1>
-          <p className="muted">{CATEGORY_NAME[j.categoryId]} · order {j.orderId}</p>
+          <p className="muted">{CATEGORY_NAME[j.categoryId]}, order {j.orderId}</p>
         </div>
         <div className="row gap-sm">
           <Badge value={j.status} label={STEP_LABEL[j.status]} />
@@ -146,9 +147,9 @@ function StopCard({ title, s, now, chatId, showNav }: { title: string; s: Stop; 
       <span className="small">{s.address}, {s.area} {s.pincode}</span>
       {showNav && (
         <div className="row gap-sm wrap">
-          <a className="btn ghost small" href={`tel:${s.phone.replace(/\s/g, '')}`}>Call</a>
-          {chatId && <Link className="btn ghost small" to={`/messages?chat=${chatId}`}>Chat</Link>}
-          <a className="btn mint-outline small" href={mapLink(s.address, s.area, s.pincode)} target="_blank" rel="noreferrer">Navigate</a>
+          <a className="btn ghost small" href={`tel:${s.phone.replace(/\s/g, '')}`}><Icon name="call" size={17} />Call</a>
+          {chatId && <Link className="btn ghost small" to={`/messages?chat=${chatId}`}><Icon name="chat" size={17} />Chat</Link>}
+          <a className="btn mint-outline small" href={mapLink(s.address, s.area, s.pincode)} target="_blank" rel="noreferrer"><Icon name="navigate" size={17} />Navigate</a>
         </div>
       )}
     </div>
@@ -162,12 +163,13 @@ function MapBox({ j }: { j: DeliveryJob }) {
   return (
     <div className="map-box">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-        <polyline points="18,70 32,55 48,48 60,35 80,18" fill="none" stroke="rgba(110,231,183,.55)" strokeWidth="2" strokeDasharray="6 4" vectorEffect="non-scaling-stroke" />
+        <polyline points="18,70 32,55 48,48 60,35 80,18" fill="none" stroke="#fff" strokeWidth="9" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        <polyline points="18,70 32,55 48,48 60,35 80,18" fill="none" stroke="#1d5bb8" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       </svg>
       <span className="map-pin pick" style={{ left: '32%', top: '55%' }} />
       <span className="map-pin drop" style={{ left: '80%', top: '18%' }} />
-      <span className="map-pin me" style={{ left: `${me[0]}%`, top: `${me[1]}%` }} />
-      <span className="map-note small muted">You (yellow) → {toShop ? `${j.pickup.name} (green)` : `${j.drop.area} (violet)`} · live location is shared with the customer</span>
+      <span className="map-pin me" style={{ left: `${me[0]}%`, top: `${me[1]}%` }}><Icon name="navigate" size={16} bold /></span>
+      <span className="map-note small muted">You are the blue arrow, riding to {toShop ? j.pickup.name : j.drop.area}. The customer sees this too.</span>
     </div>
   );
 }
@@ -201,13 +203,13 @@ function ActionBox({ j, run }: { j: DeliveryJob; run: (fn: () => void) => void }
       {j.status === 'PickedUp' && (
         <>
           <strong>Ride to {j.drop.name}</strong>
-          <span className="small muted">{j.drop.address} · {j.tripKm} km. The customer sees you on the map.</span>
+          <span className="small muted">{j.drop.address}, {j.tripKm} km. The customer sees you on the map.</span>
         </>
       )}
       {j.status === 'AtDrop' && (
         <>
           <strong>Hand over to {j.drop.name}</strong>
-          {j.otpChecked ? <span className="success">✓ Delivery OTP matched</span> : (
+          {j.otpChecked ? <span className="success"><Icon name="check" size={18} bold />Delivery OTP matched</span> : (
             <div className="row gap wrap">
               <input className="input otp-input" inputMode="numeric" maxLength={4} placeholder="OTP" value={otp} onChange={(e) => { setOtp(e.target.value.replace(/\D/g, '')); setOtpMsg(''); }} />
               <button className="btn ghost" disabled={otp.length !== 4} onClick={() => setOtpMsg(checkDeliveryOtp(j.id, otp) ? '' : 'OTP does not match. Ask the customer to read it from the Autozo app.')}>Check OTP</button>

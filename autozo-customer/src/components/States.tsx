@@ -32,7 +32,7 @@ export function EmptyState({
   return (
     <View style={styles.center}>
       <View style={styles.iconWrap}>
-        <Icon name={icon} size={32} color={colors.violet} />
+        <Icon name={icon} size={32} color={colors.text} />
       </View>
       <AppText variant="h3" align="center" style={styles.gap}>
         {title}
@@ -110,18 +110,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   iconWrap: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: colors.primarySoft,
+    width: 64,
+    height: 64,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceRaised,
     alignItems: 'center',
     justifyContent: 'center',
   },
   gap: { marginTop: spacing.lg },
-  gapLg: { marginTop: spacing.xl },
+  gapLg: { marginTop: spacing.xl, alignSelf: 'center' },
   body: { marginTop: spacing.sm, maxWidth: 300 },
   skeleton: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
     borderRadius: radius.lg,
     marginBottom: spacing.md,
   },

@@ -86,7 +86,7 @@ export function VerifyOtpScreen({
           hitSlop={8}
           accessibilityRole="button"
         >
-          <AppText variant="bodyStrong" color={colors.violet}>
+          <AppText variant="bodyStrong" color={colors.link}>
             Change
           </AppText>
         </Pressable>
@@ -118,7 +118,7 @@ export function VerifyOtpScreen({
           </AppText>
         ) : (
           <Pressable onPress={resend} hitSlop={8} accessibilityRole="button">
-            <AppText variant="bodyStrong" color={colors.violet}>
+            <AppText variant="bodyStrong" color={colors.link}>
               Resend OTP
             </AppText>
           </Pressable>

@@ -64,12 +64,12 @@ export function AddressesScreen({
                   : 'location'
               }
               size={22}
-              color={a.isDefault ? colors.violet : colors.textSecondary}
+              color={a.isDefault ? colors.text : colors.textSecondary}
             />
             <View style={styles.flex}>
               <AppText variant="bodyStrong">
                 {a.label}
-                {a.isDefault ? `  ·  ${t('Default')}` : ''}
+                {a.isDefault ? ` (${t('Default')})` : ''}
               </AppText>
               <AppText variant="small" color={colors.textSecondary}>
                 {[a.line1, a.line2, a.city, a.pincode]

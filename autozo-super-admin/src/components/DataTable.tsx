@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { Icon } from './Icon';
 
 export interface Column<T> {
   key: string;
@@ -90,7 +91,7 @@ export function DataTable<T>({ rows, columns, rowKey, onRowClick, rowClassName, 
             <tr>
               {bulkActions && (
                 <th className="check">
-                  <input type="checkbox" checked={allOnPage} onChange={(e) => {
+                  <input type="checkbox" aria-label="Select all on this page" checked={allOnPage} onChange={(e) => {
                     const next = new Set(picked);
                     view.forEach((r) => (e.target.checked ? next.add(rowKey(r)) : next.delete(rowKey(r))));
                     setPicked(next);
@@ -98,9 +99,11 @@ export function DataTable<T>({ rows, columns, rowKey, onRowClick, rowClassName, 
                 </th>
               )}
               {columns.map((c) => (
-                <th key={c.key} className={`${c.num ? 'num' : ''} ${c.value ? 'sortable' : ''}`} onClick={() => clickSort(c)}>
+                <th key={c.key} className={`${c.num ? 'num' : ''} ${c.value ? 'sortable' : ''}`} onClick={() => clickSort(c)}
+                  aria-sort={sort?.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined} tabIndex={c.value ? 0 : undefined}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clickSort(c); } }}>
                   {c.label}
-                  {sort?.key === c.key && <span className="sort-arrow">{sort.dir === 'asc' ? '▲' : '▼'}</span>}
+                  {sort?.key === c.key && <span className="sort-arrow"><Icon name={sort.dir === 'asc' ? 'up' : 'down'} size={12} bold /></span>}
                 </th>
               ))}
             </tr>
@@ -109,17 +112,18 @@ export function DataTable<T>({ rows, columns, rowKey, onRowClick, rowClassName, 
             {view.map((r) => {
               const k = rowKey(r);
               return (
-                <tr key={k} className={`${onRowClick ? 'clickable' : ''} ${rowClassName?.(r) ?? ''}`} onClick={() => onRowClick?.(r)}>
+                <tr key={k} className={`${onRowClick ? 'clickable' : ''} ${rowClassName?.(r) ?? ''}`} onClick={() => onRowClick?.(r)}
+                  tabIndex={onRowClick ? 0 : undefined} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onRowClick?.(r); }}>
                   {bulkActions && (
                     <td className="check" onClick={(e) => e.stopPropagation()}>
-                      <input type="checkbox" checked={picked.has(k)} onChange={(e) => {
+                      <input type="checkbox" aria-label={`Select ${k}`} checked={picked.has(k)} onChange={(e) => {
                         const next = new Set(picked);
                         if (e.target.checked) next.add(k); else next.delete(k);
                         setPicked(next);
                       }} />
                     </td>
                   )}
-                  {columns.map((c) => <td key={c.key} className={c.num ? 'num' : ''}>{c.render(r)}</td>)}
+                  {columns.map((c, i) => <td key={c.key} data-label={c.label || undefined} className={`${c.num ? 'num' : ''} ${i === 0 ? 'lead' : ''}`}>{c.render(r)}</td>)}
                 </tr>
               );
             })}
@@ -131,9 +135,9 @@ export function DataTable<T>({ rows, columns, rowKey, onRowClick, rowClassName, 
         <span className="small muted">{sorted.length ? `${page * pageSize + 1}–${Math.min(sorted.length, (page + 1) * pageSize)} of ${sorted.length}` : '0 results'}</span>
         <div className="row gap-sm">
           {csvName && <button className="btn ghost small" onClick={download}>Export CSV</button>}
-          <button className="btn ghost small" disabled={page === 0} onClick={() => setPage(page - 1)}>‹ Prev</button>
-          <span className="small">Page {page + 1} / {pages}</span>
-          <button className="btn ghost small" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>Next ›</button>
+          <button className="btn ghost small" disabled={page === 0} onClick={() => setPage(page - 1)}><Icon name="back" size={14} bold />Previous</button>
+          <span className="small">Page {page + 1} of {pages}</span>
+          <button className="btn ghost small" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>Next<Icon name="next" size={14} bold /></button>
         </div>
       </div>
     </div>

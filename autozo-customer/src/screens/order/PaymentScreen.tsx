@@ -121,7 +121,7 @@ export function PaymentScreen({ route, navigation }: ScreenProps<'Payment'>) {
         </AppText>
         <AppText variant="hero">{formatINR(order.total)}</AppText>
         <AppText variant="small" color={colors.textSecondary}>
-          {order.business.name} · {t('Booking')} {order.id}
+          {order.business.name}, {t('Booking')} {order.id}
         </AppText>
       </View>
 

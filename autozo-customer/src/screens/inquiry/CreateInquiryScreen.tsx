@@ -132,13 +132,13 @@ export function CreateInquiryScreen({
       }
     >
       <Card tone="alt" style={styles.vehicle}>
-        <Icon name="car-sport" size={22} color={colors.violet} />
+        <Icon name="car-sport" size={22} color={colors.text} />
         <View style={styles.flex}>
           <AppText variant="bodyStrong">
             {vehicle.brand} {vehicle.model}
           </AppText>
           <AppText variant="small" color={colors.textSecondary}>
-            {vehicle.variant} · {vehicle.year} · {vehicle.fuel}
+            {vehicle.variant}, {vehicle.year}, {vehicle.fuel}
           </AppText>
         </View>
         <PlateBadge plate={vehicle.plateNumber} size="sm" />
@@ -208,17 +208,17 @@ export function CreateInquiryScreen({
               <Icon
                 name={o.icon}
                 size={22}
-                color={on ? colors.textOnLight : colors.text}
+                color={on ? colors.onSelected : colors.text}
               />
               <AppText
                 variant="bodyStrong"
-                color={on ? colors.textOnLight : colors.text}
+                color={on ? colors.onSelected : colors.text}
               >
                 {o.title}
               </AppText>
               <AppText
                 variant="small"
-                color={on ? colors.textOnLightSecondary : colors.textSecondary}
+                color={on ? colors.onSelectedMuted : colors.textSecondary}
               >
                 {o.body}
               </AppText>
@@ -228,7 +228,7 @@ export function CreateInquiryScreen({
       </View>
 
       <View style={styles.loc}>
-        <Icon name="location" size={18} color={colors.violet} />
+        <Icon name="location" size={18} color={colors.text} />
         <AppText
           variant="small"
           color={colors.textSecondary}
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.border,
   },
-  optionOn: { backgroundColor: colors.light, borderColor: colors.light },
+  optionOn: { backgroundColor: colors.selected, borderColor: colors.selected },
   loc: {
     flexDirection: 'row',
     gap: spacing.sm,

@@ -1,19 +1,18 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Vehicle } from '../types/models';
-import { colors, heroGradient, radius, spacing } from '../theme';
+import { colors, radius, spacing } from '../theme';
 import { AppText } from './AppText';
-import { Gradient } from './Gradient';
 import { Icon } from './Icon';
 import { PlateBadge } from './PlateBadge';
 
-/** The gradient hero card from the reference, showing the customer's vehicle. */
+/** The customer's vehicle, led by its number plate. */
 export function VehicleHero({
   vehicle,
   onPress,
   onAction,
   actionIcon = 'swap-horizontal',
-  caption = 'YOUR VEHICLE',
+  caption = 'Your vehicle',
 }: {
   vehicle: Vehicle | null;
   onPress?: () => void;
@@ -26,93 +25,55 @@ export function VehicleHero({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      style={({ pressed }) => [
-        styles.card,
-        { transform: [{ scale: pressed ? 0.99 : 1 }] },
-      ]}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <Gradient colors={heroGradient} angle="horizontal" />
       {vehicle ? (
         <>
           <View style={styles.head}>
-            <AppText variant="caption" color={colors.textOnLightSecondary}>
+            <AppText
+              variant="small"
+              color={colors.textSecondary}
+              style={styles.flex}
+            >
               {caption}
             </AppText>
-            <View style={styles.info}>
-              <AppText variant="caption" color={colors.text}>
-                {vehicle.year}
-              </AppText>
-            </View>
-          </View>
-          <AppText
-            variant="display"
-            color={colors.textOnLight}
-            numberOfLines={1}
-            style={styles.model}
-          >
-            {vehicle.model}
-          </AppText>
-          <AppText
-            variant="bodyStrong"
-            color={colors.textOnLightSecondary}
-            numberOfLines={1}
-          >
-            {vehicle.brand} · {vehicle.variant} · {vehicle.fuel}
-          </AppText>
-          <View style={styles.bottom}>
             {onAction ? (
               <Pressable
                 onPress={onAction}
                 style={styles.action}
                 accessibilityRole="button"
                 accessibilityLabel="Change vehicle"
-                hitSlop={6}
+                hitSlop={12}
               >
-                <Icon name={actionIcon} size={22} color={colors.text} />
+                <Icon name={actionIcon} size={18} color={colors.link} />
+                <AppText variant="smallStrong" color={colors.link}>
+                  Change
+                </AppText>
               </Pressable>
             ) : null}
-            {vehicle.plateNumber ? (
-              <PlateBadge plate={vehicle.plateNumber} size="sm" />
-            ) : null}
           </View>
-          <View style={styles.car} pointerEvents="none">
-            <Icon
-              name={
-                vehicle.type === 'Bike'
-                  ? 'bicycle'
-                  : vehicle.type === 'Commercial'
-                  ? 'bus'
-                  : 'car-sport'
-              }
-              size={112}
-              color="rgba(11,11,18,0.82)"
-            />
-          </View>
+          {vehicle.plateNumber ? (
+            <PlateBadge plate={vehicle.plateNumber} size="lg" />
+          ) : null}
+          <AppText variant="h1" numberOfLines={1} style={styles.model}>
+            {vehicle.brand} {vehicle.model}
+          </AppText>
+          <AppText color={colors.textSecondary} numberOfLines={1}>
+            {vehicle.variant}, {vehicle.fuel}, {vehicle.year}
+          </AppText>
         </>
       ) : (
-        <>
-          <AppText variant="caption" color={colors.textOnLightSecondary}>
-            GET STARTED
-          </AppText>
-          <AppText variant="h1" color={colors.textOnLight} style={styles.model}>
-            Add your vehicle
-          </AppText>
-          <AppText
-            variant="body"
-            color={colors.textOnLightSecondary}
-            style={styles.emptyBody}
-          >
-            We will show only the parts and services that fit it.
-          </AppText>
-          <View style={styles.bottom}>
-            <View style={styles.action}>
-              <Icon name="add" size={24} color={colors.text} />
-            </View>
+        <View style={styles.empty}>
+          <View style={styles.flex}>
+            <AppText variant="h2">Add your vehicle</AppText>
+            <AppText color={colors.textSecondary}>
+              We will show only the parts and services that fit it.
+            </AppText>
           </View>
-          <View style={styles.car} pointerEvents="none">
-            <Icon name="car-sport" size={112} color="rgba(11,11,18,0.82)" />
+          <View style={styles.add}>
+            <Icon name="add" size={26} color={colors.onPrimary} />
           </View>
-        </>
+        </View>
       )}
     </Pressable>
   );
@@ -120,39 +81,26 @@ export function VehicleHero({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    overflow: 'hidden',
-    minHeight: 196,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    backgroundColor: colors.surface,
   },
+  pressed: { backgroundColor: colors.surfaceAlt },
+  flex: { flex: 1 },
   head: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: spacing.md,
   },
-  info: {
-    backgroundColor: colors.bg,
-    height: 26,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    justifyContent: 'center',
-  },
-  model: { marginTop: spacing.sm, maxWidth: '70%' },
-  emptyBody: { maxWidth: '62%', marginTop: 2 },
-  bottom: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginTop: 'auto',
-    paddingTop: spacing.lg,
-  },
-  action: {
-    width: 52,
-    height: 52,
+  action: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  model: { marginTop: spacing.md },
+  empty: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  add: {
+    width: 48,
+    height: 48,
     borderRadius: radius.md,
-    backgroundColor: colors.bg,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  car: { position: 'absolute', right: 8, bottom: 18 },
 });

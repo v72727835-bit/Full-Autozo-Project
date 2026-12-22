@@ -22,7 +22,7 @@ export function CataloguePage() {
 
   return (
     <>
-      <PageHeader title="Items & services" sub="What customers can buy or book on your store." actions={<button className="btn primary" onClick={() => setEdit(blank())}>+ Add</button>} />
+      <PageHeader title="Items & services" sub="What customers can buy or book on your store." actions={<button className="btn primary" onClick={() => setEdit(blank())}>Add</button>} />
       <Card>
         <div className="toolbar"><Search value={q} onChange={setQ} placeholder="Name, part number or brand" /><span className="small muted">{items.length} items</span></div>
         <div className="table-wrap">
@@ -31,8 +31,8 @@ export function CataloguePage() {
             <tbody>
               {items.map((i) => (
                 <tr key={i.id}>
-                  <td><strong>{i.name}</strong><div className="small muted">{i.brand ? `${i.brand} · ` : ''}{CATEGORY_NAME[i.category]}{i.source ? ` · ${i.source}` : ''}</div></td>
-                  <td className="small">{i.kind === 'product' ? 'Product' : i.kind === 'document' ? 'RTO work' : 'Service'}{i.doorstep ? ' · doorstep' : ''}</td>
+                  <td><strong>{i.name}</strong><div className="small muted">{i.brand ? `${i.brand}, ` : ''}{CATEGORY_NAME[i.category]}{i.source ? `, ${i.source}` : ''}</div></td>
+                  <td className="small">{i.kind === 'product' ? 'Product' : i.kind === 'document' ? 'RTO work' : 'Service'}{i.doorstep ? ', doorstep' : ''}</td>
                   <td className="small">{i.partNumber ? <code>{i.partNumber}</code> : i.durationMins ? duration(i.durationMins) : '—'}</td>
                   <td className="num">{inr(i.price)}</td>
                   <td className="num">

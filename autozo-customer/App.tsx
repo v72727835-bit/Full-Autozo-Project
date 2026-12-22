@@ -7,7 +7,7 @@ import { colors } from './src/theme';
 export default function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle="dark-content" />
       <View style={styles.root}>
         <RootNavigator />
       </View>

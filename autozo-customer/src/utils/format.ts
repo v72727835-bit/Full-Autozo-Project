@@ -51,4 +51,4 @@ export const vehicleSubtitle = (v: {
   variant: string;
   year: number;
   fuel: string;
-}) => `${v.variant} · ${v.year} · ${v.fuel}`;
+}) => `${v.variant}, ${v.year}, ${v.fuel}`;

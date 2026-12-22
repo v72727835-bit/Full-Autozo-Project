@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Button, Card, Icon, Screen } from '../../components';
-import { colors, spacing } from '../../theme';
+import { colors, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { getOrder } from '../../services/marketplace.service';
 import { useAsync } from '../../utils/useAsync';
@@ -22,7 +22,6 @@ export function PaymentSuccessScreen({
         <View style={styles.actions}>
           <Button
             title="Track booking"
-            iconRight="arrow-forward"
             onPress={() => navigation.replace('OrderTracking', { orderId })}
           />
           <Button
@@ -34,10 +33,8 @@ export function PaymentSuccessScreen({
       }
     >
       <View style={styles.center}>
-        <View style={styles.ring}>
-          <View style={styles.check}>
-            <Icon name="checkmark" size={48} color={colors.onAccent} />
-          </View>
+        <View style={styles.check}>
+          <Icon name="checkmark" size={40} color={colors.onPrimary} />
         </View>
         <AppText variant="h1" align="center" style={styles.title}>
           Booking confirmed
@@ -54,7 +51,7 @@ export function PaymentSuccessScreen({
       {order ? (
         <Card style={styles.otp}>
           <AppText variant="caption" color={colors.textSecondary}>
-            YOUR DELIVERY / COMPLETION OTP
+            Your delivery or completion OTP
           </AppText>
           <AppText variant="hero" style={styles.otpText}>
             {order.deliveryOtp.split('').join(' ')}
@@ -71,19 +68,11 @@ export function PaymentSuccessScreen({
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', paddingTop: spacing.huge },
-  ring: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: colors.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   check: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: colors.accent,
+    width: 64,
+    height: 64,
+    borderRadius: radius.lg,
+    backgroundColor: colors.success,
     alignItems: 'center',
     justifyContent: 'center',
   },

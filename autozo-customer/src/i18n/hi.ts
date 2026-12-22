@@ -39,7 +39,7 @@ export const hi: Record<string, string> = {
   English: 'English',
 
   // ---------- Welcome & login ----------
-  'ONE APP FOR YOUR VEHICLE': 'आपकी गाड़ी के लिए एक ऐप',
+  'One app for your vehicle': 'आपकी गाड़ी के लिए एक ऐप',
   'Parts, garage, towing, RTO & insurance':
     'पार्ट्स, गैराज, टोइंग, RTO और इंश्योरेंस',
   'Find parts by number plate, VIN or model':
@@ -79,7 +79,7 @@ export const hi: Record<string, string> = {
   'Finding you…': 'आपकी लोकेशन ढूँढ रहे हैं…',
   'GPS fills pincode, area and city for you':
     'GPS से पिनकोड, एरिया और शहर अपने आप भरेंगे',
-  'OR ENTER PINCODE': 'या पिनकोड डालें',
+  'Or enter pincode': 'या पिनकोड डालें',
   '6-digit pincode': '6 अंकों का पिनकोड',
   Pincode: 'पिनकोड',
   Area: 'एरिया',
@@ -125,7 +125,7 @@ export const hi: Record<string, string> = {
   Insurance: 'इंश्योरेंस',
   'Number plate': 'नंबर प्लेट',
   'VIN / Chassis': 'VIN / चेसिस',
-  'Brand · Model · Year': 'ब्रांड · मॉडल · साल',
+  'Brand, model and year': 'ब्रांड, मॉडल और साल',
   'Grow your auto business with Autozo':
     'Autozo के साथ अपना ऑटो बिज़नेस बढ़ाएँ',
   'Get inquiries from vehicle owners near you.':
@@ -163,12 +163,12 @@ export const hi: Record<string, string> = {
     'पार्ट, पार्ट नंबर, ब्रांड या सर्विस खोजें',
   'Search part, part number, brand or service':
     'पार्ट, पार्ट नंबर, ब्रांड या सर्विस खोजें',
-  'YOUR VEHICLE': 'आपकी गाड़ी',
-  'SELECTED VEHICLE': 'चुनी गई गाड़ी',
-  'SELECTED MODEL': 'चुना गया मॉडल',
-  'MATCHED BY NUMBER PLATE': 'नंबर प्लेट से मिली',
-  'MATCHED BY VIN': 'VIN से मिली',
-  'GET STARTED': 'शुरू करें',
+  'Your vehicle': 'आपकी गाड़ी',
+  'Selected vehicle': 'चुनी गई गाड़ी',
+  'Selected model': 'चुना गया मॉडल',
+  'Matched by number plate': 'नंबर प्लेट से मिली',
+  'Matched by VIN': 'VIN से मिली',
+  'Get started': 'शुरू करें',
   'Add your vehicle': 'अपनी गाड़ी जोड़ें',
   'We will show only the parts and services that fit it.':
     'हम वही पार्ट्स और सर्विस दिखाएँगे जो उसमें फिट हों।',
@@ -268,7 +268,7 @@ export const hi: Record<string, string> = {
   'Fits your {model}': 'आपकी {model} में फिट',
   'Tap items to select them, then get quotes from nearby partners.':
     'आइटम चुनें, फिर पास के पार्टनर्स से कोटेशन पाएँ।',
-  'Get quotes for {n} · from {amount}': '{n} आइटम के कोटेशन पाएँ · {amount} से',
+  'Get quotes for {n}, from {amount}': '{n} आइटम के कोटेशन पाएँ, {amount} से',
   'Ask for {x} quotes': '{x} के कोटेशन माँगें',
   'Nothing listed yet': 'अभी कुछ लिस्ट नहीं है',
   'Send a request anyway. Partners near you will reply with what they have.':
@@ -292,9 +292,9 @@ export const hi: Record<string, string> = {
   'No match found': 'कुछ नहीं मिला',
   'Try another word, or describe what you need and partners will reply with quotes.':
     'दूसरा शब्द आज़माएँ, या बताएँ क्या चाहिए, पार्टनर कोटेशन भेजेंगे।',
-  SERVICES: 'सर्विस',
-  '{n} RESULTS': '{n} नतीजे',
-  '1 RESULT': '1 नतीजा',
+  Services: 'सर्विस',
+  '{n} results': '{n} नतीजे',
+  '1 result': '1 नतीजा',
   'Get quotes': 'कोटेशन पाएँ',
   'Brake pads': 'ब्रेक पैड',
   'Engine oil': 'इंजन ऑयल',
@@ -387,14 +387,14 @@ export const hi: Record<string, string> = {
   Quotes: 'कोटेशन',
   'Compare quotes': 'कोटेशन मिलाएँ',
   'Asking partners near you…': 'पास के पार्टनर्स से पूछ रहे हैं…',
-  '{n} QUOTES RECEIVED': '{n} कोटेशन मिले',
+  '{n} quotes received': '{n} कोटेशन मिले',
   'to {amount}': 'से {amount} तक',
   'Save up to {amount} by comparing': 'मिलाकर {amount} तक बचाएँ',
   'Lowest price': 'सबसे कम दाम',
   Nearest: 'सबसे पास',
   'Top rated': 'टॉप रेटेड',
   Fastest: 'सबसे जल्दी',
-  'BEST PRICE': 'सबसे अच्छा दाम',
+  'Best price': 'सबसे अच्छा दाम',
   'no extra fee': 'कोई एक्स्ट्रा चार्ज नहीं',
   'incl. {fee} delivery': '{fee} डिलीवरी सहित',
   '{n} mo warranty': '{n} महीने वारंटी',
@@ -427,7 +427,7 @@ export const hi: Record<string, string> = {
   '{n}-month warranty from {name}': '{name} की ओर से {n} महीने की वारंटी',
   'Pay securely in the next step. Money goes to the partner only after the work is done.':
     'अगले स्टेप में सुरक्षित पेमेंट करें। काम पूरा होने के बाद ही पैसा पार्टनर को जाएगा।',
-  'Confirm · {amount}': 'पक्का करें · {amount}',
+  'Confirm for {amount}': '{amount} में पक्का करें',
   'Add an address first': 'पहले पता जोड़ें',
   'Pick a time slot': 'समय चुनें',
   'Could not book': 'बुक नहीं हो पाया',
@@ -451,7 +451,7 @@ export const hi: Record<string, string> = {
   'Booking confirmed': 'बुकिंग पक्की हो गई',
   'Payment received': 'पेमेंट मिल गया',
   '{amount} paid to {name}': '{name} को {amount} का पेमेंट हुआ',
-  'YOUR DELIVERY / COMPLETION OTP': 'आपका डिलीवरी / कम्प्लीशन OTP',
+  'Your delivery or completion OTP': 'आपका डिलीवरी / कम्प्लीशन OTP',
   'Share it with the rider or mechanic only after you receive the part or the work is done.':
     'पार्ट मिलने या काम पूरा होने के बाद ही राइडर या मैकेनिक को बताएँ।',
   'Track booking': 'बुकिंग ट्रैक करें',
@@ -480,7 +480,7 @@ export const hi: Record<string, string> = {
     'पक्का करने के लिए पे करें। पेमेंट के बाद पार्टनर काम शुरू करेगा।',
   'On the way to you': 'आपकी ओर आ रहा है',
   'Preparing at partner': 'पार्टनर के पास तैयार हो रहा है',
-  'COMPLETION OTP': 'कम्प्लीशन OTP',
+  'Completion OTP': 'कम्प्लीशन OTP',
   'Share only when you receive it': 'मिलने पर ही बताएँ',
   'Call rider': 'राइडर को कॉल करें',
   'Chat with partner': 'पार्टनर से चैट करें',
@@ -516,9 +516,9 @@ export const hi: Record<string, string> = {
     'जी, नोट कर लिया। जल्दी अपडेट करेंगे।',
   Invoice: 'इनवॉइस',
   'Tax invoice': 'टैक्स इनवॉइस',
-  'SOLD BY': 'विक्रेता',
+  'Sold by': 'विक्रेता',
   'GSTIN: shown once partner KYC is live': 'GSTIN: पार्टनर KYC के बाद दिखेगा',
-  'FOR VEHICLE': 'गाड़ी के लिए',
+  'For vehicle': 'गाड़ी के लिए',
   'CGST 9%': 'CGST 9%',
   'SGST 9%': 'SGST 9%',
   'Total paid': 'कुल भुगतान',
@@ -604,7 +604,7 @@ export const hi: Record<string, string> = {
   Active: 'चालू',
   Requests: 'रिक्वेस्ट',
   Past: 'पुरानी',
-  '{n} quotes · compare': '{n} कोटेशन · मिलाएँ',
+  '{n} quotes, compare': '{n} कोटेशन, मिलाएँ',
   'No open requests': 'कोई खुली रिक्वेस्ट नहीं',
   'Requests waiting for your decision show here.':
     'आपके फैसले का इंतज़ार कर रही रिक्वेस्ट यहाँ दिखेंगी।',
@@ -642,7 +642,7 @@ export const hi: Record<string, string> = {
   'Log out?': 'लॉग आउट करें?',
   'Your saved vehicles stay on this phone.':
     'आपकी सेव की गई गाड़ियाँ इस फ़ोन पर रहेंगी।',
-  'Autozo customer app · v0.1.0': 'Autozo कस्टमर ऐप · v0.1.0',
+  'Autozo customer app, version 0.1.0': 'Autozo कस्टमर ऐप, वर्ज़न 0.1.0',
 
   // ---------- Profile, addresses, settings, help ----------
   Profile: 'प्रोफ़ाइल',

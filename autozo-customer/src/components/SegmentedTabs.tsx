@@ -31,12 +31,12 @@ export function SegmentedTabs<T extends string>({
               <Icon
                 name={t.icon}
                 size={16}
-                color={on ? colors.textOnLight : colors.textSecondary}
+                color={on ? colors.text : colors.textSecondary}
               />
             ) : null}
             <AppText
               variant="smallStrong"
-              color={on ? colors.textOnLight : colors.textSecondary}
+              color={on ? colors.text : colors.textSecondary}
               numberOfLines={1}
             >
               {t.label}
@@ -51,7 +51,7 @@ export function SegmentedTabs<T extends string>({
 const styles = StyleSheet.create({
   wrap: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceRaised,
     borderRadius: radius.md,
     padding: 4,
     gap: 4,
@@ -66,5 +66,5 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: spacing.xs,
   },
-  on: { backgroundColor: colors.light },
+  on: { backgroundColor: colors.surface },
 });
