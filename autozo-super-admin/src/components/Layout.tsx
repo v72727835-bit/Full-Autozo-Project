@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { useDb } from '../services/db';
 import { USE_MOCK } from '../services/api';
+import logo from '../assets/logo.png';
 
 export function Layout() {
   const { admin, logout } = useAuth();
@@ -53,11 +54,8 @@ export function Layout() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark">A</span>
-          <div>
-            <strong>AUTOZO</strong>
-            <span className="small muted">Super Admin</span>
-          </div>
+          <img className="brand-logo" src={logo} alt="änshpäth" />
+          <span className="small muted">Super Admin</span>
         </div>
         <nav>
           {groups.map((g) => (

@@ -5,6 +5,7 @@ import { register, RegisterForm } from '../services/rider.service';
 import { useDb } from '../services/db';
 import type { VehicleType } from '../types';
 import { Field, FilePick, Toggle } from '../components/ui';
+import logo from '../assets/logo.png';
 
 const STEPS = ['You and your vehicle', 'Documents', 'Bank account'];
 const VEHICLES: { type: VehicleType; note: string }[] = [
@@ -76,8 +77,7 @@ export function RegisterPage() {
   return (
     <div className="login-page">
       <section className="login-hero">
-        <span className="brand-mark big">A</span>
-        <h1>AUTOZO</h1>
+        <h1><img className="brand-logo big" src={logo} alt="änshpath Rider" /></h1>
         <h2>Join as a Rider</h2>
         <p>Register once. Autozo checks your documents, then you get delivery jobs from shops inside your work area (5 to 50 km).</p>
         <ol className="small muted" style={{ lineHeight: 1.9 }}>
@@ -85,6 +85,7 @@ export function RegisterPage() {
         </ol>
       </section>
       <div className="login-card" style={{ width: 'min(560px, 94%)', margin: '24px 0' }}>
+        <img className="brand-logo login-logo" src={logo} alt="änshpath Rider" />
         <div className="wizard-steps">{STEPS.map((s, i) => <span key={s} className={i <= step ? 'on' : ''} />)}</div>
         <div>
           <span className="small muted">Step {step + 1} of {STEPS.length} · +91 {f.phone}</span>

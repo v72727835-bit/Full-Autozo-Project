@@ -3,6 +3,7 @@ import { useDb } from '../services/db';
 import { USE_MOCK } from '../services/api';
 import { logout, setOnline } from '../services/partner.service';
 import { Toggle } from './ui';
+import logo from '../assets/logo.png';
 
 export function Layout() {
   const db = useDb();
@@ -43,11 +44,8 @@ export function Layout() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark">A</span>
-          <div>
-            <strong>AUTOZO</strong>
-            <span className="small muted">Business Partner</span>
-          </div>
+          <img className="brand-logo" src={logo} alt="änshpäth Supplier" />
+          <span className="small muted">Business Partner</span>
         </div>
         <nav>
           {groups.map((g) => (

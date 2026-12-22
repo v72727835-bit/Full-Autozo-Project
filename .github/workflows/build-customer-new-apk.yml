@@ -1,5 +1,5 @@
 # Builds the APK of the NEW customer app (autozo-customer, React Native CLI) for testing on a phone.
-# It runs on every push to the customer app branch that touches autozo-customer/, and by hand
+# It runs on every push to main that touches autozo-customer/, and by hand
 # (Actions > Build new customer app APK > Run workflow).
 # Each run keeps the APK as an artifact and publishes it as a GitHub PRE-release named
 # "customer-app-preview-<run>", so it never replaces the "latest" release that build-apks.yml
@@ -9,7 +9,7 @@ name: Build new customer app APK
 on:
   workflow_dispatch:
   push:
-    branches: [feat/autozo-customer-app]
+    branches: [main]
     paths:
       - autozo-customer/**
       - .github/workflows/build-customer-new-apk.yml
