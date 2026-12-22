@@ -72,7 +72,7 @@ export function EarningsPage() {
             const o = db.orders.find((x) => x.id === id);
             return o ? (
               <Link key={id} className="mini-card row between" to={`/orders?open=${id}`} onClick={() => setOpen(null)}>
-                <span><strong>{id}</strong><div className="small muted">{o.items[0].name} · {o.customerName}</div></span>
+                <span><strong>{id}</strong><div className="small muted">{o.items[0].name}, {o.customerName}</div></span>
                 <span>{inr(o.subtotal + o.gst)}</span>
               </Link>
             ) : null;

@@ -24,7 +24,7 @@ export function ComplaintsPage() {
             <div className="row between"><Badge value={c.status} /><span className="small muted">{timeAgo(c.createdAt)}</span></div>
             <strong>{c.reason}</strong>
             <span className="small muted">“{c.details}”</span>
-            <span className="small muted">{c.customerName} · {c.orderId} · {categoryName(c.categoryId)}</span>
+            <span className="small muted">{c.customerName}, {c.orderId}, {categoryName(c.categoryId)}</span>
           </button>
         ))}
       </div>
@@ -48,7 +48,7 @@ function ComplaintDrawer({ c, onClose }: { c: Complaint; onClose: () => void }) 
       <h3 style={{ marginTop: 12 }}>{c.reason}</h3>
       <p className="quote">{c.details}</p>
       {c.hasPhoto && <div className="photo-placeholder">Customer photo</div>}
-      <p className="small">Order <Link className="link" to={`/orders?open=${c.orderId}`}>{c.orderId}</Link> · {c.customerName} · {categoryName(c.categoryId)}</p>
+      <p className="small">Order <Link className="link" to={`/orders?open=${c.orderId}`}>{c.orderId}</Link>, {c.customerName}, {categoryName(c.categoryId)}</p>
       <h4>Updates</h4>
       <Timeline events={[...c.updates].reverse().map((u) => ({ ...u, label: u.status === 'InReview' ? 'In review' : u.status }))} />
     </Drawer>
