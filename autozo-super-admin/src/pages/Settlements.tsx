@@ -48,7 +48,7 @@ export function SettlementsPage() {
             { key: 'id', label: 'Settlement', value: (x) => x.id, render: (x) => <strong>{x.id}</strong> },
             { key: 'payee', label: 'Pay to', value: (x) => x.payeeName, render: (x) => <>{x.payeeName}<div className="small muted">{x.payee === 'partner' ? 'Business partner' : 'Rider'}</div></> },
             { key: 'orders', label: 'Orders', num: true, value: (x) => x.orderIds.length, render: (x) => x.orderIds.length },
-            { key: 'bank', label: 'Bank', value: (x) => bankOf(x.payee, x.payeeId)?.bank ?? '', render: (x) => { const b = bankOf(x.payee, x.payeeId); return b ? <span className="small">{b.bank} ····{b.accountLast4}{b.autoUpdate && <span className="tag">Auto</span>}</span> : '—'; } },
+            { key: 'bank', label: 'Bank', value: (x) => bankOf(x.payee, x.payeeId)?.bank ?? '', render: (x) => { const b = bankOf(x.payee, x.payeeId); return b ? <span className="small">{b.bank} ••{b.accountLast4}{b.autoUpdate && <span className="tag">Auto</span>}</span> : '—'; } },
             { key: 'due', label: st === 'Pending' ? 'Due on' : 'Settled on', value: (x) => (st === 'Pending' ? x.dueOn : x.settledAt ?? ''), render: (x) => date(st === 'Pending' ? x.dueOn : x.settledAt ?? x.dueOn) },
             { key: 'amt', label: 'Amount', num: true, value: (x) => x.amount, render: (x) => inr(x.amount) },
             { key: 'status', label: 'Status', value: (x) => x.status, render: (x) => <Badge value={x.status} /> },
@@ -67,7 +67,7 @@ export function SettlementsPage() {
               ['Due on', date(s.dueOn)],
               ['Settled at', s.settledAt ? dateTime(s.settledAt) : '—'],
               ['Bank reference', s.reference ?? '—'],
-              ['Bank', sBank ? `${sBank.holder} · ${sBank.bank} ····${sBank.accountLast4} · ${sBank.ifsc}` : '—'],
+              ['Bank', sBank ? `${sBank.holder}, ${sBank.bank} ••${sBank.accountLast4}, ${sBank.ifsc}` : '—'],
               ['Bank auto update', sBank?.autoUpdate ? 'On: payout goes by itself' : 'Off: admin pays by hand'],
             ]} />
             <h4>Orders in this payout</h4>

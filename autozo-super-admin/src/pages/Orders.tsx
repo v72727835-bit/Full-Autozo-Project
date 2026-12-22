@@ -35,7 +35,7 @@ export function OrdersPage() {
 
   return (
     <>
-      <PageHeader title="Orders & Bookings" sub="One status flow for every category: Received → Accepted → Payment → Processing → Out for delivery → Completed → Closed" />
+      <PageHeader title="Orders & bookings" sub="Every order, from the moment it is received until it is settled and closed" />
       <Card>
         <div className="toolbar">
           <Tabs value={tab} onChange={setTab} options={[
@@ -59,7 +59,7 @@ export function OrdersPage() {
           onRowClick={(x) => { setOpenId(x.id); setNote(''); }}
           csvName="orders"
           columns={[
-            { key: 'id', label: 'Order', value: (x) => x.createdAt, render: (x) => <><strong>{x.id}</strong><div className="small muted">{categoryName(x.categoryId)} · {dateTime(x.createdAt)}</div></> },
+            { key: 'id', label: 'Order', value: (x) => x.createdAt, render: (x) => <><strong>{x.id}</strong><div className="small muted">{categoryName(x.categoryId)}, {dateTime(x.createdAt)}</div></> },
             { key: 'cust', label: 'Customer', value: (x) => x.customerName, render: (x) => x.customerName },
             { key: 'partner', label: 'Partner', value: (x) => x.partnerName, render: (x) => <>{x.partnerName}{x.whiteLabelId && <span className="tag">White label</span>}</> },
             { key: 'veh', label: 'Vehicle', value: (x) => `${x.vehicle.brand} ${x.vehicle.model} ${x.vehicle.plateNumber ?? ''}`, render: (x) => <span className="small">{x.vehicle.brand} {x.vehicle.model}<div className="muted">{x.vehicle.plateNumber}</div></span> },
@@ -83,18 +83,21 @@ export function OrdersPage() {
       )}>
         {o && (
           <>
-            <div className="flow">
-              {ORDER_FLOW.map((s, i) => {
-                const reached = o.status !== 'Cancelled' && ORDER_FLOW.indexOf(o.status as (typeof ORDER_FLOW)[number]) >= i;
-                return <span key={s} className={reached ? 'flow-step done' : 'flow-step'}>{STATUS_LABEL[s]}</span>;
-              })}
-              {o.status === 'Cancelled' && <span className="flow-step cancelled">Cancelled</span>}
-            </div>
+            {o.status === 'Cancelled' ? (
+              <div className="banner danger">This order was cancelled</div>
+            ) : (
+              <div className="stepper">
+                {ORDER_FLOW.map((s, i) => {
+                  const at = ORDER_FLOW.indexOf(o.status as (typeof ORDER_FLOW)[number]);
+                  return <span key={s} className={i < at ? 's done' : i === at ? 's now' : 's'}><i />{STATUS_LABEL[s]}</span>;
+                })}
+              </div>
+            )}
             <KV items={[
               ['Customer', o.customerName],
               ['Partner', o.partnerName],
               ['Category', categoryName(o.categoryId)],
-              ['Vehicle', `${o.vehicle.brand} ${o.vehicle.model} ${o.vehicle.variant} · ${o.vehicle.plateNumber}`],
+              ['Vehicle', `${o.vehicle.brand} ${o.vehicle.model} ${o.vehicle.variant}, ${o.vehicle.plateNumber}`],
               ['Address', o.address],
               ['Payment', o.paymentMethod.toUpperCase()],
               ['Delivery OTP', <code>{o.deliveryOtp}</code>],
@@ -118,7 +121,7 @@ export function OrdersPage() {
                   <select className="input" value={o.riderId ?? ''} onChange={(e) => e.target.value && assignRider(o.id, e.target.value)}>
                     <option value="">Choose rider…</option>
                     {db.riders.filter((r) => r.verification === 'Verified').map((r) => (
-                      <option key={r.id} value={r.id}>{r.name} · {r.status} · {r.city}</option>
+                      <option key={r.id} value={r.id}>{r.name}, {r.status}, {r.city}</option>
                     ))}
                   </select>
                 </Field>

@@ -25,7 +25,7 @@ export function InquiriesPage() {
 
   return (
     <>
-      <PageHeader title="Inquiries & Quotes" sub="Customer request → partners send quotes → customer compares and books" />
+      <PageHeader title="Inquiries & quotes" sub="Customers ask, partners send quotes, and the customer books the one they like" />
       <Card>
         <div className="toolbar">
           <Tabs value={tab} onChange={setTab} options={[
@@ -44,9 +44,9 @@ export function InquiriesPage() {
           onRowClick={(i) => setOpenId(i.id)}
           csvName="inquiries"
           columns={[
-            { key: 'id', label: 'Inquiry', value: (i) => i.createdAt, render: (i) => <><strong>{i.id}</strong><div className="small muted">{categoryName(i.categoryId)} · {dateTime(i.createdAt)}</div></> },
+            { key: 'id', label: 'Inquiry', value: (i) => i.createdAt, render: (i) => <><strong>{i.id}</strong><div className="small muted">{categoryName(i.categoryId)}, {dateTime(i.createdAt)}</div></> },
             { key: 'cust', label: 'Customer', value: (i) => i.customerName, render: (i) => <>{i.customerName}<div className="small muted">{i.pincode}</div></> },
-            { key: 'veh', label: 'Vehicle', value: (i) => `${i.vehicle.brand} ${i.vehicle.model} ${i.vehicle.plateNumber ?? ''}`, render: (i) => <>{i.vehicle.brand} {i.vehicle.model}<div className="small muted">{i.vehicle.year} · {i.vehicle.plateNumber}</div></> },
+            { key: 'veh', label: 'Vehicle', value: (i) => `${i.vehicle.brand} ${i.vehicle.model} ${i.vehicle.plateNumber ?? ''}`, render: (i) => <>{i.vehicle.brand} {i.vehicle.model}<div className="small muted">{i.vehicle.year}, {i.vehicle.plateNumber}</div></> },
             { key: 'need', label: 'Need', value: (i) => i.items.join('; '), render: (i) => <span className="small">{i.items.join(', ')}</span> },
             { key: 'q', label: 'Quotes', num: true, value: (i) => i.quotes.length, render: (i) => i.quotes.length },
             { key: 'best', label: 'Best price', num: true, value: (i) => (i.quotes.length ? Math.min(...i.quotes.map((x) => x.price + x.deliveryFee)) : 0), render: (i) => (i.quotes.length ? inr(Math.min(...i.quotes.map((x) => x.price + x.deliveryFee))) : '—') },
