@@ -12,11 +12,13 @@ export function DirectoryPage() {
   const db = useDb();
   return (
     <div className="sf">
-      <main className="sf-body">
-        <div className="brand" style={{ padding: 0 }}>
+      <header className="dir-top">
+        <div>
           <img className="brand-logo" src={logo} alt="änshpäth" />
-          <span className="small muted">White Label storefront · demo</span>
+          <span className="small">White Label storefront, demo</span>
         </div>
+      </header>
+      <main className="sf-body">
         <PageHeader
           title="White label stores"
           sub="Each business gets its own store with its own logo, payment gateway, tax and delivery area. Open a store as a customer, or open its owner panel."
@@ -26,28 +28,28 @@ export function DirectoryPage() {
         <div className="dir-grid">
           {db.stores.map((s) => (
             <article key={s.id} className="dir-card" style={brandVars(s)}>
-              <span className="band" />
-              <div className="inner">
-                <div className="row gap">
-                  <Logo store={s} />
+              <div className="band row gap">
+                <Logo store={s} />
                   <div className="grow">
-                    <div className="row between gap-sm">
-                      <strong className="ellipsis">{s.name}</strong>
-                      <Badge value={s.status} />
-                    </div>
-                    <div className="small muted">{s.city} · {s.categories.map((c) => CATEGORY_NAME[c]).join(', ')}</div>
-                  </div>
+                  <strong>{s.name}</strong>
+                  <div className="small">{s.city}</div>
                 </div>
-                <div className="small muted">{s.tagline}{s.specialist ? ` · ${s.specialist}` : ''}</div>
+              </div>
+              <div className="inner">
+                <div className="row between gap">
+                  <strong>{s.categories.map((c) => CATEGORY_NAME[c]).join(', ')}</strong>
+                  <Badge value={s.status} />
+                </div>
+                <div className="small muted">{s.tagline}</div>
                 <div className="facts small">
                   <div><span className="muted">Payment gateway</span><strong>{s.gateway}{s.gatewayConnected ? '' : ' (not connected)'}</strong></div>
                   <div><span className="muted">Tax</span><strong>GST {s.taxPercent}%</strong></div>
                   <div><span className="muted">Delivery area</span><strong>{s.serviceRadiusKm} km</strong></div>
                   <div><span className="muted">Rider paid by</span><strong>{s.riderPayment === 'business' ? 'Store' : 'Autozo'}</strong></div>
                 </div>
-                <div className="small muted">{itemsFor(db, s.id).length} items · Owner {s.owner} · {s.ownerPhone}</div>
-                <div className="row gap" style={{ marginTop: 'auto' }}>
-                  <Link className="btn primary grow" style={{ textAlign: 'center' }} to={`/s/${s.slug}`}>Open store</Link>
+                <div className="small muted">{itemsFor(db, s.id).length} items. Owner {s.owner}, {s.ownerPhone}</div>
+                <div className="row gap">
+                  <Link className="btn primary grow" to={`/s/${s.slug}`}>Open store</Link>
                   <Link className="btn ghost" to={`/owner/${s.slug}`}>Owner panel</Link>
                 </div>
               </div>

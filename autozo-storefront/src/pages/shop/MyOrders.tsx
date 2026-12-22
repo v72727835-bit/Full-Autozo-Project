@@ -21,7 +21,7 @@ export function MyOrdersPage() {
   const orders = db.orders.filter((o) => o.storeId === store.id && o.customer.phone === v.customer!.phone);
   return (
     <>
-      <PageHeader title="My orders" sub={`${v.customer.name} · ${v.customer.phone}`} />
+      <PageHeader title="My orders" sub={`${v.customer.name}, ${v.customer.phone}`} />
       {orders.length === 0 ? <Card><div className="empty">No orders yet.</div></Card> : (
         <div className="cards">
           {orders.map((o) => (

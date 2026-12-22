@@ -83,11 +83,14 @@ export const toneFor = (s: string): Tone => {
 
 export const LABEL: Record<string, string> = {};
 
-/** Readable text colour (dark or white) on top of a brand colour. */
+/** White on the brand colour where that is easy to read (WCAG contrast 4.5), otherwise near-black. */
 export function onColor(hex: string) {
   const h = hex.replace('#', '');
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
-  return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#0b0b12' : '#ffffff';
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(h.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4.5 ? '#ffffff' : '#0b0b12';
 }
 
 /** CSS variables that paint one store in its own colour. */

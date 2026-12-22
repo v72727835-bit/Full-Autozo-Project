@@ -4,6 +4,7 @@ import { inr } from '../../lib';
 import { DEMO_OTP } from '../../mocks/data';
 import { useDb } from '../../services/db';
 import { cartBill, customerLogin, customerLogout, findCustomer, placeOrder, setExchange, setQty, storeBySlug, vehicleLabel, visitOf } from '../../services/store.service';
+import { Icon } from '../../components/Icon';
 import { Card, Field, PageHeader } from '../../components/ui';
 import type { Store } from '../../types';
 
@@ -63,12 +64,12 @@ export function CartPage() {
                   <div className="row between gap">
                     <div className="grow">
                       <strong>{item.name}</strong>
-                      <div className="small muted">{item.brand ? `${item.brand} · ` : ''}{item.partNumber ? `Part no ${item.partNumber}` : item.description}</div>
+                      <div className="small muted">{item.brand ? `${item.brand}, ` : ''}{item.partNumber ? `Part no ${item.partNumber}` : item.description}</div>
                     </div>
                     <div className="qty">
-                      <button onClick={() => setQty(store.id, item.id, c.qty - 1)}>−</button>
+                      <button onClick={() => setQty(store.id, item.id, c.qty - 1)} aria-label={`One less ${item.name}`}>−</button>
                       <span>{c.qty}</span>
-                      <button disabled={item.kind !== 'product'} onClick={() => setQty(store.id, item.id, c.qty + 1)}>+</button>
+                      <button disabled={item.kind !== 'product'} onClick={() => setQty(store.id, item.id, c.qty + 1)} aria-label={`One more ${item.name}`}>+</button>
                     </div>
                     <strong style={{ minWidth: 72, textAlign: 'right' }}>{inr(item.price * c.qty)}</strong>
                   </div>
@@ -93,8 +94,8 @@ export function CartPage() {
                 <div className="small">
                   {bill.check.known
                     ? bill.check.ok
-                      ? <span className="loc-pill ok">✓ {bill.check.place!.area} · {bill.check.distanceKm} km from the store</span>
-                      : <span className="loc-pill bad">✕ {bill.check.distanceKm} km away. {store.name} serves up to {store.serviceRadiusKm} km.</span>
+                      ? <span className="loc-pill ok"><Icon name="check" size={16} bold />{bill.check.place!.area}, {bill.check.distanceKm} km from the store</span>
+                      : <span className="loc-pill bad"><Icon name="warning" size={16} bold />{bill.check.distanceKm} km away. {store.name} serves up to {store.serviceRadiusKm} km.</span>
                     : <span className="loc-pill bad">Set your pincode on the <Link className="link" to={base}>shop page</Link> first.</span>}
                 </div>
                 {(bill.needsTrip || bill.flow === 'rto') && (
@@ -109,7 +110,7 @@ export function CartPage() {
                     </div>
                   </Field>
                 )}
-                {tripNote && <div className="small muted">🛵 {tripNote}.</div>}
+                {tripNote && <div className="small muted with-icon"><Icon name="rider" size={17} />{tripNote}.</div>}
               </div>
             </Card>
           )}
@@ -121,7 +122,7 @@ export function CartPage() {
               <div className="bill-row"><span>Items</span><span>{inr(bill.subtotal)}</span></div>
               {bill.discount > 0 && <div className="bill-row success"><span>Old battery exchange</span><span>−{inr(bill.discount)}</span></div>}
               <div className="bill-row"><span>GST {store.taxPercent}%{store.gstin ? '' : ' (store GSTIN not added yet)'}</span><span>{inr(bill.tax)}</span></div>
-              {bill.needsTrip && <div className="bill-row"><span>{bill.flow === 'delivery' ? 'Delivery' : 'Visit charge'}{bill.check.known ? ` (${bill.check.distanceKm} km)` : ''}</span><span>{bill.check.known ? inr(bill.fee) : '—'}</span></div>}
+              {bill.needsTrip && <div className="bill-row"><span>{bill.flow === 'delivery' ? 'Delivery' : 'Visit charge'}{bill.check.known ? ` (${bill.check.distanceKm} km)` : ''}</span><span>{bill.check.known ? inr(bill.fee) : 'Set pincode'}</span></div>}
               <div className="bill-row total"><span>To pay</span><span>{inr(bill.total)}</span></div>
               {store.gstin && <span className="small muted">Tax invoice from {store.name}, GSTIN {store.gstin}</span>}
             </div>
@@ -181,7 +182,7 @@ function LoginCard({ store }: { store: Store }) {
   if (v.customer) {
     return (
       <Card title="Logged in" actions={<button className="btn ghost small" onClick={() => customerLogout(store.id)}>Log out</button>}>
-        <div><strong>{v.customer.name}</strong> <span className="muted">· {v.customer.phone}</span></div>
+        <div><strong>{v.customer.name}</strong> <span className="muted">{v.customer.phone}</span></div>
       </Card>
     );
   }
