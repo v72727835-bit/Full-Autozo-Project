@@ -11,6 +11,7 @@ const TYPES: VehicleType[] = ['Bike', 'Scooter', 'Electric scooter', 'Three-whee
 export function ProfilePage() {
   const r = useDb().rider!;
   const nav = useNavigate();
+  const [km, setKm] = useState(r.serviceRadiusKm);
   const [editVehicle, setEditVehicle] = useState(false);
 
   return (
@@ -40,8 +41,8 @@ export function ProfilePage() {
 
       <Card title="Work area">
         <div className="row gap wrap">
-          <span className="radius-val">{r.serviceRadiusKm} km</span>
-          <input type="range" min={5} max={50} step={1} value={r.serviceRadiusKm} onChange={(e) => setRadius(Number(e.target.value))} style={{ flex: 1, minWidth: 180 }} aria-label="Work area" />
+          <span className="radius-val">{km} km</span>
+          <input type="range" min={5} max={50} step={1} value={km} onChange={(e) => { const v = Number(e.target.value); setKm(v); setRadius(v); }} style={{ flex: 1, minWidth: 180 }} aria-label="Work area" />
         </div>
         <span className="small muted">You get jobs from shops up to this far from {r.baseArea} (5 to 50 km).</span>
       </Card>
@@ -51,13 +52,13 @@ export function ProfilePage() {
           {r.documents.map((d) => (
             <div key={d.id} className="row gap wrap">
               <div className="grow">
-                <FilePick label={d.name} accept="image/*,application/pdf" file={d.file} onPick={(n) => uploadDocument(d.id, n)} hint="Photo or PDF" />
+                <FilePick label={d.name} accept="image/*,application/pdf" file={d.file} onPick={(f) => uploadDocument(d.id, f)} hint="Photo or PDF" />
               </div>
               <Badge value={d.status} />
             </div>
           ))}
         </div>
-        <span className="small muted">Autozo checks new uploads before your next job.</span>
+        <span className="small muted">We check new uploads before your next job.</span>
       </Card>
 
       {editVehicle && <VehicleDrawer onClose={() => setEditVehicle(false)} />}
@@ -70,7 +71,7 @@ function VehicleDrawer({ onClose }: { onClose: () => void }) {
   const [f, setF] = useState({ ...r.vehicle });
   const ok = f.model.trim().length >= 2 && /^[A-Z]{2}\s?\d{1,2}\s?[A-Z]{0,3}\s?\d{4}$/.test(f.plate.trim().toUpperCase());
   return (
-    <Drawer open title="Change vehicle" onClose={onClose} footer={<div className="row gap"><button className="btn ghost" onClick={onClose}>Cancel</button><div className="grow" /><button className="btn primary" disabled={!ok} onClick={() => { updateVehicle(f); onClose(); }}>Save</button></div>}>
+    <Drawer open title="Change vehicle" onClose={onClose} footer={<div className="row gap"><button className="btn ghost" onClick={onClose}>Cancel</button><div className="grow" /><button className="btn primary" disabled={!ok} onClick={async () => { if ((await updateVehicle(f)).ok) onClose(); }}>Save</button></div>}>
       <div className="form-grid" style={{ marginTop: 12 }}>
         <Field label="Type" className="full">
           <select className="input" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as VehicleType })}>

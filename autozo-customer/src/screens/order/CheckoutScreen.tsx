@@ -16,14 +16,13 @@ import {
 } from '../../components';
 import { colors, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
-import { categoryById } from '../../mocks/catalog';
+import { categoryById } from '../../data/catalog';
 import { useAppStore, useDefaultAddress } from '../../store/useAppStore';
 import { bookQuote } from '../../services/marketplace.service';
+import { useLive } from '../../services/live';
+import { freeSlots, SLOT_DAYS } from '../../utils/slots';
 import { formatINR } from '../../utils/format';
 import { useT } from '../../i18n';
-
-const DAYS = ['Today', 'Tomorrow', 'Day after'];
-const SLOTS = ['9–11 AM', '11 AM–1 PM', '2–4 PM', '4–6 PM', '6–8 PM'];
 
 export function CheckoutScreen({ route, navigation }: ScreenProps<'Checkout'>) {
   const t = useT();
@@ -31,19 +30,28 @@ export function CheckoutScreen({ route, navigation }: ScreenProps<'Checkout'>) {
   const kind = categoryById(categoryId).kind;
   const address = useDefaultAddress();
   const location = useAppStore(s => s.location);
-  const [day, setDay] = useState(DAYS[0]);
+  const gstRate = useLive(s => s.state?.gst ?? 18);
+  const days = SLOT_DAYS().filter(d => freeSlots(d.date).length);
+  const [day, setDay] = useState(0);
+  const fulfilment = useLive(
+    s => s.state?.inquiries.find(i => i.id === quote.inquiryId)?.fulfilment,
+  );
+  // Going to the shop yourself needs no address, the city is enough.
+  const goesThere = fulfilment === 'visit' || fulfilment === 'pickup';
   const [slot, setSlot] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Services (garage, washing) need a time slot. Parts are delivered; towing is immediate; paperwork is scheduled by the partner.
   const needsSlot = kind === 'service';
-  const gst = Math.round(quote.price * 0.18);
+  const gst = Math.round((quote.price * gstRate) / 100);
   const total = quote.price + gst + quote.deliveryFee;
   const addressText = address
-    ? `${address.line1}, ${address.city} ${address.pincode}`
-    : location
-    ? `${location.area}, ${location.city} ${location.pincode}`
+    ? [address.line1, address.line2, address.city, address.pincode]
+        .filter(Boolean)
+        .join(', ')
+    : goesThere && location
+    ? `${location.city}, ${location.pincode}`
     : '';
 
   const confirm = async () => {
@@ -55,9 +63,9 @@ export function CheckoutScreen({ route, navigation }: ScreenProps<'Checkout'>) {
       const order = await bookQuote({
         quote,
         address: addressText,
-        slot: needsSlot ? `${day}, ${slot}` : undefined,
+        slot: needsSlot ? `${days[day].label}, ${slot}` : undefined,
       });
-      navigation.replace('Payment', { orderId: order.id });
+      navigation.replace('OrderTracking', { orderId: order.id });
     } catch (e: any) {
       setError(e?.message ?? 'Could not book');
     } finally {
@@ -81,8 +89,7 @@ export function CheckoutScreen({ route, navigation }: ScreenProps<'Checkout'>) {
         <View style={styles.flex}>
           <AppText variant="bodyStrong">{quote.business.name}</AppText>
           <AppText variant="small" color={colors.textSecondary}>
-            ★ {quote.business.rating}, {quote.business.distanceKm} km,{' '}
-            {quote.business.type}
+            {quote.business.type}, {quote.business.distanceKm} km
           </AppText>
         </View>
       </Card>
@@ -93,8 +100,19 @@ export function CheckoutScreen({ route, navigation }: ScreenProps<'Checkout'>) {
       <Card tone="alt">
         <ListRow
           icon="location"
-          title={address ? address.label : 'Current location'}
-          subtitle={addressText || 'No address yet'}
+          title={
+            address
+              ? address.label
+              : goesThere
+              ? 'Your area'
+              : 'Add your address'
+          }
+          subtitle={
+            addressText ||
+            (location
+              ? `${location.city}, ${location.pincode}`
+              : 'No address yet')
+          }
           onPress={() => navigation.navigate('Addresses', { pick: true })}
           right={
             <AppText variant="smallStrong" color={colors.link}>
@@ -110,12 +128,15 @@ export function CheckoutScreen({ route, navigation }: ScreenProps<'Checkout'>) {
             When?
           </AppText>
           <View style={styles.chips}>
-            {DAYS.map(d => (
+            {days.map((d, i) => (
               <Chip
-                key={d}
-                label={d}
-                selected={day === d}
-                onPress={() => setDay(d)}
+                key={d.label}
+                label={d.label}
+                selected={day === i}
+                onPress={() => {
+                  setDay(i);
+                  setSlot(null);
+                }}
               />
             ))}
           </View>
@@ -125,7 +146,7 @@ export function CheckoutScreen({ route, navigation }: ScreenProps<'Checkout'>) {
             style={styles.slotScroll}
             contentContainerStyle={styles.chips}
           >
-            {SLOTS.map(s => (
+            {freeSlots(days[day].date).map(s => (
               <Chip
                 key={s}
                 label={s}
@@ -150,7 +171,11 @@ export function CheckoutScreen({ route, navigation }: ScreenProps<'Checkout'>) {
           label="Delivery / visit fee"
           value={quote.deliveryFee ? formatINR(quote.deliveryFee) : 'Free'}
         />
-        <PriceRow label="GST (18%)" value={formatINR(gst)} muted />
+        <PriceRow
+          label={t('GST ({n}%)', { n: gstRate })}
+          value={formatINR(gst)}
+          muted
+        />
         <Divider />
         <PriceRow label="Total" value={formatINR(total)} strong />
       </Card>
@@ -172,7 +197,7 @@ export function CheckoutScreen({ route, navigation }: ScreenProps<'Checkout'>) {
         </AppText>
       ) : null}
       <View style={styles.mt}>
-        <InfoBanner text="Pay securely in the next step. Money goes to the partner only after the work is done." />
+        <InfoBanner text="The partner first confirms the booking. You pay after that. The partner gets the money only after the work is done." />
       </View>
     </Screen>
   );

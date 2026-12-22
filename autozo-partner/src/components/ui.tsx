@@ -102,14 +102,10 @@ export function Drawer({ open, title, onClose, children, footer }: { open: boole
   );
 }
 
-export function Field({ label, children, className, error }: { label: string; children: ReactNode; className?: string; error?: string }) {
-  return (
-    <label className={`field ${className ?? ''}`}>
-      <span>{label}</span>
-      {children}
-      {error && <span className="error small">{error}</span>}
-    </label>
-  );
+export function Field({ label, children, className, error, group }: { label: string; children: ReactNode; className?: string; error?: string; /** For a set of buttons: a label would name only the first one. */ group?: boolean }) {
+  const inner = <><span>{label}</span>{children}{error && <span className="error small">{error}</span>}</>;
+  const cls = `field ${className ?? ''}`;
+  return group ? <div className={cls} role="group" aria-label={label}>{inner}</div> : <label className={cls}>{inner}</label>;
 }
 
 export function KV({ items }: { items: [string, ReactNode][] }) {
@@ -167,8 +163,8 @@ export function VehicleLine({ v, small }: { v: Vehicle; small?: boolean }) {
   );
 }
 
-/** File picker. In the demo only the file name is kept; the real app uploads it. */
-export function FilePick({ label, accept, file, onPick, hint }: { label: string; accept: string; file?: string; onPick: (name: string) => void; hint?: string }) {
+/** File picker. The page uploads what is picked. */
+export function FilePick({ label, accept, file, onPick, hint }: { label: string; accept: string; file?: string; onPick: (file: File) => void; hint?: string }) {
   const ref = useRef<HTMLInputElement>(null);
   return (
     <div className={`upload ${file ? 'done' : ''}`}>
@@ -177,7 +173,7 @@ export function FilePick({ label, accept, file, onPick, hint }: { label: string;
         <div>{label}</div>
         <div className="small muted ellipsis">{file ?? hint ?? 'Photo, video or PDF'}</div>
       </div>
-      <input ref={ref} type="file" accept={accept} onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f.name); e.target.value = ''; }} />
+      <input ref={ref} type="file" accept={accept} onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f); e.target.value = ''; }} />
       <button type="button" className="btn ghost small" onClick={() => ref.current?.click()}>{file ? 'Change' : 'Upload'}</button>
     </div>
   );

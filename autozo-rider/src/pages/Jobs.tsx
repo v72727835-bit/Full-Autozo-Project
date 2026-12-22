@@ -15,13 +15,13 @@ export function JobsPage() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get('tab') as Tab) ?? 'new';
   const [q, setQ] = useState('');
+  const [km, setKm] = useState(r.serviceRadiusKm);
   const offers = visibleOffers(db);
-  const outside = db.jobs.filter((j) => j.status === 'Offered' && j.toPickupKm > r.serviceRadiusKm);
   const lists: Record<Tab, DeliveryJob[]> = {
     new: offers,
     active: db.jobs.filter(isActive),
     done: db.jobs.filter((j) => j.status === 'Delivered').sort((a, b) => (a.deliveredAt! < b.deliveredAt! ? 1 : -1)),
-    failed: db.jobs.filter((j) => j.status === 'Returned'),
+    failed: db.jobs.filter((j) => ['Returned', 'Cancelled'].includes(j.status)),
   };
   const s = q.trim().toLowerCase();
   const rows = lists[tab].filter((j) => !s || [j.id, j.orderId, j.pickup.name, j.drop.area, j.drop.name, ...j.items.map((i) => i.name)].some((x) => x.toLowerCase().includes(s)));
@@ -42,13 +42,13 @@ export function JobsPage() {
       {tab === 'new' && (
         <Card>
           <div className="stack" style={{ gap: 8 }}>
-            <strong>Work area: {r.serviceRadiusKm} km from {r.baseArea}</strong>
-            <input type="range" min={5} max={50} step={1} value={r.serviceRadiusKm} onChange={(e) => setRadius(Number(e.target.value))} style={{ width: '100%' }} aria-label="Work area" />
-            <div className="small muted">{outside.length ? `${outside.length} more job${outside.length > 1 ? 's' : ''} outside this area (up to ${Math.max(...outside.map((j) => j.toPickupKm))} km). Widen your area to see ${outside.length > 1 ? 'them' : 'it'}.` : 'You see every job inside this area.'}</div>
+            <strong>Work area: {km} km from {r.baseArea}</strong>
+            <input type="range" min={5} max={50} step={1} value={km} onChange={(e) => { const v = Number(e.target.value); setKm(v); setRadius(v); }} style={{ width: '100%' }} aria-label="Work area" />
+            <div className="small muted">You see every job inside this area. Widen it to see more.</div>
           </div>
         </Card>
       )}
-      {tab === 'new' && r.verification !== 'Verified' && <div className="banner warn">Jobs start after Autozo verifies your documents.</div>}
+      {tab === 'new' && r.verification !== 'Verified' && <div className="banner warn">Jobs start after we verify your documents.</div>}
       {tab === 'new' && r.verification === 'Verified' && !r.online && (
         <div className="banner warn"><span className="grow">You are offline.</span><button className="btn primary small" onClick={() => setOnline(true)}>Go online</button></div>
       )}

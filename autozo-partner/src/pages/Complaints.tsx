@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDb } from '../services/db';
 import { replyComplaint } from '../services/partner.service';
-import { categoryName } from '../mocks/data';
+import { categoryName } from '../data/lists';
 import { dateTime, timeAgo } from '../lib';
 import type { Complaint, ComplaintStatus } from '../types';
 import { Badge, Drawer, Empty, FilePick, PageHeader, Tabs, Timeline } from '../components/ui';
@@ -15,7 +15,7 @@ export function ComplaintsPage() {
   const open = db.complaints.find((c) => c.id === openId);
   return (
     <>
-      <PageHeader title="Complaints" sub="Customers can raise a complaint on a booking. Reply with what you will do; Autozo support closes it with the customer." />
+      <PageHeader title="Complaints" sub="Customers can raise a complaint on a booking. Reply with what you will do; our support team closes it with the customer." />
       <Tabs<ComplaintStatus> value={tab} onChange={setTab} options={(['Open', 'InReview', 'Resolved'] as ComplaintStatus[]).map((s) => ({ value: s, label: s === 'InReview' ? 'In review' : s, count: db.complaints.filter((c) => c.status === s).length }))} />
       {!rows.length && <Empty text={tab === 'Open' ? 'No open complaints. Good work.' : 'Nothing here.'} />}
       <div className="cards">
@@ -35,13 +35,13 @@ export function ComplaintsPage() {
 
 function ComplaintDrawer({ c, onClose }: { c: Complaint; onClose: () => void }) {
   const [note, setNote] = useState('');
-  const [photo, setPhoto] = useState<string>();
+  const [photo, setPhoto] = useState<File>();
   return (
     <Drawer open title={`Complaint ${c.id}`} onClose={onClose} footer={c.status !== 'Resolved' ? (
       <div className="stack">
         <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What happened and what you will do (replace, refund labour, revisit…)" />
-        <FilePick label="Photo or invoice (optional)" accept="image/*,application/pdf" file={photo} onPick={setPhoto} />
-        <button className="btn primary" disabled={note.trim().length < 5} onClick={() => { replyComplaint(c.id, note.trim(), photo); setNote(''); setPhoto(undefined); }}>Send reply</button>
+        <FilePick label="Photo or invoice (optional)" accept="image/*,application/pdf" file={photo?.name} onPick={setPhoto} />
+        <button className="btn primary" disabled={note.trim().length < 5} onClick={async () => { if ((await replyComplaint(c.id, note.trim(), photo)).ok) { setNote(''); setPhoto(undefined); } }}>Send reply</button>
       </div>
     ) : undefined}>
       <div className="row gap-sm" style={{ marginTop: 12 }}><Badge value={c.status} /><span className="small muted">{dateTime(c.createdAt)}</span></div>

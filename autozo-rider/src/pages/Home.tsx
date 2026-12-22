@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useDb } from '../services/db';
-import { demoApprove, isActive, setOnline, visibleOffers } from '../services/rider.service';
+import { isActive, setOnline, visibleOffers } from '../services/rider.service';
 import { inr, isToday, NEXT_ACTION, ORDER_SEES, STEP_LABEL } from '../lib';
 import { Badge, Card, Empty, PageHeader, Stat } from '../components/ui';
 import { JobCard, Route } from '../components/JobCard';
@@ -11,7 +11,6 @@ export function HomePage() {
   const verified = r.verification === 'Verified';
   const active = db.jobs.find(isActive);
   const offers = visibleOffers(db);
-  const outside = db.jobs.filter((j) => j.status === 'Offered' && j.toPickupKm > r.serviceRadiusKm).length;
   const today = db.jobs.filter((j) => j.status === 'Delivered' && j.deliveredAt && isToday(j.deliveredAt));
   const pending = db.settlements.filter((s) => s.status === 'Pending').reduce((s, x) => s + x.amount, 0);
   const missingDocs = r.documents.filter((d) => d.required && (d.status === 'Missing' || d.status === 'Rejected'));
@@ -24,8 +23,7 @@ export function HomePage() {
 
       {r.verification === 'Pending' && (
         <div className="banner warn">
-          <span className="grow">Autozo is checking your documents. Delivery jobs start once you are verified.</span>
-          <button className="btn ghost small" onClick={demoApprove}>Demo: approve as admin</button>
+          <span className="grow">We are checking your documents. Delivery jobs start once you are verified.</span>
         </div>
       )}
       {r.verification === 'Rejected' && <div className="banner danger">Your registration was not approved. Check My profile for the documents to upload again.</div>}
@@ -50,7 +48,7 @@ export function HomePage() {
       )}
 
       <div className="stats">
-        <Stat label="New jobs" value={offers.length} hint={!verified ? 'after approval' : !r.online ? 'go online to see' : outside ? `${outside} more outside ${r.serviceRadiusKm} km` : 'inside your area'} tone="mint" />
+        <Stat label="New jobs" value={offers.length} hint={!verified ? 'after approval' : !r.online ? 'go online to see' : `within ${r.serviceRadiusKm} km`} tone="mint" />
         <Stat label="Delivered today" value={today.length} hint={`${today.reduce((s, j) => s + j.tripKm, 0).toFixed(1)} km ridden`} tone="violet" />
         <Stat label="Earned today" value={inr(today.reduce((s, j) => s + j.fee, 0))} hint={`payout pending ${inr(pending)}`} tone="amber" />
         <Stat label="Rating" value={r.ratingCount ? `★ ${r.rating}` : 'New'} hint={r.ratingCount ? `${r.ratingCount} ratings` : 'no ratings yet'} tone="blue" />

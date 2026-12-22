@@ -1,4 +1,5 @@
-# Builds the new änshpäth web panels and puts them on anshpath.com (same VPS as autozo.org).
+# Builds the new änshpäth web panels and their common server (anshpath-api) and puts them on
+# anshpath.com (same VPS as autozo.org).
 # Separate from deploy.yml: it never builds, stops or restarts the Autozo apps, and only adds its
 # own nginx file (anshpath-panels/server-deploy.sh).
 # The customer app is an Android app, so app.anshpath.com offers its newest preview APK.
@@ -8,6 +9,7 @@ on:
   push:
     branches: [main, claude/project-thread-i8kksn]
     paths:
+      - 'anshpath-api/**'
       - 'autozo-super-admin/**'
       - 'autozo-storefront/**'
       - 'autozo-partner/**'
@@ -40,6 +42,15 @@ jobs:
           build autozo-super-admin admin
           build autozo-partner partner
           build autozo-rider rider
+      - name: Test and build the API
+        working-directory: anshpath-api
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck && npm test && npm run build
+          cp -r dist /tmp/site/api
+          # The server runs this exact Node, so it does not matter which one is installed there.
+          cp "$(node -p process.execPath)" /tmp/site/api/node
+          cp ../anshpath-panels/store-domains.sh /tmp/site/
       - name: Customer app download page
         env:
           GH_TOKEN: ${{ github.token }}
@@ -66,13 +77,23 @@ jobs:
         env:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
           SERVER_PORT: ${{ secrets.SERVER_PORT }}
+          SETUP_CODE: ${{ secrets.ANSHPATH_SETUP_CODE }}
         run: |
           test -n "$SERVER_HOST" || { echo 'SERVER_HOST secret is missing'; exit 1; }
           P="${SERVER_PORT:-22}"
           tar -czf /tmp/anshpath-panels.tar.gz -C /tmp/site .
-          scp -q -P "$P" -i ~/.ssh/deploy_key /tmp/anshpath-panels.tar.gz anshpath-panels/server-deploy.sh "root@$SERVER_HOST:/tmp/"
+          # Typed once in the admin panel to create the owner's login.
+          install -m 600 /dev/null /tmp/anshpath-api.env
+          if [ -z "$SETUP_CODE" ]; then
+            echo '::warning::Secret ANSHPATH_SETUP_CODE is not set, so the first admin login cannot be created yet'
+          elif [[ "$SETUP_CODE" =~ ^[A-Za-z0-9_@.-]{8,64}$ ]]; then
+            printf 'ANSHPATH_SETUP_CODE=%s\n' "$SETUP_CODE" > /tmp/anshpath-api.env
+          else
+            echo 'ANSHPATH_SETUP_CODE must be 8 to 64 letters, numbers or _ @ . -'; exit 1
+          fi
+          scp -q -P "$P" -i ~/.ssh/deploy_key /tmp/anshpath-api.env /tmp/anshpath-panels.tar.gz anshpath-panels/server-deploy.sh "root@$SERVER_HOST:/tmp/"
           ssh -p "$P" -i ~/.ssh/deploy_key -o BatchMode=yes -o ServerAliveInterval=30 "root@$SERVER_HOST" \
-            "bash /tmp/server-deploy.sh /tmp/anshpath-panels.tar.gz ${GITHUB_SHA}-${GITHUB_RUN_ATTEMPT}; rc=\$?; rm -f /tmp/anshpath-panels.tar.gz /tmp/server-deploy.sh; exit \$rc"
+            "bash /tmp/server-deploy.sh /tmp/anshpath-panels.tar.gz ${GITHUB_SHA}-${GITHUB_RUN_ATTEMPT} /tmp/anshpath-api.env; rc=\$?; rm -f /tmp/anshpath-panels.tar.gz /tmp/anshpath-api.env /tmp/server-deploy.sh; exit \$rc"
       - name: Check from outside
         run: |
           fail=0
@@ -82,5 +103,6 @@ jobs:
             case "$c" in 200*) ;; *) fail=1 ;; esac
             rm -f /tmp/p.html
           done
+          curl -s -m 20 https://anshpath.com/api/health | grep '"ok":true' || fail=1
           curl -sIL -m 20 https://app.anshpath.com/anshpath-customer.apk | grep -iE '^(HTTP|content-type|content-length)' || fail=1
           exit $fail

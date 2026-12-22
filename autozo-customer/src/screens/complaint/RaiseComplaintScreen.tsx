@@ -21,7 +21,7 @@ import {
   createComplaint,
   listOrders,
 } from '../../services/marketplace.service';
-import { categoryById } from '../../mocks/catalog';
+import { categoryById } from '../../data/catalog';
 import { useAsync } from '../../utils/useAsync';
 import { formatINR } from '../../utils/format';
 import { useT } from '../../i18n';
@@ -43,7 +43,7 @@ export function RaiseComplaintScreen({
   const [sending, setSending] = useState(false);
 
   const order = orders?.find(o => o.id === orderId);
-  const pickable = (orders ?? []).filter(o => o.status !== 'PaymentPending');
+  const pickable = (orders ?? []).filter(o => o.status !== 'Received');
 
   const addPhoto = async () => {
     try {
@@ -51,6 +51,8 @@ export function RaiseComplaintScreen({
         mediaType: 'photo',
         selectionLimit: 1,
         quality: 0.7,
+        maxWidth: 1600,
+        maxHeight: 1600,
       });
       const uri = res.assets?.[0]?.uri;
       if (uri) setPhoto(uri);
@@ -236,7 +238,7 @@ export function RaiseComplaintScreen({
         </AppText>
       ) : null}
       <View style={styles.section}>
-        <InfoBanner text="Autozo support checks every complaint with the partner and replies within 24 hours. Your payment to the partner is held until it is sorted." />
+        <InfoBanner text="Our team checks every complaint with the partner. You see each step here and get an alert." />
       </View>
     </Screen>
   );

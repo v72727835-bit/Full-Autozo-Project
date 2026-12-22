@@ -1,135 +1,121 @@
 import { useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
-import { dateTime, FLOW_STEPS, inr, isDone, NEXT_STEP, stepLabel, toneForOrder } from '../../lib';
-import { useDb } from '../../services/db';
-import { addProof, advance, blockers, cancelOrder, ordersOf, storeBySlug } from '../../services/store.service';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { dateTime, inr, isDone, NEXT_STEP, stepLabel, toneForOrder } from '../../lib';
+import { link, toast } from '../../services/live';
+import { blockers, branchName, canEdit, save, send, upload, useOwner } from '../../services/owner';
 import { Icon } from '../../components/Icon';
+import { Bill, History, Proofs, RiderMap, Steps } from '../../components/OrderParts';
 import { Badge, Card, Drawer, Empty, FilePick, KV, PageHeader, Search, Tabs } from '../../components/ui';
-import type { Order, Store } from '../../types';
+import type { Order } from '../../types';
 
-type Tab = 'open' | 'done' | 'all';
+type Tab = 'open' | 'unpaid' | 'done' | 'all';
+const unpaid = (o: Order) => o.payment === 'online' && !o.paid && !o.cancelled;
+const inTab = (o: Order, t: Tab) => (t === 'all' ? true : t === 'unpaid' ? unpaid(o) : t === 'done' ? isDone(o) : !isDone(o) && !unpaid(o));
 
 export function OwnerOrdersPage() {
-  const { slug } = useParams();
-  const db = useDb();
+  const { orders, store } = useOwner();
   const [params, setParams] = useSearchParams();
-  const store = storeBySlug(db, slug)!;
   const [tab, setTab] = useState<Tab>('open');
   const [q, setQ] = useState('');
-  const all = ordersOf(db, store.id);
-  const list = all
-    .filter((o) => (tab === 'all' ? true : tab === 'open' ? !isDone(o) : isDone(o)))
-    .filter((o) => !q || [o.id, o.customer.name, o.customer.phone, o.vehicle?.plate].some((x) => x?.toLowerCase().includes(q.toLowerCase())));
-  const openId = params.get('open');
-  const current = all.find((o) => o.id === openId);
+  const t = q.trim().toLowerCase();
+  const list = orders.filter((o) => inTab(o, tab)).filter((o) => !t || [o.id, o.customer.name, o.customer.phone, o.vehicle?.plate].some((x) => x?.toLowerCase().includes(t)));
+  const current = orders.find((o) => o.id === params.get('open'));
   const open = (id?: string) => setParams(id ? { open: id } : {});
+  const count = (x: Tab) => orders.filter((o) => inTab(o, x)).length;
 
   return (
     <>
       <PageHeader title="Orders & bookings" sub="Move each order to its next step. The customer sees every step on your store." />
       <div className="toolbar">
-        <Tabs<Tab> value={tab} onChange={setTab} options={[
-          { value: 'open', label: 'Open', count: all.filter((o) => !isDone(o)).length },
-          { value: 'done', label: 'Done', count: all.filter(isDone).length },
-          { value: 'all', label: 'All', count: all.length },
-        ]} />
-        <Search value={q} onChange={setQ} placeholder="Order no, customer, phone or plate" />
+        <Tabs<Tab> value={tab} onChange={setTab} options={[{ value: 'open', label: 'Open', count: count('open') }, { value: 'unpaid', label: 'Waiting for payment', count: count('unpaid') }, { value: 'done', label: 'Done', count: count('done') }, { value: 'all', label: 'All', count: orders.length }]} />
+        <Search value={q} onChange={setQ} placeholder="Order, customer, phone or plate" />
       </div>
-      {list.length === 0 ? <Card><Empty text="No orders here." /></Card> : (
+      {list.length === 0 ? <Card><Empty text={t ? 'No order matches.' : tab === 'open' ? 'No open orders right now.' : 'No orders here.'} /></Card> : (
         <div className="cards">
           {list.map((o) => (
-            <button key={o.id} className={`item-card ${o.step === 0 && !isDone(o) ? 'urgent' : ''}`} onClick={() => open(o.id)}>
-              <div className="row between">
-                <strong>#{o.id}</strong>
-                <Badge value={stepLabel(o)} tone={toneForOrder(o)} />
-              </div>
+            <button key={o.id} className={`item-card ${o.step === 0 && !isDone(o) && !unpaid(o) ? 'urgent' : ''}`} onClick={() => open(o.id)}>
+              <div className="row between"><strong>#{o.id}</strong>{unpaid(o) ? <Badge value="Pending" label="Not paid" /> : <Badge value={stepLabel(o)} tone={toneForOrder(o)} />}</div>
               <div className="small">{o.lines.filter((l) => !l.exchange).map((l) => l.name).join(', ')}</div>
               {o.vehicle && <div className="vehicle-line small">{o.vehicle.plate && <span className="plate">{o.vehicle.plate}</span>}<span className="muted">{o.vehicle.label}</span></div>}
-              <div className="row between small muted">
-                <span>{o.customer.name}, {o.area}, {o.distanceKm} km</span>
-                <strong style={{ color: 'var(--text)' }}>{inr(o.total)}</strong>
-              </div>
-              <div className="row between small muted">
-                <span>{o.slot ?? dateTime(o.createdAt)}</span>
-                <span>{o.payment === 'online' ? `Paid, ${o.gateway}` : 'Pay later'}</span>
-              </div>
+              <div className="row between small muted"><span>{o.customer.name}, {o.area}, {o.distanceKm} km</span><strong>{inr(o.total)}</strong></div>
+              <div className="row between small muted"><span>{o.slot ?? dateTime(o.createdAt)}</span><span>{o.payment === 'online' ? (o.paid ? 'Paid online' : 'Online') : 'Pay later'}{store.branches.length ? `, ${branchName(store, o.branchId)}` : ''}</span></div>
             </button>
           ))}
         </div>
       )}
-      {current && <OrderDrawer store={store} order={current} onClose={() => open()} />}
+      {current && <OrderDrawer key={current.id} order={current} onClose={() => open()} />}
     </>
   );
 }
 
-function OrderDrawer({ store, order: o, onClose }: { store: Store; order: Order; onClose: () => void }) {
+function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void }) {
+  const db = useOwner();
+  const { store } = db;
+  const nav = useNavigate();
   const [otp, setOtp] = useState('');
-  const [err, setErr] = useState('');
   const [reason, setReason] = useState('');
-  const steps = FLOW_STEPS[o.flow];
+  const [busy, setBusy] = useState(false);
+  const [by, setBy] = useState('');
   const done = isDone(o);
   const block = blockers(store, o);
-  const nextLabel = NEXT_STEP[o.flow][o.step];
-  const needsOtp = o.flow === 'delivery' && o.step === 3;
+  const edit = canEdit(db, 'orders');
+  const handing = o.flow === 'delivery' && o.step === 2;
+  const atDoor = o.flow === 'delivery' && o.step === 3;
+  const riders = db.riders.filter((r) => r.status === 'Active');
+  // While a rider of our network is being found, the store can still give it to its own rider or bring it itself.
+  const finding = handing && o.job?.status === 'Offered';
+  const riderComing = handing && !!o.job && ['Accepted', 'AtPickup'].includes(o.job.status);
+  const withRider = atDoor && !!o.job;
   const washing = o.flow === 'service' && store.categories.includes('washing');
-  const proofStage = o.step <= 1 ? 'before' : 'after';
-  const go = () => { const e = advance(o.id, otp); setErr(e ?? ''); if (!e) setOtp(''); };
+  const stage = o.step <= 1 ? 'before' : 'after';
+  const run = async (action: string, input: object) => { setBusy(true); const r = await send(action, { orderId: o.id, ...input }); setBusy(false); return r.ok; };
+  const go = async () => { if (await run('advance', { otp: otp || undefined, riderId: by && by !== 'self' && by !== 'autozo' ? by : undefined, self: by === 'self' || undefined })) { setOtp(''); setBy(''); } };
+  const proof = async (type: 'photo' | 'video', file: File) => { setBusy(true); const f = await upload(file); if (f) await send('addProof', { orderId: o.id, stage, type, fileId: f.id }); setBusy(false); };
+  const chat = async () => { const r = await send<{ id: string }>('openChat', { orderId: o.id }); if (r.ok) nav(`/owner/${store.slug}/messages?chat=${encodeURIComponent(r.result.id)}`); };
 
   return (
-    <Drawer open title={`#${o.id}`} onClose={onClose} footer={!done && (
+    <Drawer open title={`#${o.id}`} onClose={onClose} footer={!done && edit && !unpaid(o) && (
       <div className="stack">
         {block.length > 0 && <ul className="req-list">{block.map((b) => <li key={b}>{b}</li>)}</ul>}
-        {needsOtp && (
-          <div className="row gap">
-            <input className="input otp-input" inputMode="numeric" maxLength={4} placeholder="OTP" value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} />
-            <span className="small muted">Ask the customer for the 4 digit delivery OTP.</span>
+        {handing && !riderComing && (
+          <div className="field">
+            <span>{finding ? 'We are asking riders near you. You can also send it another way:' : 'Who brings it?'}</span>
+            <div className="choice-grid">
+              {riders.map((r) => <button key={r.id} type="button" aria-pressed={by === r.id} className={`choice ${by === r.id ? 'on' : ''}`} onClick={() => setBy(r.id)}>{r.name}<small>{r.online ? 'Online' : 'Offline'}, you pay {inr(o.deliveryFee)}</small></button>)}
+              <button type="button" aria-pressed={by === 'self'} className={`choice ${by === 'self' ? 'on' : ''}`} onClick={() => setBy('self')}>I bring it<small>You or your staff</small></button>
+              {store.riderPayment === 'autozo' && !finding && <button type="button" aria-pressed={by === 'autozo'} className={`choice ${by === 'autozo' ? 'on' : ''}`} onClick={() => setBy('autozo')}>änshpäth rider<small>Nearest rider picks up</small></button>}
+            </div>
           </div>
         )}
-        {err && <span className="error">{err}</span>}
-        <div className="row gap">
-          <button className="btn primary grow" disabled={block.length > 0 || (needsOtp && otp.length !== 4)} onClick={go}>{nextLabel}</button>
-          {o.step === 0 && <button className="btn danger" disabled={!reason} onClick={() => cancelOrder(o.id, reason)}>Cancel</button>}
-        </div>
-        {o.step === 0 && (
-          <select className="input" value={reason} onChange={(e) => setReason(e.target.value)}>
-            <option value="">Reason to cancel (only if you must)</option>
-            <option>Item not in stock</option>
-            <option>Slot not free</option>
-            <option>Customer asked to cancel</option>
-          </select>
+        {riderComing && <p>{o.rider?.name ?? 'The rider'} is coming to pick up the parcel. The order moves on when the rider has it.</p>}
+        {withRider && <p>{o.rider?.name ?? 'The rider'} has the parcel and closes the delivery with the customer's OTP.</p>}
+        {atDoor && !withRider && (
+          <label className="field"><span>4 digit OTP from the customer</span><input className="input otp-input" inputMode="numeric" maxLength={4} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} /></label>
         )}
+        {!riderComing && !withRider && <button className="btn primary block" disabled={busy || block.length > 0 || (atDoor && otp.length !== 4) || (handing && !by)} onClick={() => void go()}>{busy ? 'Saving…' : NEXT_STEP[o.flow][o.step]}</button>}
       </div>
     )}>
-      <div className="row gap-sm" style={{ marginTop: 12 }}><Badge value={stepLabel(o)} tone={toneForOrder(o)} /><span className="small muted">{dateTime(o.createdAt)}</span></div>
-      <div className="stepper">
-        {steps.map((s, i) => <div key={s} className={`s ${i < o.step ? 'done' : i === o.step ? 'now' : ''}`}><i />{s}</div>)}
-      </div>
+      <div className="row gap-sm wrap">{unpaid(o) ? <Badge value="Pending" label="Waiting for payment" /> : <Badge value={stepLabel(o)} tone={toneForOrder(o)} />}<span className="small muted">{dateTime(o.createdAt)}</span></div>
+      <Steps order={o} />
       <KV items={[
-        ['Customer', `${o.customer.name}, ${o.customer.phone}`],
-        ['Address', `${o.customer.address || 'No address'}, ${o.area} ${o.customer.pincode}`],
-        ['Distance', `${o.distanceKm} km (your area ${store.serviceRadiusKm} km)`],
+        ['Customer', <>{o.customer.name}, <a className="link" href={`tel:${o.customer.phone}`}>{o.customer.phone}</a></>],
+        ['Address', `${o.customer.address || 'Not given'}, ${o.area} ${o.customer.pincode}`],
+        ['Distance', `${o.distanceKm} km${store.branches.length ? ` from ${branchName(store, o.branchId)}` : ''}`],
         ['Vehicle', o.vehicle ? <span className="row gap-sm">{o.vehicle.plate && <span className="plate">{o.vehicle.plate}</span>}{o.vehicle.label}</span> : 'Not given'],
-        ...(o.slot ? [['Slot', o.slot] as [string, string]] : []),
-        ['Payment', o.payment === 'online' ? `Paid online, ${o.gateway}, into your account` : o.paidTo],
+        ...(o.slot ? [['Time', o.slot] as [string, string]] : []),
+        ['Payment', o.payment === 'online' ? (o.paid ? `Paid online through ${o.gateway}` : 'Online, not paid yet') : o.paidTo],
+        ...(o.rating ? [['Customer rating', `${o.rating} of 5`] as [string, string]] : []),
       ]} />
+      <div className="row gap wrap" style={{ marginTop: 14 }}><button className="btn ghost small" onClick={() => void chat()}><Icon name="chat" size={16} />Message customer</button>{o.refund && <Link className="btn ghost small" to={`/owner/${store.slug}/refunds`}>Refund: {o.refund.status}</Link>}</div>
 
       <h4>Bill</h4>
-      <div className="bill">
-        {o.lines.map((l) => <div key={l.itemId} className={`bill-row ${l.exchange ? 'success' : ''}`}><span>{l.name}{l.qty > 1 ? ` × ${l.qty}` : ''}</span><span>{inr(l.price * l.qty)}</span></div>)}
-        <div className="bill-row"><span>GST {o.taxPercent}%</span><span>{inr(o.tax)}</span></div>
-        {o.deliveryFee > 0 && <div className="bill-row"><span>{o.flow === 'delivery' ? 'Delivery' : 'Visit charge'}</span><span>{inr(o.deliveryFee)}</span></div>}
-        <div className="bill-row total"><span>Total</span><span>{inr(o.total)}</span></div>
-      </div>
+      <Bill order={o} />
 
-      {o.flow === 'delivery' && (
+      {o.rider && (
         <>
-          <h4>Rider</h4>
-          {o.rider ? (
-            <div className="mini-card">
-              <strong>{o.rider.name}</strong>
-              <span className="small muted">{o.rider.paidBy === 'business' ? `You pay this rider ${inr(o.rider.fee)}` : `Autozo pays this rider ${inr(o.rider.fee)} from the delivery charge`}</span>
-            </div>
-          ) : <div className="small muted">{store.riderPayment === 'business' ? 'Your own rider is assigned when you hand over the parcel. You pay the rider.' : 'An Autozo rider is assigned when you hand over the parcel. Autozo pays the rider.'}</div>}
+          <h4>Delivery</h4>
+          <div className="mini-card row between"><div><strong>{o.rider.name}</strong><div className="small muted">{o.rider.paidBy === 'business' ? (o.rider.fee ? `You pay this rider ${inr(o.rider.fee)}` : 'Your own delivery') : 'änshpäth pays this rider. The trip cost is taken from your payout.'}</div></div><a className="btn ghost small" href={`tel:${o.rider.phone}`}>Call</a></div>
+          <RiderMap order={o} />
         </>
       )}
 
@@ -137,52 +123,40 @@ function OrderDrawer({ store, order: o, onClose }: { store: Store; order: Order;
         <>
           <h4>Before and after proof</h4>
           <div className="stack">
-            {(['photo', ...(store.washProof === 'photo_video' ? ['video' as const] : [])] as ('photo' | 'video')[]).map((t) => {
-              const got = o.proofs.filter((p) => p.stage === proofStage && p.type === t);
-              return !done && o.step >= 1 ? (
-                <FilePick key={t} label={`${proofStage === 'before' ? 'Before' : 'After'} ${t}`} accept={t === 'photo' ? 'image/*' : 'video/*'} file={got[got.length - 1]?.file}
-                  onPick={(f) => addProof(o.id, proofStage, t, f)} hint={t === 'photo' ? 'Photo of the vehicle' : 'Short walk-around video'} />
-              ) : null;
-            })}
-            {o.proofs.length > 0 && (
-              <div className="proof-grid">
-                {o.proofs.map((p, i) => (
-                  <div key={i} className="proof"><div className="ph"><Icon name={p.type === 'video' ? 'video' : 'camera'} size={30} /></div><div className="cap"><strong>{p.stage}, {p.type}</strong><span className="muted ellipsis">{p.file}</span></div></div>
-                ))}
-              </div>
-            )}
-            {o.step === 0 && <span className="small muted">Confirm the booking first. Then add before {store.washProof === 'photo_video' ? 'photo and video' : 'photo'}; the customer sees them on their order.</span>}
+            {!done && edit && o.step >= 1 && (['photo', ...(store.washProof === 'photo_video' ? ['video'] : [])] as ('photo' | 'video')[]).map((t) => (
+              <FilePick key={t} label={`${stage === 'before' ? 'Before' : 'After'} ${t}`} accept={t === 'photo' ? 'image/*' : 'video/*'} file={o.proofs.filter((p) => p.stage === stage && p.type === t).at(-1)?.file} onPick={(f) => void proof(t, f)} hint={t === 'photo' ? 'Photo of the vehicle' : 'Short walk-around video, up to 40 MB'} />
+            ))}
+            <Proofs order={o} />
+            {o.step === 0 && <span className="small muted">Confirm the booking first, then add the before {store.washProof === 'photo_video' ? 'photo and video' : 'photo'}. The customer sees them on the order.</span>}
           </div>
         </>
       )}
 
-      {o.flow === 'rto' && (
+      {o.docs.length > 0 && (
         <>
           <h4>Customer documents</h4>
-          <div className="stack">
-            {o.docs.map((d) => (
-              <div key={d.name} className="row between mini-card" style={{ flexDirection: 'row' }}>
-                <span>{d.name}<br /><span className="small muted">{d.file ?? 'not uploaded yet'}</span></span>
-                <Badge value={d.status} />
-              </div>
-            ))}
-          </div>
+          {o.docs.map((d) => (
+            <div key={d.name} className="mini-card row between">
+              <div className="grow"><strong>{d.name}</strong><div className="small">{d.url ? <a className="link" href={link(d.url)} target="_blank" rel="noreferrer">Open {d.file}</a> : <span className="muted">Not uploaded yet</span>}</div></div>
+              {d.status === 'Uploaded' && o.step === 0 && edit && <button className="btn ghost small" onClick={async () => { const note = window.prompt(`Why should the customer upload "${d.name}" again?`); if (note?.trim() && await run('rejectDoc', { name: d.name, note: note.trim() })) toast('The customer got a message.', 'ok'); }}>Ask again</button>}
+              <Badge value={d.status} />
+            </div>
+          ))}
         </>
       )}
 
       <h4>Updates</h4>
-      <ol className="timeline">
-        {o.timeline.map((t, i) => (
-          <li key={i}>
-            <span className="dot" />
-            <div>
-              <strong className="small">{t.note?.startsWith('Cancelled') ? 'Cancelled' : steps[t.step]}</strong>
-              <span className="small muted">{dateTime(t.at)}</span>
-              {t.note && <span className="small">{t.note}</span>}
-            </div>
-          </li>
-        ))}
-      </ol>
+      <History order={o} />
+
+      {!done && edit && o.step < 3 && (
+        <>
+          <h4>Cancel this order</h4>
+          <div className="row gap wrap">
+            <select className="input" aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)}><option value="">Pick a reason</option>{['Item not in stock', 'Time not free', 'Address is too far', 'Customer asked to cancel'].map((r) => <option key={r}>{r}</option>)}</select>
+            <button className="btn danger" disabled={!reason || busy} onClick={() => void save('cancelOrder', { orderId: o.id, reason }, o.paid ? 'Cancelled. A refund request is on the Refunds page.' : 'Order cancelled.')}>Cancel order</button>
+          </div>
+        </>
+      )}
     </Drawer>
   );
 }

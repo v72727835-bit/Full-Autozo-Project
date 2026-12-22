@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useDb } from '../services/db';
-import { declineLead, demoCustomerBooks, sendQuote } from '../services/partner.service';
-import { categoryName } from '../mocks/data';
+import { declineLead, sendQuote } from '../services/partner.service';
+import { categoryName } from '../data/lists';
 import { dateTime, duration, inr, kindOf, timeAgo, timeLeft } from '../lib';
 import type { CategoryId, Lead, PartSource, QuoteInput, StockStatus } from '../types';
 import { Icon } from '../components/Icon';
@@ -36,7 +36,7 @@ export function RequestsPage() {
         title="New requests"
         sub={`Customer inquiries in your categories within ${p.serviceRadiusKm} km. Quote fast: the customer compares all quotes side by side.`}
       />
-      {p.verification !== 'Verified' && <div className="banner warn">Requests start after Autozo approves your business.</div>}
+      {p.verification !== 'Verified' && <div className="banner warn">Requests start after we approve your business.</div>}
       <div className="toolbar">
         <Tabs<Tab>
           value={tab}
@@ -134,7 +134,6 @@ function LeadDrawer({ lead: l, onClose }: { lead: Lead; onClose: () => void }) {
     ) : l.status === 'Quoted' ? (
       <div className="row gap">
         <span className="small muted grow">Waiting for the customer to choose.</span>
-        <button className="btn ghost small" onClick={() => demoCustomerBooks(l.id)}>Demo: customer books it</button>
       </div>
     ) : l.status === 'Won' && l.orderId ? (
       <Link className="btn primary block" style={{ textAlign: 'center' }} to={`/orders?open=${l.orderId}`}>Open order {l.orderId}</Link>
@@ -177,19 +176,19 @@ function LeadDrawer({ lead: l, onClose }: { lead: Lead; onClose: () => void }) {
           <div className="form-grid" style={{ marginTop: 12 }}>
             {isPart && (
               <>
-                <Field label="Part type" className="full">
+                <Field group label="Part type" className="full">
                   <div className="seg">
                     {(['OEM', 'OES', 'Aftermarket'] as PartSource[]).map((s) => (
-                      <button type="button" key={s} className={`seg-btn ${q.partSource === s ? 'active' : ''}`} onClick={() => set('partSource', s)}>{s}</button>
+                      <button type="button" key={s} aria-pressed={q.partSource === s} className={`seg-btn ${q.partSource === s ? 'active' : ''}`} onClick={() => set('partSource', s)}>{s}</button>
                     ))}
                   </div>
                 </Field>
                 <Field label="Part number"><input className="input" value={q.partNumber} onChange={(e) => set('partNumber', e.target.value.toUpperCase())} /></Field>
                 <Field label="Part brand"><input className="input" value={q.partBrand} onChange={(e) => set('partBrand', e.target.value)} /></Field>
-                <Field label="Stock">
+                <Field group label="Stock">
                   <div className="seg">
                     {(['in_stock', 'limited', 'out_of_stock'] as StockStatus[]).map((s) => (
-                      <button type="button" key={s} className={`seg-btn ${q.stock === s ? 'active' : ''}`} onClick={() => set('stock', s)}>{s === 'in_stock' ? 'In stock' : s === 'limited' ? 'Limited' : 'Out'}</button>
+                      <button type="button" key={s} aria-pressed={q.stock === s} className={`seg-btn ${q.stock === s ? 'active' : ''}`} onClick={() => set('stock', s)}>{s === 'in_stock' ? 'In stock' : s === 'limited' ? 'Limited' : 'Out'}</button>
                     ))}
                   </div>
                 </Field>

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { baseDocuments } from '../mocks/data';
-import { register, RegisterForm } from '../services/rider.service';
-import { useDb } from '../services/db';
+import { baseDocuments } from '../data/lists';
+import { logout, register, RegisterForm } from '../services/rider.service';
+import { upload, useDb, useStatus } from '../services/db';
+import { Wait } from '../App';
 import type { VehicleType } from '../types';
 import { Field, FilePick, Toggle } from '../components/ui';
 import logo from '../assets/logo.png';
@@ -18,14 +19,15 @@ const PLATE = /^[A-Z]{2}\s?\d{1,2}\s?[A-Z]{0,3}\s?\d{4}$/;
 const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
 export function RegisterPage() {
-  const { rider } = useDb();
+  const { rider, phone, isNew } = useDb();
+  const status = useStatus();
   const nav = useNavigate();
-  const loc = useLocation().state as { phone?: string; pincode?: string; city?: string } | null;
+  const loc = useLocation().state as { pincode?: string; city?: string; at?: { lat: number; lng: number } } | null;
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
+  const [fail, setFail] = useState('');
   const [f, setF] = useState<RegisterForm>({
-    phone: loc?.phone ?? '',
     name: '',
     vehicleType: 'Bike',
     vehicleModel: '',
@@ -35,14 +37,16 @@ export function RegisterPage() {
     pincode: loc?.pincode ?? '',
     serviceRadiusKm: 10,
     documents: {},
+    at: loc?.at,
     bank: { holder: '', bank: '', account: '', ifsc: '', autoUpdate: true },
   });
 
   if (rider) return <Navigate to="/" replace />;
-  if (!f.phone) return <Navigate to="/login" replace />;
+  if (status) return <Wait status={status} />;
+  if (!isNew) return <Navigate to="/login" replace />;
 
   const set = <K extends keyof RegisterForm>(k: K, v: RegisterForm[K]) => setF((x) => ({ ...x, [k]: v }));
-  const docs = baseDocuments(false);
+  const docs = baseDocuments;
 
   const errors: Record<string, string> = {};
   if (step === 0) {
@@ -70,8 +74,8 @@ export function RegisterPage() {
     setTried(false);
     if (step < STEPS.length - 1) return setStep(step + 1);
     setBusy(true);
-    await register(f);
-    nav('/');
+    setFail('');
+    try { await register({ ...f, at: f.pincode === loc?.pincode ? f.at : undefined }); nav('/'); } catch (e) { setFail((e as Error).message); setBusy(false); }
   };
 
   return (
@@ -79,27 +83,27 @@ export function RegisterPage() {
       <section className="login-hero">
         <h1><img className="brand-logo big" src={logo} alt="änshpath Rider" /></h1>
         <h2>Join as a Rider</h2>
-        <p>Register once. Autozo checks your documents, then you get delivery jobs from shops inside your work area (5 to 50 km).</p>
+        <p>Register once. We check your documents, then you get delivery jobs from shops inside your work area (5 to 50 km).</p>
         <ol className="small muted" style={{ lineHeight: 1.9 }}>
-          {STEPS.map((s, i) => <li key={s} style={{ color: i === step ? 'var(--mint)' : undefined }}>{s}</li>)}
+          {STEPS.map((s, i) => <li key={s} style={{ color: '#fff', opacity: i === step ? 1 : 0.65, fontWeight: i === step ? 700 : 400 }}>{s}</li>)}
         </ol>
       </section>
       <div className="login-card" style={{ width: 'min(560px, 94%)', margin: '24px 0' }}>
         <img className="brand-logo login-logo" src={logo} alt="änshpath Rider" />
         <div className="wizard-steps">{STEPS.map((s, i) => <span key={s} className={i <= step ? 'on' : ''} />)}</div>
         <div>
-          <span className="small muted">Step {step + 1} of {STEPS.length} · +91 {f.phone}</span>
+          <span className="small muted">Step {step + 1} of {STEPS.length}, +91 {phone}</span>
           <h2>{STEPS[step]}</h2>
         </div>
 
         {step === 0 && (
           <div className="form-grid">
             <Field label="Full name (as on driving licence)" error={err('name')} className="full"><input className="input" value={f.name} onChange={(e) => set('name', e.target.value)} /></Field>
-            <Field label="Vehicle" className="full">
+            <Field group label="Vehicle" className="full">
               <div className="choice-grid">
                 {VEHICLES.map((v) => (
-                  <button type="button" key={v.type} className={`choice ${f.vehicleType === v.type ? 'on' : ''}`} onClick={() => set('vehicleType', v.type)}>
-                    <span>{f.vehicleType === v.type ? '✓ ' : ''}{v.type}</span>
+                  <button type="button" key={v.type} aria-pressed={f.vehicleType === v.type} className={`choice ${f.vehicleType === v.type ? 'on' : ''}`} onClick={() => set('vehicleType', v.type)}>
+                    <span>{v.type}</span>
                     <small>{v.note}</small>
                   </button>
                 ))}
@@ -123,7 +127,7 @@ export function RegisterPage() {
           <div className="stack">
             {docs.map((d) => (
               <div key={d.id}>
-                <FilePick label={d.name} accept="image/*,application/pdf" file={f.documents[d.id]} onPick={(name) => set('documents', { ...f.documents, [d.id]: name })} hint="Photo or PDF" />
+                <FilePick label={d.name} accept="image/*,application/pdf" file={f.documents[d.id]?.name} onPick={async (file) => { const up = await upload(file); if (up) setF((x) => ({ ...x, documents: { ...x.documents, [d.id]: { id: up.id, name: up.name } } })); }} hint="Photo or PDF" />
                 {err(d.id) && <span className="error small">{err(d.id)}</span>}
               </div>
             ))}
@@ -143,8 +147,9 @@ export function RegisterPage() {
         )}
 
         {tried && !ok && <span className="error">Please fix the marked fields.</span>}
+        {fail && <span className="error">{fail}</span>}
         <div className="row gap">
-          <button className="btn ghost" onClick={() => (step ? setStep(step - 1) : nav('/login'))}>Back</button>
+          <button className="btn ghost" onClick={() => { if (step) setStep(step - 1); else { logout(); nav('/login'); } }}>Back</button>
           <div className="grow" />
           <button className="btn primary" disabled={busy} onClick={next}>{step < STEPS.length - 1 ? 'Next' : busy ? 'Submitting…' : 'Submit for approval'}</button>
         </div>

@@ -16,7 +16,7 @@ import {
 import { colors, radius, spacing } from '../../theme';
 import { RootStackParamList } from '../../navigation/types';
 import { listInquiries, listOrders } from '../../services/marketplace.service';
-import { categoryById } from '../../mocks/catalog';
+import { categoryById } from '../../data/catalog';
 import { Inquiry, Order } from '../../types/models';
 import { formatINR, timeAgo } from '../../utils/format';
 import { useT } from '../../i18n';
@@ -125,7 +125,14 @@ export function OrdersScreen() {
                 <View style={styles.foot}>
                   <View style={styles.quotePill}>
                     <AppText variant="smallStrong" color={colors.link}>
-                      {t('{n} quotes, compare', { n: i.quoteCount })}
+                      {i.quoteCount
+                        ? t(
+                            i.quoteCount === 1
+                              ? '1 quote, open'
+                              : '{n} quotes, compare',
+                            { n: i.quoteCount },
+                          )
+                        : t('Waiting for quotes')}
                     </AppText>
                   </View>
                   <AppText variant="small" color={colors.textMuted}>
@@ -167,7 +174,11 @@ export function OrdersScreen() {
                 <AppText variant="bodyStrong">{formatINR(o.total)}</AppText>
               </View>
               <View style={styles.foot}>
-                <StatusBadge status={o.status} categoryId={o.categoryId} />
+                <StatusBadge
+                  status={o.status}
+                  categoryId={o.categoryId}
+                  payment={o.paymentMethod}
+                />
                 <AppText variant="small" color={colors.textMuted}>
                   {timeAgo(o.createdAt)}
                 </AppText>

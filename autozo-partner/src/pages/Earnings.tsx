@@ -33,7 +33,7 @@ export function EarningsPage() {
           ['Account holder', p.bank.holder],
           ['Bank', `${p.bank.bank} ••${p.bank.accountLast4}`],
           ['IFSC', p.bank.ifsc],
-          ['Bank auto update', <Toggle key="t" checked={p.bank.autoUpdate} onChange={setBankAutoUpdate} label={p.bank.autoUpdate ? 'On: payouts go here automatically' : 'Off: Autozo pays after you confirm'} />],
+          ['Bank auto update', <Toggle key="t" checked={p.bank.autoUpdate} onChange={setBankAutoUpdate} label={p.bank.autoUpdate ? 'On: payouts go here automatically' : 'Off: we pay after you confirm'} />],
         ]} />
       </Card>
 
@@ -55,7 +55,7 @@ export function EarningsPage() {
             </tbody>
           </table>
         </div>
-        <p className="small muted">Amount is the order value with GST. Pay-on-delivery orders are not in payouts because you collected that cash. Autozo charges, if any, will show here once they are set.</p>
+        <p className="small muted">Each payout is the order value with GST, less our commission. Cash you collected yourself is already with you, so only the commission on it is counted.</p>
       </Card>
 
       {open && (
@@ -93,7 +93,7 @@ function BankDrawer({ onClose }: { onClose: () => void }) {
   if (!/^\d{9,18}$/.test(f.account)) errs.push('Account number has 9 to 18 digits');
   if (!IFSC.test(f.ifsc)) errs.push('IFSC looks like SBIN0001234');
   return (
-    <Drawer open title="Change bank account" onClose={onClose} footer={<div className="row gap"><button className="btn ghost" onClick={onClose}>Cancel</button><div className="grow" /><button className="btn primary" onClick={() => { setTried(true); if (!errs.length) { updateBank(f); onClose(); } }}>Save</button></div>}>
+    <Drawer open title="Change bank account" onClose={onClose} footer={<div className="row gap"><button className="btn ghost" onClick={onClose}>Cancel</button><div className="grow" /><button className="btn primary" onClick={async () => { setTried(true); if (!errs.length && (await updateBank(f)).ok) onClose(); }}>Save</button></div>}>
       <div className="form-grid" style={{ marginTop: 12 }}>
         <Field label="Account holder" className="full"><input className="input" value={f.holder} onChange={(e) => setF({ ...f, holder: e.target.value })} /></Field>
         <Field label="Bank"><input className="input" value={f.bank} onChange={(e) => setF({ ...f, bank: e.target.value })} /></Field>
@@ -102,7 +102,7 @@ function BankDrawer({ onClose }: { onClose: () => void }) {
         <div className="full"><Toggle checked={f.autoUpdate} onChange={(v) => setF({ ...f, autoUpdate: v })} label="Bank auto update: send payouts here automatically" /></div>
       </div>
       {tried && errs.length > 0 && <ul className="req-list" style={{ marginTop: 10 }}>{errs.map((e) => <li key={e}>{e}</li>)}</ul>}
-      <p className="small muted">Autozo checks a new account before the next payout.</p>
+      <p className="small muted">We check a new account before the next payout.</p>
     </Drawer>
   );
 }

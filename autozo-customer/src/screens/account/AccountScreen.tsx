@@ -15,7 +15,7 @@ import { colors, spacing } from '../../theme';
 import { RootStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
 import { formatPhone } from '../../utils/format';
-import { signOut as authSignOut } from '../../services/auth.service';
+import { logOut } from '../../services/session';
 import { useT } from '../../i18n';
 
 export function AccountScreen() {
@@ -26,20 +26,20 @@ export function AccountScreen() {
   const location = useAppStore(s => s.location);
   const vehicles = useAppStore(s => s.vehicles.length);
   const addresses = useAppStore(s => s.addresses.length);
-  const signOut = useAppStore(s => s.signOut);
 
   const logout = () =>
-    Alert.alert(t('Log out?'), t('Your saved vehicles stay on this phone.'), [
-      { text: t('Stay'), style: 'cancel' },
-      {
-        text: t('Log out'),
-        style: 'destructive',
-        onPress: async () => {
-          await authSignOut();
-          signOut();
+    Alert.alert(
+      t('Log out?'),
+      t('Your vehicles and bookings are here again when you log in.'),
+      [
+        { text: t('Stay'), style: 'cancel' },
+        {
+          text: t('Log out'),
+          style: 'destructive',
+          onPress: logOut,
         },
-      },
-    ]);
+      ],
+    );
 
   return (
     <Screen>
@@ -100,7 +100,7 @@ export function AccountScreen() {
         <ListRow
           icon="settings-outline"
           title="Settings"
-          subtitle="Alerts, language"
+          subtitle="Messages, language, account"
           onPress={() => navigation.navigate('Settings')}
         />
         <Divider />
@@ -138,7 +138,7 @@ export function AccountScreen() {
         align="center"
         style={styles.version}
       >
-        Autozo customer app, version 0.1.0
+        änshpäth customer app, version 1.0.0
       </AppText>
     </Screen>
   );

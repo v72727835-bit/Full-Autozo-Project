@@ -1,12 +1,13 @@
-import { ReactNode, useEffect, useRef } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { STATUS_LABEL, toneFor, Tone } from '../lib';
 import { Icon } from './Icon';
+import { link } from '../services/live';
 import type { OrderStatus } from '../types';
 
-export function Badge({ value, tone }: { value: string; tone?: Tone }) {
-  const label =
+export function Badge({ value, tone, text }: { value: string; tone?: Tone; /** Other words for the same state. */ text?: string }) {
+  const label = text ??
     (STATUS_LABEL as Record<string, string>)[value] ??
-    ({ in_stock: 'In stock', limited: 'Limited', out_of_stock: 'Out of stock', InReview: 'In review', OnDelivery: 'On delivery' } as Record<string, string>)[value] ??
+    ({ in_stock: 'In stock', limited: 'Limited', out_of_stock: 'Out of stock', InReview: 'In review', OnDelivery: 'On delivery', Uploaded: 'To check', Requested: 'To decide', Review: 'To approve', AtPickup: 'At pickup', PickedUp: 'Picked up', AtDrop: 'At drop' } as Record<string, string>)[value] ??
     value;
   return <span className={`badge badge-${tone ?? toneFor(value)}`}>{label}</span>;
 }
@@ -108,7 +109,8 @@ export function Drawer({ open, title, onClose, children, footer }: { open: boole
   );
 }
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+export function Field({ label, children, group }: { label: string; children: ReactNode; /** For a set of buttons: a label would name only the first one. */ group?: boolean }) {
+  if (group) return <div className="field" role="group" aria-label={label}><span>{label}</span>{children}</div>;
   return (
     <label className="field">
       <span>{label}</span>
@@ -134,17 +136,17 @@ export function Empty({ text }: { text: string }) {
   return <div className="empty">{text}</div>;
 }
 
-export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
+export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label?: string; disabled?: boolean }) {
   return (
     <label className="toggle">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span className="toggle-track"><span className="toggle-thumb" /></span>
       {label && <span>{label}</span>}
     </label>
   );
 }
 
-export function Timeline({ events }: { events: { status: OrderStatus | string; at: string; note?: string; by?: string }[] }) {
+export function Timeline({ events }: { events: { status: OrderStatus | string; at: string; note?: string; by?: string; url?: string }[] }) {
   return (
     <ol className="timeline">
       {events.map((e, i) => (
@@ -154,9 +156,26 @@ export function Timeline({ events }: { events: { status: OrderStatus | string; a
             <div className="row gap-sm"><Badge value={e.status} />{e.by && <span className="small muted">by {e.by}</span>}</div>
             <div className="small muted">{new Date(e.at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
             {e.note && <div className="small">{e.note}</div>}
+            {e.url && <a className="link small" href={link(e.url)} target="_blank" rel="noreferrer">Open the photo</a>}
           </div>
         </li>
       ))}
     </ol>
+  );
+}
+
+/** A button that first asks for a line of text: a reason, a bank reference or an amount. Closes when the server says yes. */
+export function AskButton({ label, ask, go, min = 5, optional, danger, primary, small, numeric, placeholder, onGo }: { label: string; ask: string; go?: string; min?: number; optional?: boolean; danger?: boolean; primary?: boolean; small?: boolean; numeric?: boolean; placeholder?: string; onGo: (text: string) => Promise<{ ok: boolean }> }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const look = `btn ${danger ? 'danger' : primary ? 'primary' : 'ghost'} ${small ? 'small' : ''}`;
+  if (!open) return <button type="button" className={look} onClick={() => setOpen(true)}>{label}</button>;
+  const ok = optional || (numeric ? Number(text) > 0 : text.trim().length >= min);
+  return (
+    <form className="ask" onSubmit={async (e) => { e.preventDefault(); if (!ok || busy) return; setBusy(true); const r = await onGo(text.trim()); setBusy(false); if (r.ok) { setOpen(false); setText(''); } }}>
+      <Field label={ask}><input className="input" autoFocus inputMode={numeric ? 'numeric' : undefined} value={text} placeholder={placeholder} onChange={(e) => setText(numeric ? e.target.value.replace(/\D/g, '') : e.target.value)} /></Field>
+      <div className="row gap"><button className={look} disabled={!ok || busy}>{busy ? 'One moment…' : go ?? label}</button><button type="button" className="btn ghost small" onClick={() => setOpen(false)}>Go back</button></div>
+    </form>
   );
 }

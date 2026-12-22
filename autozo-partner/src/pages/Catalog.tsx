@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useDb } from '../services/db';
 import { saveCatalogItem, setStock, toggleCatalogItem } from '../services/partner.service';
-import { categoryName } from '../mocks/data';
+import { categoryName } from '../data/lists';
 import { duration, inr } from '../lib';
 import type { CatalogItem, CategoryId, PartSource } from '../types';
 import { Badge, Drawer, Empty, Field, PageHeader, Search, Tabs, Toggle } from '../components/ui';
@@ -99,18 +99,18 @@ function ItemDrawer({ item, categories, onClose }: { item: CatalogItem; categori
   if (f.name.trim().length < 2) errors.push('Enter a name');
   if (!(f.price > 0)) errors.push('Enter the price');
   if (f.kind === 'product' && !f.partNumber?.trim()) errors.push('Enter the part number');
-  const save = () => {
+  const save = async () => {
     setTried(true);
     if (errors.length) return;
-    saveCatalogItem(f.kind === 'service' ? { ...f, partNumber: undefined, brand: undefined, source: undefined, stockQty: undefined } : { ...f, durationMins: undefined });
-    onClose();
+    const r = await saveCatalogItem(f.kind === 'service' ? { ...f, partNumber: undefined, brand: undefined, source: undefined, stockQty: undefined } : { ...f, durationMins: undefined });
+    if (r.ok) onClose();
   };
   return (
     <Drawer open title={item.id ? 'Edit item' : 'Add item'} onClose={onClose} footer={<div className="row gap"><button className="btn ghost" onClick={onClose}>Cancel</button><div className="grow" /><button className="btn primary" onClick={save}>Save</button></div>}>
       <div className="form-grid" style={{ marginTop: 12 }}>
-        <Field label="Type" className="full">
+        <Field group label="Type" className="full">
           <div className="seg">
-            {(['product', 'service'] as const).map((k) => <button type="button" key={k} className={`seg-btn ${f.kind === k ? 'active' : ''}`} onClick={() => set('kind', k)}>{k === 'product' ? 'Product / part' : 'Service'}</button>)}
+            {(['product', 'service'] as const).map((k) => <button type="button" key={k} aria-pressed={f.kind === k} className={`seg-btn ${f.kind === k ? 'active' : ''}`} onClick={() => set('kind', k)}>{k === 'product' ? 'Product / part' : 'Service'}</button>)}
           </div>
         </Field>
         <Field label="Category">
@@ -121,9 +121,9 @@ function ItemDrawer({ item, categories, onClose }: { item: CatalogItem; categori
         <Field label="Name"><input className="input" value={f.name} onChange={(e) => set('name', e.target.value)} placeholder={f.kind === 'product' ? 'Front brake pads' : 'General service'} /></Field>
         {f.kind === 'product' && (
           <>
-            <Field label="Part type" className="full">
+            <Field group label="Part type" className="full">
               <div className="seg">
-                {(['OEM', 'OES', 'Aftermarket'] as PartSource[]).map((s) => <button type="button" key={s} className={`seg-btn ${f.source === s ? 'active' : ''}`} onClick={() => set('source', s)}>{s}</button>)}
+                {(['OEM', 'OES', 'Aftermarket'] as PartSource[]).map((s) => <button type="button" key={s} aria-pressed={f.source === s} className={`seg-btn ${f.source === s ? 'active' : ''}`} onClick={() => set('source', s)}>{s}</button>)}
               </div>
             </Field>
             <Field label="Part number"><input className="input" value={f.partNumber} onChange={(e) => set('partNumber', e.target.value.toUpperCase())} /></Field>

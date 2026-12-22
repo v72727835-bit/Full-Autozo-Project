@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -23,6 +23,8 @@ type Props = {
   refreshing?: boolean;
   onRefresh?: () => void;
   contentStyle?: StyleProp<ViewStyle>;
+  /** When this changes the page starts at the top again: the next step of a form. */
+  step?: string;
 };
 
 /** Every screen sits in this: safe area, grey canvas, keyboard handling and an optional sticky footer. */
@@ -36,7 +38,12 @@ export function Screen({
   refreshing,
   onRefresh,
   contentStyle,
+  step,
 }: Props) {
+  const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    list.current?.scrollTo({ y: 0, animated: false });
+  }, [step]);
   const pad = padded ? { paddingHorizontal: layout.screenPadding } : null;
   return (
     <SafeAreaView style={styles.root} edges={edges}>
@@ -48,6 +55,7 @@ export function Screen({
       >
         {scroll ? (
           <ScrollView
+            ref={list}
             style={styles.flex}
             contentContainerStyle={[pad, styles.scrollContent, contentStyle]}
             keyboardShouldPersistTaps="handled"

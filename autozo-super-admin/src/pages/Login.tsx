@@ -1,60 +1,43 @@
-import { FormEvent, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { useAuth } from '../auth';
-import { DEMO_ADMIN } from '../services/admin.service';
-import { USE_MOCK } from '../services/api';
+import { FormEvent, useEffect, useState } from 'react';
+import { Navigate } from 'react-router-dom';
+import { login, needsSetup, setup, token, useStatus } from '../services/admin';
 import logo from '../assets/logo.png';
 
 export function LoginPage() {
-  const { admin, login } = useAuth();
-  const nav = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  useStatus();
+  const [first, setFirst] = useState(false);
+  const [f, setF] = useState({ code: '', name: '', email: '', password: '', again: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  if (admin) return <Navigate to="/" replace />;
+  useEffect(() => { needsSetup().then(setFirst).catch((e) => setError((e as Error).message)); }, []);
+  if (token()) return <Navigate to="/" replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setBusy(true);
-    setError('');
-    try {
-      await login(email, password);
-      nav('/');
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
+    if (first && f.password !== f.again) return setError('The two passwords are not the same');
+    setBusy(true); setError('');
+    try { await (first ? setup({ code: f.code.trim(), name: f.name, email: f.email, password: f.password }) : login(f.email, f.password)); } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   };
-
+  const field = (k: keyof typeof f, label: string, type = 'text', auto?: string) => (
+    <label className="field"><span>{label}</span><input className="input" type={type} required value={f[k]} autoComplete={auto} minLength={first && type === 'password' && k !== 'code' ? 10 : undefined} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>
+  );
   return (
     <div className="login-page">
       <div className="login-hero">
         <h1><img className="brand-logo big" src={logo} alt="änshpäth" /></h1>
-        <p>Super Admin for customers, business partners, riders, orders, payments and white-label businesses.</p>
+        <p>Super Admin for customers, business partners, riders, orders, payments and white label stores.</p>
       </div>
       <form className="login-card" onSubmit={submit}>
         <img className="brand-logo login-logo" src={logo} alt="änshpäth" />
-        <h2>Admin login</h2>
-        <label className="field">
-          <span>Email</span>
-          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@autozo.in" autoFocus />
-        </label>
-        <label className="field">
-          <span>Password</span>
-          <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
-        </label>
-        {error && <div className="error">{error}</div>}
-        <button className="btn primary block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        {USE_MOCK && (
-          <div className="demo-hint">
-            <span>Demo login</span>
-            <code>{DEMO_ADMIN.email}</code>
-            <code>{DEMO_ADMIN.password}</code>
-            <button type="button" className="btn ghost small" onClick={() => { setEmail(DEMO_ADMIN.email); setPassword(DEMO_ADMIN.password); }}>Fill demo login</button>
-          </div>
-        )}
+        <h2>{first ? 'Make the owner login' : 'Admin login'}</h2>
+        {first && <p className="small muted">This page opens only once. The setup code is the ANSHPATH_SETUP_CODE you saved in GitHub.</p>}
+        {first && field('code', 'Setup code', 'password', 'off')}
+        {first && field('name', 'Your name', 'text', 'name')}
+        {field('email', 'Email', 'email', 'username')}
+        {field('password', first ? 'Password, 10 characters or more' : 'Password', 'password', first ? 'new-password' : 'current-password')}
+        {first && field('again', 'Password again', 'password', 'new-password')}
+        {error && <div className="error" role="alert">{error}</div>}
+        <button className="btn primary block" disabled={busy}>{busy ? 'One moment…' : first ? 'Create login' : 'Log in'}</button>
       </form>
     </div>
   );

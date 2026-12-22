@@ -1,6 +1,5 @@
 import type { CSSProperties } from 'react';
-import { NOW, PLACES } from './mocks/data';
-import type { FlowKind, Order, Place, Store } from './types';
+import type { FlowKind, Order, Store } from './types';
 
 export const inr = (n: number) => (n < 0 ? '−₹' : '₹') + Math.abs(Math.round(n)).toLocaleString('en-IN');
 
@@ -13,12 +12,8 @@ export const dateTime = (iso: string) =>
 export const date = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: TZ });
 
-/** Demo clock, so "5 min ago" reads the same on every load. */
-const START = Date.now();
-export const now = () => NOW + (Date.now() - START);
-
 export function timeAgo(iso: string) {
-  const mins = Math.round((now() - new Date(iso).getTime()) / 60000);
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   if (mins < 1) return 'just now';
   if (mins < 60) return `${mins} min ago`;
   const h = Math.floor(mins / 60);
@@ -41,10 +36,8 @@ export function km(a: { lat: number; lng: number }, b: { lat: number; lng: numbe
   return Math.round(2 * R * Math.asin(Math.sqrt(x)) * 10) / 10;
 }
 
-export const placeFor = (pincode: string): Place | undefined => PLACES.find((p) => p.pincode === pincode);
-
 /** Rider / fitter charge for one trip from the store. */
-export const deliveryFee = (s: Store, distanceKm: number) => (s.deliveryBase || s.deliveryPerKm ? Math.round(s.deliveryBase + s.deliveryPerKm * distanceKm) : 0);
+export const deliveryFee = (s: Pick<Store, 'deliveryBase' | 'deliveryPerKm'>, distanceKm: number) => (s.deliveryBase || s.deliveryPerKm ? Math.round(s.deliveryBase + s.deliveryPerKm * distanceKm) : 0);
 
 /** Status engine: the steps each kind of order goes through. */
 export const FLOW_STEPS: Record<FlowKind, string[]> = {
@@ -55,7 +48,7 @@ export const FLOW_STEPS: Record<FlowKind, string[]> = {
 
 /** Button text for the store's next step. */
 export const NEXT_STEP: Record<FlowKind, string[]> = {
-  delivery: ['Accept order', 'Mark packed', 'Hand to rider', 'Enter delivery OTP'],
+  delivery: ['Accept order', 'Mark packed', 'Send it out', 'Confirm delivery'],
   service: ['Confirm booking', 'Start work', 'Mark ready', 'Mark completed'],
   rto: ['Documents OK', 'Filed at RTO', 'Mark completed'],
 };
@@ -74,14 +67,14 @@ export function toneForOrder(o: Order): Tone {
 
 export const toneFor = (s: string): Tone => {
   switch (s) {
-    case 'Live': case 'Verified': case 'Connected': case 'Completed': case 'Delivered': return 'green';
-    case 'Setup': case 'Uploaded': case 'Pending': return 'amber';
-    case 'Paused': case 'Missing': case 'Cancelled': return 'red';
+    case 'Live': case 'Verified': case 'Connected': case 'Completed': case 'Delivered': case 'Resolved': case 'Refunded': case 'Success': case 'Settled': case 'Paid': case 'Active': return 'green';
+    case 'Setup': case 'Review': case 'Uploaded': case 'Pending': case 'InReview': case 'Requested': case 'Processing': case 'Due': case 'Waiting': return 'amber';
+    case 'Paused': case 'Missing': case 'Rejected': case 'Cancelled': case 'Open': case 'Failed': case 'Blocked': return 'red';
     default: return 'grey';
   }
 };
 
-export const LABEL: Record<string, string> = {};
+export const LABEL: Record<string, string> = { InReview: 'In review', Success: 'Paid', Blocked: 'Switched off', Missing: 'Not uploaded' };
 
 /** White on the brand colour where that is easy to read (WCAG contrast 4.5), otherwise near-black. */
 export function onColor(hex: string) {
@@ -94,8 +87,24 @@ export function onColor(hex: string) {
 }
 
 /** CSS variables that paint one store in its own colour. */
-export function brandVars(s: Store): CSSProperties {
+export function brandVars(s: Pick<Store, 'logoColor'>): CSSProperties {
   return { ['--brand' as string]: s.logoColor, ['--on-brand' as string]: onColor(s.logoColor) } as CSSProperties;
 }
 
 export const normPlate = (p: string) => p.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/** Next bookable times: today from one hour ahead, then two more days. */
+export function nextSlots(from = new Date()) {
+  const out: { day: string; time: string; label: string }[] = [];
+  const india = new Date(from.toLocaleString('en-US', { timeZone: TZ }));
+  for (let d = 0; d < 3; d++) {
+    for (const h of [9, 11, 13, 15, 17]) {
+      const t = new Date(india.getFullYear(), india.getMonth(), india.getDate() + d, h);
+      if (t.getTime() < india.getTime() + 3600_000) continue;
+      const day = d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : t.toLocaleDateString('en-IN', { weekday: 'long' });
+      const time = `${h % 12 || 12}:00 ${h < 12 ? 'AM' : 'PM'}`;
+      out.push({ day, time, label: `${t.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}, ${time}` });
+    }
+  }
+  return out;
+}

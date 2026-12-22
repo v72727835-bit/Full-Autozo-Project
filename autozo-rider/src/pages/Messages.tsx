@@ -11,7 +11,8 @@ const ICON: Record<Alert['type'], IconName> = { job: 'jobs', delivery: 'parcel',
 const WHO: Record<Conversation['with'], { icon: IconName; label: string }> = {
   customer: { icon: 'customer', label: 'Customer' },
   partner: { icon: 'store', label: 'Shop' },
-  support: { icon: 'support', label: 'Autozo support' },
+  store: { icon: 'store', label: 'Shop' },
+  support: { icon: 'support', label: 'änshpäth support' },
 };
 
 export function MessagesPage() {
@@ -25,7 +26,7 @@ export function MessagesPage() {
 
   return (
     <>
-      <PageHeader title="Messages & alerts" sub="Alerts for every job step and payout, and two-way chat with the customer, the shop and Autozo support." />
+      <PageHeader title="Messages & alerts" sub="Alerts for every job step and payout, and two-way chat with the customer, the shop and our support team." />
       <div className="toolbar">
         <Tabs value={tab} onChange={(t) => { setTab(t); if (t === 'alerts') setParams({}); }} options={[
           { value: 'alerts', label: 'Alerts', count: db.alerts.filter((a) => !a.read).length },
@@ -40,7 +41,7 @@ export function MessagesPage() {
             {db.alerts.map((a) => (
               <button key={a.id} className={`inbox-item ${a.read ? '' : 'unread'}`} onClick={() => { markAlertRead(a.id); if (a.link) nav(a.link); }}>
                 <div className="row">
-                  <span className="pill"><Icon name={ICON[a.type]} /></span>
+                  <span className="pill"><Icon name={ICON[a.type] ?? 'bell'} /></span>
                   <strong className="ellipsis">{a.title}</strong>
                   <span className="small muted">{timeAgo(a.at)}</span>
                 </div>
@@ -96,7 +97,7 @@ function Chats({ activeId, onOpen, onBack }: { activeId: string | null; onOpen: 
               {active.jobId && <Link className="btn ghost small" to={`/jobs/${active.jobId}`}>Open job</Link>}
             </div>
             <div className="chat-pane">
-              {!active.messages.length && <Empty text={`Say hello. ${active.with === 'customer' ? 'The customer gets it in the Autozo app.' : active.with === 'partner' ? 'The shop gets it in its Partner panel.' : 'Autozo support answers here.'}`} />}
+              {!active.messages.length && <Empty text={`Say hello. ${active.with === 'customer' ? 'The customer gets it in the app.' : active.with === 'partner' ? 'The shop gets it in its panel.' : 'Our support team answers here.'}`} />}
               {active.messages.map((m, i) => (
                 <div key={i} className={`bubble ${m.from === 'me' ? 'me' : 'them'}`}>
                   <span>{m.text}</span>

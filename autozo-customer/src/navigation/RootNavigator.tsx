@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   DefaultTheme,
   NavigationContainer,
@@ -8,11 +8,13 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { colors } from '../theme';
 import { RootStackParamList } from './types';
 import { useAppStore } from '../store/useAppStore';
-import { LoadingState } from '../components';
+import { LoadingState, OfflineBar } from '../components';
+import { startSession } from '../services/session';
 import { MainTabs } from './MainTabs';
 import { WelcomeScreen } from '../screens/auth/WelcomeScreen';
 import { PhoneLoginScreen } from '../screens/auth/PhoneLoginScreen';
 import { VerifyOtpScreen } from '../screens/auth/VerifyOtpScreen';
+import { YourNameScreen } from '../screens/auth/YourNameScreen';
 import { LocationSetupScreen } from '../screens/auth/LocationSetupScreen';
 import { GatewayScreen } from '../screens/gateway/GatewayScreen';
 import { BusinessPartnerScreen } from '../screens/gateway/BusinessPartnerScreen';
@@ -56,13 +58,15 @@ const navTheme: Theme = {
 };
 
 /**
- * Client flow: App opens → mobile number → OTP → GPS/pincode → split screen (Business | Customer) → customer app.
+ * Client flow: App opens → mobile number, OTP, name, GPS or pincode, split screen (Business | Customer), customer app.
  * Which group is mounted depends on login and location state, so back never returns to login.
  */
 export function RootNavigator() {
   const hydrated = useAppStore(s => s.hydrated);
   const user = useAppStore(s => s.user);
   const location = useAppStore(s => s.location);
+
+  useEffect(() => (hydrated ? startSession() : undefined), [hydrated]);
 
   if (!hydrated) return <LoadingState label="" />;
 
@@ -81,6 +85,8 @@ export function RootNavigator() {
             <Stack.Screen name="PhoneLogin" component={PhoneLoginScreen} />
             <Stack.Screen name="VerifyOtp" component={VerifyOtpScreen} />
           </Stack.Group>
+        ) : !user.name ? (
+          <Stack.Screen name="YourName" component={YourNameScreen} />
         ) : !location ? (
           <Stack.Screen name="SetupLocation" component={LocationSetupScreen} />
         ) : (
@@ -158,6 +164,7 @@ export function RootNavigator() {
           </Stack.Group>
         )}
       </Stack.Navigator>
+      <OfflineBar />
     </NavigationContainer>
   );
 }

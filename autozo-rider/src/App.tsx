@@ -1,7 +1,8 @@
 import { ReactNode } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
-import { useDb } from './services/db';
+import { refresh, useDb, useStatus } from './services/db';
+import { logout } from './services/rider.service';
 import { LoginPage } from './pages/Login';
 import { RegisterPage } from './pages/Register';
 import { HomePage } from './pages/Home';
@@ -12,8 +13,23 @@ import { EarningsPage } from './pages/Earnings';
 import { ProfilePage } from './pages/Profile';
 
 function Protected({ children }: { children: ReactNode }) {
-  const { rider } = useDb();
-  return rider ? <>{children}</> : <Navigate to="/login" replace />;
+  const { rider, isNew } = useDb();
+  const status = useStatus();
+  if (status) return <Wait status={status} />;
+  if (rider) return <>{children}</>;
+  return <Navigate to={isNew ? '/register' : '/login'} replace />;
+}
+
+/** Shown only until the first answer from the server. */
+export function Wait({ status }: { status: string }) {
+  if (status === 'loading') return <div className="live-wait" role="status"><span className="muted">Loading your account…</span></div>;
+  return (
+    <div className="live-wait">
+      <h2>We could not load your account</h2>
+      <p className="muted">{status}</p>
+      <div className="row gap"><button className="btn ghost" onClick={logout}>Log out</button><button className="btn primary" onClick={() => void refresh()}>Try again</button></div>
+    </div>
+  );
 }
 
 export function App() {

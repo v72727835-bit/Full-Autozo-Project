@@ -1,87 +1,76 @@
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { FormEvent, useState } from 'react';
 import { inr } from '../../lib';
-import { useDb } from '../../services/db';
-import { connectGateway, GATEWAYS, saveTax, storeBySlug, TAX_RATES, updateStore } from '../../services/store.service';
+import { canEdit, save, useOwner } from '../../services/owner';
+import { OnlyLook } from '../../components/OwnerLayout';
 import { Badge, Card, Field, PageHeader, Toggle } from '../../components/ui';
 import type { Gateway } from '../../types';
 
+const GATEWAYS: { id: Gateway; where: string }[] = [
+  { id: 'Razorpay', where: 'Razorpay dashboard, Account & Settings, API keys' },
+  { id: 'Cashfree', where: 'Cashfree dashboard, Developers, API keys' },
+];
+const RATES = [0, 5, 12, 18, 28, 40];
+
 export function PaymentsTaxPage() {
-  const { slug } = useParams();
-  const db = useDb();
-  const store = storeBySlug(db, slug)!;
-  const [gateway, setGateway] = useState<Gateway>(store.gateway);
+  const db = useOwner();
+  const { store } = db;
+  const may = canEdit(db, 'money');
+  const own = store.gatewayMode === 'own';
+  const [gateway, setGateway] = useState<Gateway>(store.gateway || 'Razorpay');
   const [keyId, setKeyId] = useState('');
   const [secret, setSecret] = useState('');
-  const [gwMsg, setGwMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [editing, setEditing] = useState(!store.gatewayConnected);
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [gstin, setGstin] = useState(store.gstin);
+  const [pan, setPan] = useState(store.pan ?? '');
   const [rate, setRate] = useState(store.taxPercent);
-  const [taxMsg, setTaxMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const sample = 1000;
-
-  const connect = () => {
-    const e = connectGateway(store, gateway, keyId, secret);
-    if (e) return setGwMsg({ ok: false, text: e });
-    setGwMsg({ ok: true, text: `${gateway} connected. Customer payments now go straight to your ${gateway} account.` });
-    setEditing(false); setKeyId(''); setSecret('');
+  const connect = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true);
+    const r = await save('connectGateway', { gateway, keyId: keyId.trim(), secret: secret.trim() }, `${gateway} accepted your keys. Customers can pay online now.`);
+    setBusy(false); if (r.ok) { setEditing(false); setKeyId(''); setSecret(''); }
   };
-
   return (
     <>
-      <PageHeader title="Payment gateway & tax" sub="Customers pay into your own gateway account, and every bill carries your own GSTIN and tax rate." />
+      <PageHeader title="Payment gateway & tax" sub="Customers pay into your own gateway account, and every bill carries your own GSTIN." />
+      {!may && <OnlyLook />}
       <div className="grid-2">
-        <Card title="Your payment gateway" actions={<Badge value={store.gatewayConnected ? 'Connected' : 'Missing'} label={store.gatewayConnected ? 'Connected' : 'Not connected'} />}>
-          {!editing ? (
-            <div className="stack">
-              <div className="mini-card">
-                <strong>{store.gateway}</strong>
-                <span className="small muted">Key {store.gatewayKeyId}</span>
-                <span className="small">UPI, cards and net banking. Money settles from {store.gateway} to your bank, {store.bank.bank} ••{store.bank.accountLast4}.</span>
+        <Card title="Online payment" actions={<Badge value={store.onlineReady ? 'Connected' : 'Missing'} label={store.onlineReady ? 'Working' : 'Not connected'} />}>
+          <div className="stack">
+            {store.sharedGateway && store.sharedAllowed && (
+              <div className="choice-grid">
+                <button className={`choice ${own ? 'on' : ''}`} aria-pressed={own} disabled={!may} onClick={() => void save('setGatewayMode', { mode: 'own' })}>My own account<small>Money comes straight to you from Razorpay or Cashfree</small></button>
+                <button className={`choice ${own ? '' : 'on'}`} aria-pressed={!own} disabled={!may} onClick={() => void save('setGatewayMode', { mode: 'autozo' })}>änshpäth account<small>We collect on {store.sharedGateway} and pay your bank after the order closes</small></button>
               </div>
-              <button className="btn ghost" style={{ alignSelf: 'flex-start' }} onClick={() => { setEditing(true); setGwMsg(null); }}>Change gateway or keys</button>
-            </div>
-          ) : (
-            <div className="stack">
-              <Field label="Gateway">
-                <div className="choice-grid">
-                  {GATEWAYS.map((g) => <button key={g} type="button" className={`choice ${gateway === g ? 'on' : ''}`} onClick={() => setGateway(g)}>{g}</button>)}
-                </div>
-              </Field>
-              <Field label={`${gateway} key id`}><input className="input" value={keyId} onChange={(e) => setKeyId(e.target.value)} placeholder="From your gateway dashboard" /></Field>
-              <Field label={`${gateway} key secret`}><input className="input" type="password" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Kept encrypted on the server" /></Field>
-              <span className="small muted">Demo: any key of 8 or more characters connects. The live panel checks the keys with {gateway}; the secret never stays in the browser.</span>
-              <div className="row gap">
-                <button className="btn primary" onClick={connect}>Connect {gateway}</button>
-                {store.gatewayConnected && <button className="btn ghost" onClick={() => setEditing(false)}>Keep current</button>}
-              </div>
-            </div>
-          )}
-          {gwMsg && <div className={gwMsg.ok ? 'success' : 'error'} style={{ marginTop: 10 }}>{gwMsg.text}</div>}
-          <div style={{ marginTop: 14 }}>
-            <Toggle checked={store.codEnabled} onChange={(v) => updateStore(store.id, { codEnabled: v })} label="Also take cash on delivery / pay after the work" />
+            )}
+            {own && (store.gatewayConnected && !editing ? (
+              <div className="mini-card row between"><div><strong>{store.gateway}</strong><div className="small muted">Key {store.gatewayKeyId}</div></div>{may && <button className="btn ghost small" onClick={() => setEditing(true)}>Change</button>}</div>
+            ) : may && (
+              <form className="stack" onSubmit={connect}>
+                <div className="choice-grid">{GATEWAYS.map((g) => <button key={g.id} type="button" aria-pressed={gateway === g.id} className={`choice ${gateway === g.id ? 'on' : ''}`} onClick={() => setGateway(g.id)}>{g.id}</button>)}</div>
+                <Field label={gateway === 'Razorpay' ? 'Key id' : 'App id'}><input className="input" autoComplete="off" spellCheck={false} value={keyId} onChange={(e) => setKeyId(e.target.value)} /></Field>
+                <Field label={gateway === 'Razorpay' ? 'Key secret' : 'Secret key'}><input className="input" type="password" autoComplete="new-password" value={secret} onChange={(e) => setSecret(e.target.value)} /></Field>
+                <span className="small muted">Find both in {GATEWAYS.find((g) => g.id === gateway)!.where}. We check them with {gateway} and keep the secret locked on the server.</span>
+                <div className="row gap"><button className="btn primary" disabled={busy || keyId.trim().length < 8 || secret.trim().length < 8}>{busy ? 'Checking the keys…' : `Connect ${gateway}`}</button>{editing && <button type="button" className="btn ghost" onClick={() => setEditing(false)}>Keep current</button>}</div>
+              </form>
+            ))}
+            <Toggle checked={store.codEnabled} onChange={(v) => { if (may) void save('setCod', { on: v }, ''); }} label="Also take cash on delivery, or payment after the work" />
           </div>
         </Card>
-
         <Card title="Your tax">
-          <div className="stack">
-            <Field label="GSTIN"><input className="input upper" maxLength={15} value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="09ABCDE1234F1Z5" /></Field>
-            <Field label="GST rate on your bills">
-              <div className="seg">
-                {TAX_RATES.map((r) => <button key={r} className={`seg-btn ${rate === r ? 'active' : ''}`} onClick={() => setRate(r)}>{r}%</button>)}
-              </div>
-            </Field>
-            <div className="mini-card">
-              <span className="small muted">On a {inr(sample)} bill</span>
-              <div className="bill-row small"><span>CGST {rate / 2}%</span><span>{inr((sample * rate) / 200)}</span></div>
-              <div className="bill-row small"><span>SGST {rate / 2}%</span><span>{inr((sample * rate) / 200)}</span></div>
-              <div className="bill-row"><strong>Customer pays</strong><strong>{inr(sample + (sample * rate) / 100)}</strong></div>
+          <form className="stack" onSubmit={(e) => { e.preventDefault(); void save('saveTax', { gstin: gstin.trim(), pan: pan.trim(), taxPercent: rate }, 'Saved. New bills use this tax.'); }}>
+            <div className="form-grid">
+              <Field label="GSTIN"><input className="input upper" maxLength={15} disabled={!may} value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="09ABCDE1234F1Z5" /></Field>
+              <Field label="PAN"><input className="input upper" maxLength={10} disabled={!may} value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} placeholder="ABCDE1234F" /></Field>
             </div>
-            <div className="row gap">
-              <button className="btn primary" onClick={() => { const e = saveTax(store, gstin, rate); setTaxMsg(e ? { ok: false, text: e } : { ok: true, text: 'Saved. New bills use this tax.' }); }}>Save tax</button>
-              {taxMsg && <span className={taxMsg.ok ? 'success' : 'error'}>{taxMsg.text}</span>}
+            <div className="field"><span>GST rate on your bills</span><div className="seg">{RATES.map((r) => <button key={r} type="button" disabled={!may} aria-pressed={rate === r} className={`seg-btn ${rate === r ? 'active' : ''}`} onClick={() => setRate(r)}>{r}%</button>)}</div></div>
+            <div className="bill quote">
+              <span className="small muted">On items worth {inr(1000)}</span>
+              <div className="bill-row"><span>CGST {rate / 2}%</span><span>{inr(rate * 5)}</span></div>
+              <div className="bill-row"><span>SGST {rate / 2}%</span><span>{inr(rate * 5)}</span></div>
+              <div className="bill-row total"><span>Customer pays</span><span>{inr(1000 + rate * 10)}</span></div>
             </div>
-          </div>
+            {may && <button className="btn primary" style={{ alignSelf: 'flex-start' }}>Save tax</button>}
+          </form>
         </Card>
       </div>
     </>

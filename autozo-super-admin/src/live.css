@@ -1,0 +1,4 @@
+/* Messages and the first loading screen. Colours come from the panel's own variables. */
+.live-toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 200; max-width: min(480px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 10px; background: #1d1d1f; color: #fff; font-size: 14px; line-height: 1.4; box-shadow: 0 8px 30px rgb(0 0 0 / 0.3); border-left: 4px solid #e5484d; }
+.live-toast.ok { border-left-color: #30a46c; }
+.live-wait { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }

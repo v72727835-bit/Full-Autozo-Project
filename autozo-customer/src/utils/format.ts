@@ -1,7 +1,11 @@
 export const formatINR = (n: number) =>
   '₹' + Math.round(n).toLocaleString('en-IN');
 export const formatRange = (a: number, b: number) =>
-  a === b ? formatINR(a) : `${formatINR(a)} – ${formatINR(b)}`;
+  a === b ? formatINR(a) : `${formatINR(a)} to ${formatINR(b)}`;
+
+/** Empty when no shop has given a price yet. */
+export const priceText = (i: { priceFrom: number; priceTo: number }) =>
+  i.priceFrom ? formatRange(i.priceFrom, i.priceTo) : '';
 
 /** MH12AB1234 → "MH 12 AB 1234" */
 export const formatPlate = (plate?: string) => {

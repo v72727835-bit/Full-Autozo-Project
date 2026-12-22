@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import {
   AppText,
@@ -18,14 +18,14 @@ import {
 } from '../../components';
 import { colors, radius, spacing, typography } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
-import { FuelType, SearchMode } from '../../types/models';
+import { FuelType, SearchMode, VehicleType } from '../../types/models';
 import {
   buildVehicle,
   getBrands,
   lookupByPlate,
   lookupByVin,
+  MasterModel,
 } from '../../services/vehicle.service';
-import { MasterModel } from '../../mocks/vehicles';
 import { useAsync } from '../../utils/useAsync';
 import { cleanPlate, isValidPlate, isValidVin } from '../../utils/validators';
 import { formatPlate } from '../../utils/format';
@@ -41,13 +41,21 @@ export function VehicleSearchScreen({
   navigation,
 }: ScreenProps<'VehicleSearch'>) {
   const [mode, setMode] = useState<SearchMode>(route.params?.mode ?? 'plate');
+  const [plate, setPlate] = useState(route.params?.plate ?? '');
+  const [step, setStep] = useState('brand');
   return (
-    <Screen header={<Header title="Find your vehicle" />}>
+    <Screen
+      header={<Header title="Find your vehicle" />}
+      step={`${mode} ${step}`}
+    >
       <SegmentedTabs tabs={TABS} value={mode} onChange={setMode} />
       <View style={styles.body}>
         {mode === 'plate' ? (
           <PlateSearch
+            plate={plate}
+            setPlate={setPlate}
             onFound={v => navigation.navigate('VehicleDetail', { vehicle: v })}
+            onPickModel={() => setMode('bmy')}
           />
         ) : null}
         {mode === 'vin' ? (
@@ -57,6 +65,9 @@ export function VehicleSearchScreen({
         ) : null}
         {mode === 'bmy' ? (
           <BrandModelYear
+            plate={plate}
+            setPlate={setPlate}
+            onStep={setStep}
             onDone={v => navigation.navigate('VehicleDetail', { vehicle: v })}
           />
         ) : null}
@@ -67,17 +78,26 @@ export function VehicleSearchScreen({
 
 type Found = (v: Awaited<ReturnType<typeof lookupByPlate>>) => void;
 
-function PlateSearch({ onFound }: { onFound: Found }) {
-  const [plate, setPlate] = useState('');
+function PlateSearch({
+  plate,
+  setPlate,
+  onFound,
+  onPickModel,
+}: {
+  plate: string;
+  setPlate: (v: string) => void;
+  onFound: Found;
+  onPickModel: () => void;
+}) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const search = async (value = plate) => {
-    if (!isValidPlate(value))
+  const search = async () => {
+    if (!isValidPlate(plate))
       return setError('Enter a valid number plate, like MH12AB1234');
     setLoading(true);
     setError(null);
     try {
-      onFound(await lookupByPlate(value));
+      onFound(await lookupByPlate(plate));
     } catch (e: any) {
       setError(e?.message ?? 'Vehicle not found');
     } finally {
@@ -106,7 +126,7 @@ function PlateSearch({ onFound }: { onFound: Found }) {
           autoFocus
           maxLength={14}
           returnKeyType="search"
-          onSubmitEditing={() => search()}
+          onSubmitEditing={search}
           style={styles.plateInput}
           accessibilityLabel="Number plate"
         />
@@ -119,30 +139,20 @@ function PlateSearch({ onFound }: { onFound: Found }) {
       <Button
         title="Find vehicle"
         icon="search"
-        onPress={() => search()}
+        onPress={search}
         loading={loading}
         disabled={plate.length < 6}
         style={styles.cta}
       />
-      <AppText
-        variant="smallStrong"
-        color={colors.textSecondary}
-        style={styles.tryLabel}
-      >
-        Try a sample
-      </AppText>
-      <View style={styles.chips}>
-        {['MH12AB1234', 'UP64CD5678'].map(p => (
-          <Chip
-            key={p}
-            label={formatPlate(p)}
-            onPress={() => {
-              setPlate(p);
-              search(p);
-            }}
-          />
-        ))}
-      </View>
+      {error ? (
+        <Button
+          title="Pick brand, model and year"
+          icon="list"
+          variant="outline"
+          onPress={onPickModel}
+          style={styles.pick}
+        />
+      ) : null}
     </>
   );
 }
@@ -215,34 +225,53 @@ function VinSearch({ onFound }: { onFound: Found }) {
           <AppText variant="bodyStrong">Where do I find it?</AppText>
         </View>
         <AppText variant="small" color={colors.textSecondary}>
-          • On your RC (registration certificate), as “Chassis No.”{'\n'}•
-          Bottom of the windscreen, driver side{'\n'}• Sticker on the driver
-          door frame
+          On your RC (registration certificate) as “Chassis No.”, at the bottom
+          of the windscreen on the driver side, or on a sticker on the driver
+          door frame.
         </AppText>
       </Card>
     </>
   );
 }
 
-function BrandModelYear({ onDone }: { onDone: Found }) {
+function BrandModelYear({
+  plate,
+  setPlate,
+  onStep,
+  onDone,
+}: {
+  plate: string;
+  setPlate: (v: string) => void;
+  onStep: (step: string) => void;
+  onDone: Found;
+}) {
   const { data: brands, loading, error, reload } = useAsync(getBrands, []);
+  const [kind, setKind] = useState<VehicleType>('Car');
   const [brand, setBrand] = useState<string | null>(null);
   const [model, setModel] = useState<MasterModel | null>(null);
   const [year, setYear] = useState<number | null>(null);
   const [fuel, setFuel] = useState<FuelType | null>(null);
   const [variant, setVariant] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [plateError, setPlateError] = useState<string | null>(null);
+  const at = !brand ? 'brand' : !model ? 'model' : 'year';
+  useEffect(() => onStep(at), [at, onStep]);
 
   const models = useMemo(
-    () => brands?.find(b => b.brand === brand)?.models ?? [],
-    [brands, brand],
+    () =>
+      (brands?.find(b => b.brand === brand)?.models ?? [])
+        .filter(m => m.type === kind)
+        .sort((a, b) => a.model.localeCompare(b.model)),
+    [brands, brand, kind],
   );
   const filteredBrands = useMemo(
     () =>
-      (brands ?? []).filter(b =>
-        b.brand.toLowerCase().includes(query.toLowerCase()),
+      (brands ?? []).filter(
+        b =>
+          b.models.some(m => m.type === kind) &&
+          b.brand.toLowerCase().includes(query.trim().toLowerCase()),
       ),
-    [brands, query],
+    [brands, query, kind],
   );
 
   if (loading) return <LoadingState label="Loading brands…" />;
@@ -256,7 +285,10 @@ function BrandModelYear({ onDone }: { onDone: Found }) {
     setVariant(null);
   };
 
-  const ready = brand && model && year && fuel && variant;
+  // Some models have no variants in the list.
+  const chosenVariant =
+    variant ?? (model && !model.variants.length ? '' : null);
+  const ready = brand && model && year && fuel && chosenVariant !== null;
 
   return (
     <>
@@ -264,6 +296,16 @@ function BrandModelYear({ onDone }: { onDone: Found }) {
 
       {!brand ? (
         <>
+          <View style={[styles.chips, styles.kinds]}>
+            {KINDS.map(k => (
+              <Chip
+                key={k.type}
+                label={k.label}
+                selected={kind === k.type}
+                onPress={() => setKind(k.type)}
+              />
+            ))}
+          </View>
           <AppText variant="h2" style={styles.stepTitle}>
             Choose brand
           </AppText>
@@ -318,7 +360,7 @@ function BrandModelYear({ onDone }: { onDone: Found }) {
               <View style={styles.flex}>
                 <AppText variant="bodyStrong">{m.model}</AppText>
                 <AppText variant="small" color={colors.textSecondary}>
-                  {m.years[m.years.length - 1]}–{m.years[0]},{' '}
+                  {m.years[m.years.length - 1]} to {m.years[0]},{' '}
                   {m.fuels.join(', ')}
                 </AppText>
               </View>
@@ -354,9 +396,11 @@ function BrandModelYear({ onDone }: { onDone: Found }) {
               />
             ))}
           </View>
-          <AppText variant="h2" style={styles.stepTitle}>
-            Variant
-          </AppText>
+          {model.variants.length ? (
+            <AppText variant="h2" style={styles.stepTitle}>
+              Variant
+            </AppText>
+          ) : null}
           <View style={styles.chips}>
             {model.variants.map(v => (
               <Chip
@@ -367,22 +411,50 @@ function BrandModelYear({ onDone }: { onDone: Found }) {
               />
             ))}
           </View>
+          <View style={styles.plateField}>
+            <Input
+              label="Number plate (optional)"
+              value={formatPlate(plate)}
+              onChangeText={v => {
+                setPlate(cleanPlate(v).slice(0, 11));
+                setPlateError(null);
+              }}
+              placeholder="MH 12 AB 1234"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={14}
+              error={plateError}
+            />
+          </View>
           <Button
             title="Show parts & services"
             disabled={!ready}
-            onPress={() =>
-              ready && onDone(buildVehicle(brand, model, year, fuel, variant))
-            }
+            onPress={() => {
+              if (!ready) return;
+              if (plate && !isValidPlate(plate))
+                return setPlateError(
+                  'Enter a valid number plate, like MH12AB1234',
+                );
+              onDone(
+                buildVehicle(brand, model, year, fuel, chosenVariant, plate),
+              );
+            }}
             style={styles.cta}
           />
         </>
       )}
       <View style={styles.note}>
-        <InfoBanner text="Vehicle list comes from the vehicle master database. More brands appear automatically once the data provider is connected." />
+        <InfoBanner text="Your vehicle is not in the list? Pick the closest one and write the exact model in your request." />
       </View>
     </>
   );
 }
+
+const KINDS: { type: VehicleType; label: string }[] = [
+  { type: 'Car', label: 'Car' },
+  { type: 'Bike', label: 'Bike or scooter' },
+  { type: 'Commercial', label: 'Truck, auto or bus' },
+];
 
 function Steps({
   brand,
@@ -426,7 +498,7 @@ function Steps({
             color={s.value ? colors.onSelected : colors.textMuted}
             numberOfLines={1}
           >
-            {s.value ?? '—'}
+            {s.value ?? 'Choose'}
           </AppText>
         </Pressable>
       ))}
@@ -435,6 +507,7 @@ function Steps({
 }
 
 const styles = StyleSheet.create({
+  plateField: { marginTop: spacing.xl },
   body: { marginTop: spacing.xxl },
   sub: { marginTop: spacing.xs, marginBottom: spacing.xl },
   plateBox: {
@@ -457,8 +530,9 @@ const styles = StyleSheet.create({
   },
   err: { marginTop: spacing.sm },
   cta: { marginTop: spacing.xl },
-  tryLabel: { marginTop: spacing.xxl, marginBottom: spacing.sm },
+  pick: { marginTop: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  kinds: { marginTop: spacing.lg },
   mono: { letterSpacing: 1.5 },
   help: { marginTop: spacing.xl, gap: spacing.sm },
   helpHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

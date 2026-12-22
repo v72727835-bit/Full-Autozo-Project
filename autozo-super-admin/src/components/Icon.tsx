@@ -1,12 +1,13 @@
 import {
-  ArrowsLeftRight, Bank, Buildings, Car, CaretDown, CaretLeft, CaretRight, CaretUp, Check, Circle, ClipboardText, CreditCard,
+  ArrowsLeftRight, ArrowUUpLeft, Bank, Buildings, Car, ChartBar, CaretDown, CaretLeft, CaretRight, CaretUp, Check, Circle, ClipboardText, CreditCard, CurrencyInr, HandCoins, IdentificationBadge, Plugs,
   EnvelopeSimple, GearSix, House, List, Moped, Path, Quotes, Storefront, UploadSimple, UsersThree, WarningCircle, X,
 } from '@phosphor-icons/react';
 
 const ICONS = {
   back: CaretLeft, bank: Bank, business: Buildings, car: Car, check: Check, close: X, complaint: WarningCircle, down: CaretDown,
-  home: House, mail: EnvelopeSimple, menu: List, next: CaretRight, open: Circle, orders: ClipboardText, path: Path, payment: CreditCard,
+  home: House, mail: EnvelopeSimple, menu: List, next: CaretRight, open: Circle, orders: ClipboardText, path: Path, payment: CreditCard, CurrencyInr, HandCoins, IdentificationBadge, Plugs,
   people: UsersThree, quote: Quotes, rider: Moped, settings: GearSix, settle: ArrowsLeftRight, store: Storefront, up: CaretUp, upload: UploadSimple,
+  due: HandCoins, plan: CurrencyInr, plug: Plugs, refund: ArrowUUpLeft, reports: ChartBar, team: IdentificationBadge,
 };
 export type IconName = keyof typeof ICONS;
 

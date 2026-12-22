@@ -1,11 +1,6 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
-// Firebase phone OTP: drop google-services.json into android/app/ and set USE_FIREBASE_OTP in src/config/env.ts.
-// The plugin is applied only when the file exists, so the app still builds in demo-OTP mode.
-if (file("google-services.json").exists()) {
-    apply plugin: "com.google.gms.google-services"
-}
 
 /**
  * This is the configuration block to customize your React Native Android app.

@@ -4,8 +4,6 @@
  * Common words people already use (OTP, GPS, VIN, RC, GST, UPI, OEM) are kept in English on purpose.
  */
 export const hi: Record<string, string> = {
-  // ---------- Common ----------
-  AUTOZO: 'AUTOZO',
   Continue: 'आगे बढ़ें',
   Change: 'बदलें',
   Check: 'चेक करें',
@@ -26,9 +24,6 @@ export const hi: Record<string, string> = {
   Status: 'स्टेटस',
   Details: 'डिटेल',
   Search: 'खोजें',
-  Today: 'आज',
-  Tomorrow: 'कल',
-  'Day after': 'परसों',
   'just now': 'अभी',
   km: 'किमी',
   'Loading…': 'लोड हो रहा है…',
@@ -53,8 +48,6 @@ export const hi: Record<string, string> = {
     'आपकी पहचान के लिए हम 6 अंकों का OTP भेजेंगे।',
   'Mobile number': 'मोबाइल नंबर',
   'Get OTP': 'OTP पाएँ',
-  "By continuing you agree to Autozo's Terms of Use and Privacy Policy.":
-    'आगे बढ़ने पर आप Autozo की शर्तों और प्राइवेसी पॉलिसी से सहमत होते हैं।',
   'Enter a 10-digit mobile number starting with 6, 7, 8 or 9':
     '6, 7, 8 या 9 से शुरू होने वाला 10 अंकों का नंबर डालें',
   'Could not send OTP. Please try again.': 'OTP नहीं भेज पाए। फिर कोशिश करें।',
@@ -64,10 +57,6 @@ export const hi: Record<string, string> = {
   'Resend OTP in {time}': '{time} में OTP दोबारा भेजें',
   'Verify and continue': 'वेरिफाई करके आगे बढ़ें',
   'Enter OTP code': 'OTP डालें',
-  'Demo mode: use OTP {otp}. Real Firebase OTP turns on in config.':
-    'डेमो मोड: OTP {otp} डालें। असली Firebase OTP कॉन्फ़िग से चालू होगा।',
-  'Wrong OTP. Please check and try again.': 'OTP गलत है। चेक करके फिर डालें।',
-  'Please request a new OTP': 'नया OTP मँगाएँ',
   'Could not verify OTP': 'OTP वेरिफाई नहीं हुआ',
   'Could not resend OTP': 'OTP दोबारा नहीं भेज पाए',
 
@@ -77,8 +66,6 @@ export const hi: Record<string, string> = {
     'हम इस पिनकोड के पास के पार्ट्स, गैराज और मदद दिखाते हैं।',
   'Use my current location': 'मेरी अभी की लोकेशन लें',
   'Finding you…': 'आपकी लोकेशन ढूँढ रहे हैं…',
-  'GPS fills pincode, area and city for you':
-    'GPS से पिनकोड, एरिया और शहर अपने आप भरेंगे',
   'Or enter pincode': 'या पिनकोड डालें',
   '6-digit pincode': '6 अंकों का पिनकोड',
   Pincode: 'पिनकोड',
@@ -96,18 +83,12 @@ export const hi: Record<string, string> = {
   'Could not get location': 'लोकेशन नहीं मिल पाई',
   'Pincode not found': 'पिनकोड नहीं मिला',
   'Your area': 'आपका एरिया',
-  'Your city': 'आपका शहर',
   'Allow location': 'लोकेशन की अनुमति दें',
-  'Autozo uses your location to show garages, parts and help near you.':
-    'Autozo आपकी लोकेशन से पास के गैराज, पार्ट्स और मदद दिखाता है।',
   Allow: 'अनुमति दें',
   'Not now': 'अभी नहीं',
   'Change location': 'लोकेशन बदलें',
   'Set location': 'लोकेशन सेट करें',
   'Set your location': 'अपनी लोकेशन सेट करें',
-
-  // ---------- Gateway & business partner ----------
-  'Welcome to AUTOZO': 'AUTOZO में स्वागत है',
   'Business Partner': 'बिज़नेस पार्टनर',
   Customer: 'कस्टमर',
   'I sell or serve vehicles': 'मैं गाड़ियों का सामान या सर्विस देता हूँ',
@@ -126,12 +107,8 @@ export const hi: Record<string, string> = {
   'Number plate': 'नंबर प्लेट',
   'VIN / Chassis': 'VIN / चेसिस',
   'Brand, model and year': 'ब्रांड, मॉडल और साल',
-  'Grow your auto business with Autozo':
-    'Autozo के साथ अपना ऑटो बिज़नेस बढ़ाएँ',
   'Get inquiries from vehicle owners near you.':
     'पास के गाड़ी मालिकों से इंक्वायरी पाएँ।',
-  'The Business Partner app is being built next. Registration opens there, not in this customer app.':
-    'बिज़नेस पार्टनर ऐप अगली बार बनेगा। रजिस्ट्रेशन वहीं होगा, इस कस्टमर ऐप में नहीं।',
   'Who can join': 'कौन जुड़ सकता है',
   'Seller / Supplier': 'सेलर / सप्लायर',
   'Oil, coolant, brake pads, tyres, any spare part':
@@ -158,23 +135,17 @@ export const hi: Record<string, string> = {
   Hello: 'नमस्ते',
   there: 'जी',
   Notifications: 'नोटिफिकेशन',
-  'Search parts and services': 'पार्ट्स और सर्विस खोजें',
   'Search part, part no., brand or service':
     'पार्ट, पार्ट नंबर, ब्रांड या सर्विस खोजें',
   'Search part, part number, brand or service':
     'पार्ट, पार्ट नंबर, ब्रांड या सर्विस खोजें',
   'Your vehicle': 'आपकी गाड़ी',
   'Selected vehicle': 'चुनी गई गाड़ी',
-  'Selected model': 'चुना गया मॉडल',
-  'Matched by number plate': 'नंबर प्लेट से मिली',
-  'Matched by VIN': 'VIN से मिली',
-  'Get started': 'शुरू करें',
   'Add your vehicle': 'अपनी गाड़ी जोड़ें',
   'We will show only the parts and services that fit it.':
     'हम वही पार्ट्स और सर्विस दिखाएँगे जो उसमें फिट हों।',
   'Find what fits your vehicle': 'आपकी गाड़ी में क्या फिट होगा, खोजें',
   'Search by {x}': '{x} से खोजें',
-  'Number Plate': 'नंबर प्लेट',
   'MH 12 AB 1234': 'MH 12 AB 1234',
   '17 characters': '17 अक्षर',
   'Pick from list': 'लिस्ट से चुनें',
@@ -230,7 +201,6 @@ export const hi: Record<string, string> = {
   'We will find the brand, model, year and fuel for you.':
     'हम ब्रांड, मॉडल, साल और फ्यूल ढूँढ देंगे।',
   'Find vehicle': 'गाड़ी खोजें',
-  'Try a sample': 'सैंपल आज़माएँ',
   'Enter a valid number plate, like MH12AB1234':
     'सही नंबर प्लेट डालें, जैसे MH12AB1234',
   'Vehicle not found': 'गाड़ी नहीं मिली',
@@ -239,11 +209,6 @@ export const hi: Record<string, string> = {
     'VIN से पता चलता है कि आपकी गाड़ी में कौन सा इंजन, पार्ट्स और सप्लायर फिट हैं।',
   'Decode VIN': 'VIN जाँचें',
   'Where do I find it?': 'यह कहाँ मिलेगा?',
-  '• On your RC (registration certificate), as “Chassis No.”':
-    '• आपकी RC पर, “Chassis No.” के रूप में',
-  '• Bottom of the windscreen, driver side':
-    '• विंडस्क्रीन के नीचे, ड्राइवर की तरफ़',
-  '• Sticker on the driver door frame': '• ड्राइवर दरवाज़े के फ्रेम पर स्टिकर',
   'VIN has 17 letters and digits, without I, O or Q':
     'VIN में 17 अक्षर और अंक होते हैं, I, O या Q नहीं होते',
   'VIN / chassis number looks wrong. It has 17 letters and digits (no I, O or Q).':
@@ -251,44 +216,33 @@ export const hi: Record<string, string> = {
   'Loading brands…': 'ब्रांड लोड हो रहे हैं…',
   Brand: 'ब्रांड',
   Year: 'साल',
+  Car: 'कार',
+  'Bike or scooter': 'बाइक या स्कूटर',
+  'Truck, auto or bus': 'ट्रक, ऑटो या बस',
   'Choose brand': 'ब्रांड चुनें',
   'Search brand': 'ब्रांड खोजें',
   'Choose model': 'मॉडल चुनें',
   Fuel: 'फ्यूल',
   Variant: 'वेरिएंट',
   'Show parts & services': 'पार्ट्स और सर्विस दिखाएँ',
-  'Vehicle list comes from the vehicle master database. More brands appear automatically once the data provider is connected.':
-    'गाड़ियों की लिस्ट व्हीकल मास्टर डेटाबेस से आती है। डेटा प्रोवाइडर जुड़ते ही और ब्रांड अपने आप दिखेंगे।',
-  'Vehicle found': 'गाड़ी मिल गई',
+  'Parts and services': 'पार्ट्स और सर्विस',
   'Save vehicle': 'गाड़ी सेव करें',
   Saved: 'सेव है',
   'Save to my vehicles': 'मेरी गाड़ियों में सेव करें',
   Engine: 'इंजन',
-  Gearbox: 'गियरबॉक्स',
-  'Fits your {model}': 'आपकी {model} में फिट',
-  'Tap items to select them, then get quotes from nearby partners.':
-    'आइटम चुनें, फिर पास के पार्टनर्स से कोटेशन पाएँ।',
-  'Get quotes for {n}, from {amount}': '{n} आइटम के कोटेशन पाएँ, {amount} से',
   'Ask for {x} quotes': '{x} के कोटेशन माँगें',
   'Nothing listed yet': 'अभी कुछ लिस्ट नहीं है',
   'Send a request anyway. Partners near you will reply with what they have.':
     'फिर भी रिक्वेस्ट भेजें। पास के पार्टनर बताएँगे उनके पास क्या है।',
   'Describe what you need': 'बताएँ आपको क्या चाहिए',
   'Which vehicle is it for?': 'यह किस गाड़ी के लिए है?',
-  'Add your vehicle so we show only what fits.':
-    'अपनी गाड़ी जोड़ें ताकि हम वही दिखाएँ जो फिट हो।',
   'Add vehicle': 'गाड़ी जोड़ें',
 
   // ---------- Text search ----------
   'Part name, part number, brand or service':
     'पार्ट का नाम, पार्ट नंबर, ब्रांड या सर्विस',
   'Clear search': 'खोज साफ़ करें',
-  'Showing parts that fit': 'फिट होने वाले पार्ट्स दिखा रहे हैं',
-  'Add your vehicle to see only parts that fit it.':
-    'सिर्फ़ फिट होने वाले पार्ट्स देखने के लिए गाड़ी जोड़ें।',
   'Popular searches': 'लोकप्रिय खोजें',
-  'Tip: type a part number like 16510M68K00, a brand like Bosch, or a service like AC service.':
-    'टिप: पार्ट नंबर (जैसे 16510M68K00), ब्रांड (जैसे Bosch) या सर्विस (जैसे AC सर्विस) लिखें।',
   'No match found': 'कुछ नहीं मिला',
   'Try another word, or describe what you need and partners will reply with quotes.':
     'दूसरा शब्द आज़माएँ, या बताएँ क्या चाहिए, पार्टनर कोटेशन भेजेंगे।',
@@ -303,11 +257,8 @@ export const hi: Record<string, string> = {
 
   // ---------- Catalogue groups & items ----------
   Brakes: 'ब्रेक',
-  Transmission: 'ट्रांसमिशन',
-  'Body & Lights': 'बॉडी और लाइट',
   Suspension: 'सस्पेंशन',
   Service: 'सर्विस',
-  Specialist: 'स्पेशलिस्ट',
   Body: 'बॉडी',
   Wash: 'धुलाई',
   Detailing: 'डिटेलिंग',
@@ -317,44 +268,20 @@ export const hi: Record<string, string> = {
   'Brake disc rotor': 'ब्रेक डिस्क रोटर',
   'Engine oil filter': 'इंजन ऑयल फ़िल्टर',
   'Air filter': 'एयर फ़िल्टर',
-  'Engine oil 5W-30 (3.5 L)': 'इंजन ऑयल 5W-30 (3.5 L)',
-  'Coolant (1 L)': 'कूलेंट (1 L)',
   'Clutch kit (3-piece)': 'क्लच किट (3-पीस)',
-  'Headlamp assembly (right)': 'हेडलैंप असेंबली (दायाँ)',
   'Wiper blades (pair)': 'वाइपर ब्लेड (जोड़ी)',
   'Front shock absorber': 'फ्रंट शॉक एब्ज़ॉर्बर',
-  'AC service & gas refill': 'AC सर्विस और गैस रीफ़िल',
-  'Engine diagnosis & repair': 'इंजन जाँच और रिपेयर',
-  'Final price after diagnosis': 'जाँच के बाद फ़ाइनल दाम',
-  'Denting & painting (per panel)': 'डेंटिंग और पेंटिंग (प्रति पैनल)',
-  'Electrical / wiring repair': 'इलेक्ट्रिकल / वायरिंग रिपेयर',
-  'Oil, filters, 40-point check': 'ऑयल, फ़िल्टर, 40-पॉइंट चेक',
-  'Exterior foam wash': 'बाहरी फोम वॉश',
-  'Before & after photos': 'पहले और बाद की फोटो',
-  'Full interior + exterior': 'पूरी अंदर + बाहर सफाई',
-  'Photo and video proof': 'फोटो और वीडियो प्रूफ',
   'Ceramic coating': 'सिरेमिक कोटिंग',
-  'Tyre 185/65 R15': 'टायर 185/65 R15',
-  'Wheel alignment & balancing': 'व्हील अलाइनमेंट और बैलेंसिंग',
-  'Puncture repair (tubeless)': 'पंक्चर रिपेयर (ट्यूबलेस)',
-  'Battery 35Ah (with exchange)': 'बैटरी 35Ah (पुरानी के बदले)',
-  'Old battery exchange price included': 'पुरानी बैटरी के बदले का दाम शामिल',
-  'Jump start at your location': 'आपकी जगह पर जंप स्टार्ट',
   'Alternator repair': 'अल्टरनेटर रिपेयर',
   'Seat covers (full set)': 'सीट कवर (पूरा सेट)',
-  '7D floor mats': '7D फ़्लोर मैट',
-  'Dash camera (front + rear)': 'डैश कैमरा (आगे + पीछे)',
-  'Android music system': 'एंड्रॉइड म्यूज़िक सिस्टम',
   OEM: 'OEM',
   OES: 'OES',
   Aftermarket: 'आफ्टरमार्केट',
-  Genuine: 'जेन्युइन',
 
   // ---------- Inquiry ----------
   'New request': 'नई रिक्वेस्ट',
   'Selected ({n})': 'चुने गए ({n})',
   'What do you need?': 'आपको क्या चाहिए?',
-  'Market price': 'बाज़ार भाव',
   'Anything else? (optional)': 'और कुछ? (ज़रूरी नहीं)',
   'Describe the problem or part': 'समस्या या पार्ट के बारे में लिखें',
   'e.g. AC not cooling, noise from front wheel':
@@ -370,8 +297,6 @@ export const hi: Record<string, string> = {
   'Take the vehicle to the garage': 'गाड़ी गैराज ले जाएँ',
   'Come to me': 'मेरे पास आएँ',
   'Mechanic or pickup at your place': 'मैकेनिक या पिकअप आपकी जगह पर',
-  'Partners within 5–50 km of {place} will get this request.':
-    '{place} के 5–50 किमी के पार्टनर्स को यह रिक्वेस्ट मिलेगी।',
   'You get quotes from several partners. Compare price, distance and rating, then book the one you like.':
     'आपको कई पार्टनर्स से कोटेशन मिलेंगे। दाम, दूरी और रेटिंग मिलाकर अपनी पसंद का बुक करें।',
   'Send to partners near me': 'पास के पार्टनर्स को भेजें',
@@ -386,7 +311,6 @@ export const hi: Record<string, string> = {
   // ---------- Quotes ----------
   Quotes: 'कोटेशन',
   'Compare quotes': 'कोटेशन मिलाएँ',
-  'Asking partners near you…': 'पास के पार्टनर्स से पूछ रहे हैं…',
   '{n} quotes received': '{n} कोटेशन मिले',
   'to {amount}': 'से {amount} तक',
   'Save up to {amount} by comparing': 'मिलाकर {amount} तक बचाएँ',
@@ -395,8 +319,6 @@ export const hi: Record<string, string> = {
   'Top rated': 'टॉप रेटेड',
   Fastest: 'सबसे जल्दी',
   'Best price': 'सबसे अच्छा दाम',
-  'no extra fee': 'कोई एक्स्ट्रा चार्ज नहीं',
-  'incl. {fee} delivery': '{fee} डिलीवरी सहित',
   '{n} mo warranty': '{n} महीने वारंटी',
   'Part no.': 'पार्ट नं.',
   'In stock': 'स्टॉक में',
@@ -404,29 +326,19 @@ export const hi: Record<string, string> = {
   'Out of stock': 'स्टॉक खत्म',
   'Book this': 'यह बुक करें',
   'Waiting for quotes': 'कोटेशन का इंतज़ार',
-  'Partners near you are checking. We will notify you as soon as a quote arrives.':
-    'पास के पार्टनर देख रहे हैं। कोटेशन आते ही हम बताएँगे।',
   Distributor: 'डिस्ट्रीब्यूटर',
   'Authorised dealer': 'अधिकृत डीलर',
   Retailer: 'रिटेलर',
-  'Engine & AC specialist': 'इंजन और AC स्पेशलिस्ट',
-  'Denting & painting': 'डेंटिंग और पेंटिंग',
-  'Genuine part with bill': 'बिल के साथ जेन्युइन पार्ट',
-  'Same-day fitting available': 'उसी दिन फिटिंग हो जाएगी',
 
   // ---------- Checkout & payment ----------
   'Confirm booking': 'बुकिंग पक्की करें',
   Address: 'पता',
-  'Current location': 'अभी की लोकेशन',
   'No address yet': 'अभी कोई पता नहीं',
   'When?': 'कब?',
   'Price details': 'दाम की डिटेल',
   'Quoted price': 'कोटेशन का दाम',
   'Delivery / visit fee': 'डिलीवरी / विज़िट चार्ज',
-  'GST (18%)': 'GST (18%)',
   '{n}-month warranty from {name}': '{name} की ओर से {n} महीने की वारंटी',
-  'Pay securely in the next step. Money goes to the partner only after the work is done.':
-    'अगले स्टेप में सुरक्षित पेमेंट करें। काम पूरा होने के बाद ही पैसा पार्टनर को जाएगा।',
   'Confirm for {amount}': '{amount} में पक्का करें',
   'Add an address first': 'पहले पता जोड़ें',
   'Pick a time slot': 'समय चुनें',
@@ -436,21 +348,10 @@ export const hi: Record<string, string> = {
   Booking: 'बुकिंग',
   'Pay with': 'इससे पे करें',
   UPI: 'UPI',
-  'GPay, PhonePe, Paytm, BHIM': 'GPay, PhonePe, Paytm, BHIM',
-  'Debit / credit card': 'डेबिट / क्रेडिट कार्ड',
-  'Visa, Mastercard, RuPay': 'Visa, Mastercard, RuPay',
-  'Net banking': 'नेट बैंकिंग',
-  'All major banks': 'सभी बड़े बैंक',
   'Pay on delivery': 'डिलीवरी पर पेमेंट',
-  'Cash or UPI to the rider': 'राइडर को कैश या UPI',
-  'Payments are protected. If the partner cancels, you get a full refund.':
-    'पेमेंट सुरक्षित है। पार्टनर कैंसिल करे तो पूरा पैसा वापस मिलेगा।',
   'Pay {amount}': '{amount} पे करें',
-  'Confirm order': 'ऑर्डर पक्का करें',
-  'Payment failed. No money was taken.': 'पेमेंट नहीं हुआ। कोई पैसा नहीं कटा।',
   'Booking confirmed': 'बुकिंग पक्की हो गई',
   'Payment received': 'पेमेंट मिल गया',
-  '{amount} paid to {name}': '{name} को {amount} का पेमेंट हुआ',
   'Your delivery or completion OTP': 'आपका डिलीवरी / कम्प्लीशन OTP',
   'Share it with the rider or mechanic only after you receive the part or the work is done.':
     'पार्ट मिलने या काम पूरा होने के बाद ही राइडर या मैकेनिक को बताएँ।',
@@ -462,6 +363,7 @@ export const hi: Record<string, string> = {
   Accepted: 'स्वीकार हुआ',
   'Payment pending': 'पेमेंट बाकी',
   Paid: 'पेमेंट हो गया',
+  Confirmed: 'पक्की हो गई',
   Processing: 'काम चालू',
   'On the way': 'रास्ते में',
   Completed: 'पूरा हुआ',
@@ -476,10 +378,6 @@ export const hi: Record<string, string> = {
   Ready: 'तैयार',
   'Booking cancelled': 'बुकिंग कैंसिल हुई',
   'Pay now': 'अभी पे करें',
-  'Pay to confirm. The partner starts after payment.':
-    'पक्का करने के लिए पे करें। पेमेंट के बाद पार्टनर काम शुरू करेगा।',
-  'On the way to you': 'आपकी ओर आ रहा है',
-  'Preparing at partner': 'पार्टनर के पास तैयार हो रहा है',
   'Completion OTP': 'कम्प्लीशन OTP',
   'Share only when you receive it': 'मिलने पर ही बताएँ',
   'Call rider': 'राइडर को कॉल करें',
@@ -498,31 +396,19 @@ export const hi: Record<string, string> = {
   'This booking can no longer be cancelled': 'यह बुकिंग अब कैंसिल नहीं हो सकती',
   'Booking not found': 'बुकिंग नहीं मिली',
   'Could not load booking': 'बुकिंग लोड नहीं हुई',
-  'Route from partner to you': 'पार्टनर से आप तक का रास्ता',
   'current step': 'अभी का स्टेप',
   'Report a problem': 'शिकायत करें',
-
-  // ---------- Chat, invoice, rating ----------
-  'Usually replies in a few minutes': 'आमतौर पर कुछ मिनट में जवाब देते हैं',
   'Type a message': 'मैसेज लिखें',
   Message: 'मैसेज',
   'When will it arrive?': 'कब तक आएगा?',
   'Is it genuine?': 'क्या यह जेन्युइन है?',
   'Please call me': 'कृपया मुझे कॉल करें',
   'Share bill photo': 'बिल की फोटो भेजें',
-  'Namaste! We have your request. Please complete payment and we will start right away.':
-    'नमस्ते! आपकी रिक्वेस्ट मिल गई। पेमेंट कर दीजिए, हम तुरंत शुरू करेंगे।',
-  'Ji, noted. We will update you shortly.':
-    'जी, नोट कर लिया। जल्दी अपडेट करेंगे।',
   Invoice: 'इनवॉइस',
   'Tax invoice': 'टैक्स इनवॉइस',
   'Sold by': 'विक्रेता',
-  'GSTIN: shown once partner KYC is live': 'GSTIN: पार्टनर KYC के बाद दिखेगा',
   'For vehicle': 'गाड़ी के लिए',
-  'CGST 9%': 'CGST 9%',
-  'SGST 9%': 'SGST 9%',
   'Total paid': 'कुल भुगतान',
-  'Paid by': 'भुगतान का तरीका',
   'Share invoice': 'इनवॉइस शेयर करें',
   'How was it?': 'कैसा रहा?',
   'Tap a star': 'स्टार चुनें',
@@ -555,9 +441,6 @@ export const hi: Record<string, string> = {
   Accident: 'दुर्घटना',
   'Choose what happened': 'चुनें क्या हुआ',
   'Location not set': 'लोकेशन सेट नहीं',
-  'From GPS': 'GPS से',
-  'From pincode, tap refresh for exact GPS':
-    'पिनकोड से, सही GPS के लिए रिफ्रेश दबाएँ',
   'Landmark (optional)': 'लैंडमार्क (ज़रूरी नहीं)',
   'e.g. on the flyover near the toll plaza':
     'जैसे टोल प्लाज़ा के पास फ्लाईओवर पर',
@@ -617,7 +500,6 @@ export const hi: Record<string, string> = {
   'All caught up': 'सब देख लिया',
   'Quotes, payment, work progress and delivery updates for every service show up here.':
     'हर सर्विस के कोटेशन, पेमेंट, काम और डिलीवरी के अपडेट यहाँ दिखेंगे।',
-  'quotes received': 'कोटेशन मिले',
   'Quote received': 'कोटेशन मिला',
   'Booking accepted': 'बुकिंग स्वीकार हुई',
   'No vehicles yet': 'अभी कोई गाड़ी नहीं',
@@ -634,15 +516,11 @@ export const hi: Record<string, string> = {
   '{n} saved': '{n} सेव',
   'Bookings & invoices': 'बुकिंग और इनवॉइस',
   Settings: 'सेटिंग',
-  'Alerts, language': 'अलर्ट, भाषा',
   'Help & support': 'मदद और सपोर्ट',
   'My complaints': 'मेरी शिकायतें',
   'Report a problem, see its status': 'शिकायत करें, उसका स्टेटस देखें',
   'Log out': 'लॉग आउट',
   'Log out?': 'लॉग आउट करें?',
-  'Your saved vehicles stay on this phone.':
-    'आपकी सेव की गई गाड़ियाँ इस फ़ोन पर रहेंगी।',
-  'Autozo customer app, version 0.1.0': 'Autozo कस्टमर ऐप, वर्ज़न 0.1.0',
 
   // ---------- Profile, addresses, settings, help ----------
   Profile: 'प्रोफ़ाइल',
@@ -664,23 +542,15 @@ export const hi: Record<string, string> = {
   'House / shop no., street': 'मकान / दुकान नं., गली',
   'e.g. 12, MG Road': 'जैसे 12, MG रोड',
   'Area / landmark': 'एरिया / लैंडमार्क',
-  'Near…': 'के पास…',
   'Make this my default address': 'इसे मेरा डिफ़ॉल्ट पता बनाएँ',
   'Save address': 'पता सेव करें',
   'Enter house / shop number and street': 'मकान / दुकान नंबर और गली डालें',
   'Enter city': 'शहर डालें',
   'Booking updates': 'बुकिंग अपडेट',
-  'App notifications': 'ऐप नोटिफिकेशन',
-  'Quotes, payment, work and delivery status':
-    'कोटेशन, पेमेंट, काम और डिलीवरी का स्टेटस',
   SMS: 'SMS',
-  'Important updates and OTPs': 'ज़रूरी अपडेट और OTP',
   WhatsApp: 'WhatsApp',
-  'Booking updates on WhatsApp': 'WhatsApp पर बुकिंग अपडेट',
   Language: 'भाषा',
   'How do quotes work?': 'कोटेशन कैसे काम करते हैं?',
-  'Your request goes to verified partners within 5–50 km. Each sends a price. You compare price, distance, rating and warranty, then book one.':
-    'आपकी रिक्वेस्ट 5–50 किमी के वेरिफाइड पार्टनर्स को जाती है। हर कोई दाम भेजता है। आप दाम, दूरी, रेटिंग और वारंटी मिलाकर एक बुक करते हैं।',
   'What is the completion OTP?': 'कम्प्लीशन OTP क्या है?',
   'A 4-digit code shown on your booking. Give it to the rider or mechanic only after you receive the part or the work is done. It confirms the job.':
     'आपकी बुकिंग पर दिखने वाला 4 अंकों का कोड। पार्ट मिलने या काम पूरा होने के बाद ही राइडर या मैकेनिक को दें। इससे काम पक्का होता है।',
@@ -688,13 +558,7 @@ export const hi: Record<string, string> = {
   'Yes, until the part is out for delivery or the work is finished. Paid amounts are refunded to the same account.':
     'हाँ, जब तक पार्ट डिलीवरी के लिए न निकले या काम पूरा न हो। पेमेंट उसी अकाउंट में वापस आएगा।',
   'Is my payment safe?': 'क्या मेरा पेमेंट सुरक्षित है?',
-  'Yes. The partner is paid after the job is completed and confirmed with your OTP.':
-    'हाँ। काम पूरा होने और आपके OTP से पक्का होने के बाद ही पार्टनर को पैसा मिलता है।',
   'What if the part does not fit?': 'अगर पार्ट फिट न हो तो?',
-  'Open the booking and chat with the partner. Parts found by number plate or VIN are matched to your exact vehicle.':
-    'बुकिंग खोलकर पार्टनर से चैट करें। नंबर प्लेट या VIN से मिले पार्ट्स आपकी गाड़ी से मिलाए जाते हैं।',
-  'Still need help? Open your booking and use chat, or write to support from the booking screen.':
-    'और मदद चाहिए? बुकिंग खोलकर चैट करें, या बुकिंग स्क्रीन से सपोर्ट को लिखें।',
 
   // ---------- Complaints ----------
   'Which booking?': 'कौन सी बुकिंग?',
@@ -714,8 +578,6 @@ export const hi: Record<string, string> = {
   'Remove photo': 'फोटो हटाएँ',
   'Selected photo': 'चुनी गई फोटो',
   'Send complaint': 'शिकायत भेजें',
-  'Autozo support checks every complaint with the partner and replies within 24 hours. Your payment to the partner is held until it is sorted.':
-    'Autozo सपोर्ट हर शिकायत पार्टनर से जाँचता है और 24 घंटे में जवाब देता है। सुलझने तक पार्टनर का पेमेंट रोका जाता है।',
   'Choose the booking this is about': 'बुकिंग चुनें जिसके बारे में शिकायत है',
   'Choose what went wrong': 'चुनें क्या गड़बड़ हुई',
   'Tell us a little more (at least 10 letters)':
@@ -740,10 +602,230 @@ export const hi: Record<string, string> = {
   'Complaint photo': 'शिकायत की फोटो',
   'Could not load complaint': 'शिकायत लोड नहीं हुई',
   'Complaint not found': 'शिकायत नहीं मिली',
-  'Complaint received. We reply within 24 hours.':
-    'शिकायत मिल गई। हम 24 घंटे में जवाब देंगे।',
-  'Autozo support is checking this with the partner.':
-    'Autozo सपोर्ट पार्टनर से इसकी जाँच कर रहा है।',
   'Complaint received': 'शिकायत मिल गई',
   'Complaint in review': 'शिकायत जाँच में',
+  '1 shop': '1 दुकान',
+  '{n} shops': '{n} दुकानें',
+  'Map with the rider and your address': 'राइडर और आपके पते का नक्शा',
+  'No internet. You are seeing what we had last.':
+    'इंटरनेट नहीं है। आप पिछली बार की जानकारी देख रहे हैं।',
+  'Vehicle Finance': 'गाड़ी का लोन',
+  Finance: 'लोन',
+  'Loan for a new or used vehicle, and refinance':
+    'नई या पुरानी गाड़ी का लोन और रीफाइनेंस',
+  'Car & Bike Dealers': 'कार और बाइक डीलर',
+  Dealers: 'डीलर',
+  'Buy, sell or exchange a new or used vehicle':
+    'नई या पुरानी गाड़ी खरीदें, बेचें या बदलें',
+  'Rear brake shoes (set)': 'पीछे के ब्रेक शू (सेट)',
+  Coolant: 'कूलेंट',
+  'Spark plugs': 'स्पार्क प्लग',
+  'Body and lights': 'बॉडी और लाइट',
+  Headlamp: 'हेडलैंप',
+  'Tail lamp': 'टेल लैंप',
+  'Side mirror': 'साइड मिरर',
+  'Rear shock absorber': 'पीछे का शॉक एब्जॉर्बर',
+  'Oil change': 'ऑयल बदलना',
+  'Specialist work': 'खास काम',
+  'AC service and gas refill': 'AC सर्विस और गैस भरना',
+  'Engine check and repair': 'इंजन की जाँच और मरम्मत',
+  'Electrical and wiring repair': 'बिजली और वायरिंग की मरम्मत',
+  'Clutch and gearbox repair': 'क्लच और गियरबॉक्स की मरम्मत',
+  'Denting and painting': 'डेंटिंग और पेंटिंग',
+  'Outside foam wash': 'बाहर की फोम वॉश',
+  'Full wash, inside and outside': 'पूरी धुलाई, अंदर और बाहर',
+  'Rubbing and polish': 'रबिंग और पॉलिश',
+  'Interior deep cleaning': 'अंदर की गहरी सफाई',
+  'New tyre': 'नया टायर',
+  Tube: 'ट्यूब',
+  'Alloy wheel': 'अलॉय व्हील',
+  'Wheel alignment and balancing': 'व्हील अलाइनमेंट और बैलेंसिंग',
+  'Puncture repair': 'पंक्चर बनाना',
+  'New battery': 'नई बैटरी',
+  'New battery with old battery exchange': 'पुरानी बैटरी देकर नई बैटरी',
+  'Jump start at my place': 'मेरी जगह पर जंप स्टार्ट',
+  'Floor mats': 'फ्लोर मैट',
+  'Dash camera': 'डैश कैमरा',
+  'Music system': 'म्यूज़िक सिस्टम',
+  'Reverse camera': 'रिवर्स कैमरा',
+  'Body cover': 'बॉडी कवर',
+  Helmet: 'हेलमेट',
+  'New vehicle loan': 'नई गाड़ी का लोन',
+  'Used vehicle loan': 'पुरानी गाड़ी का लोन',
+  'Loan against my vehicle': 'मेरी गाड़ी पर लोन',
+  'Move my loan to another bank': 'मेरा लोन दूसरे बैंक में ले जाएँ',
+  'Buy a new vehicle': 'नई गाड़ी खरीदनी है',
+  'Buy a used vehicle': 'पुरानी गाड़ी खरीदनी है',
+  'Sell my vehicle': 'मेरी गाड़ी बेचनी है',
+  'Exchange my vehicle': 'मेरी गाड़ी बदलनी है',
+  'Your vehicles and bookings are here again when you log in.':
+    'दोबारा लॉग इन करने पर आपकी गाड़ियाँ और बुकिंग यहीं मिलेंगी।',
+  'Messages, language, account': 'मैसेज, भाषा, अकाउंट',
+  'änshpäth customer app, version 1.0.0': 'änshpäth कस्टमर ऐप, वर्ज़न 1.0.0',
+  'Our support team': 'हमारी सपोर्ट टीम',
+  'Could not save': 'सेव नहीं हुआ',
+  'Your request goes to checked partners who work in your area. Each sends a price. You compare price, distance, rating and warranty, then book one.':
+    'आपकी रिक्वेस्ट आपके इलाके के जाँचे हुए पार्टनर को जाती है। हर पार्टनर कीमत भेजता है। आप कीमत, दूरी, रेटिंग और वारंटी मिलाकर एक को बुक करते हैं।',
+  'You pay on the bank gateway page, so we never see your card or UPI PIN. The partner is paid only after the work is done.':
+    'आप बैंक गेटवे के पेज पर पैसे देते हैं, इसलिए आपका कार्ड या UPI पिन हमें कभी नहीं दिखता। पार्टनर को पैसा काम पूरा होने के बाद ही मिलता है।',
+  'Open the booking and chat with the partner. If it is not solved, tap Report a problem and our team steps in.':
+    'बुकिंग खोलकर पार्टनर से चैट करें। बात न बने तो "समस्या बताएँ" दबाएँ, हमारी टीम मदद करेगी।',
+  'Talk to our team': 'हमारी टीम से बात करें',
+  'Chat with support': 'सपोर्ट से चैट करें',
+  'Call {phone}': '{phone} पर कॉल करें',
+  'Email {email}': '{email} पर ईमेल करें',
+  'Delete your account?': 'अपना अकाउंट हटाएँ?',
+  'Your name, number, address and vehicles are removed for good. Old bills stay with the shops because the law asks for it.':
+    'आपका नाम, नंबर, पता और गाड़ियाँ हमेशा के लिए हट जाएँगी। पुराने बिल दुकानों के पास रहेंगे क्योंकि कानून में यह ज़रूरी है।',
+  'Delete account': 'अकाउंट हटाएँ',
+  'Could not delete': 'अकाउंट नहीं हटा',
+  'WhatsApp or SMS': 'WhatsApp या SMS',
+  'Quotes, payment and delivery. In the app you always see them.':
+    'कोटेशन, पेमेंट और डिलीवरी की खबर। ऐप में ये हमेशा दिखेंगी।',
+  'The most exact way to find help near you':
+    'पास की मदद ढूँढने का सबसे सही तरीका',
+  District: 'ज़िला',
+  'By continuing you agree to our Terms of Use and Privacy Policy.':
+    'आगे बढ़ने पर आप हमारी शर्तों और प्राइवेसी पॉलिसी से सहमत होते हैं।',
+  'Enter your name': 'अपना नाम लिखें',
+  'What is your name?': 'आपका नाम क्या है?',
+  'Garages, shops and riders will use it when they talk to you.':
+    'गैराज, दुकान और राइडर आपसे इसी नाम से बात करेंगे।',
+  'Your full name': 'आपका पूरा नाम',
+  'Photo from our team': 'हमारी टीम की फोटो',
+  'Could not load complaints': 'शिकायतें लोड नहीं हुईं',
+  'Our team checks every complaint with the partner. You see each step here and get an alert.':
+    'हमारी टीम हर शिकायत पार्टनर से जाँचती है। हर कदम यहाँ दिखेगा और अलर्ट भी आएगा।',
+  'Register my business': 'मेरा बिज़नेस रजिस्टर करें',
+  'Grow your auto business with us': 'हमारे साथ अपना ऑटो बिज़नेस बढ़ाएँ',
+  'In shops near you: {price}': 'आपके पास की दुकानों में: {price}',
+  'Shops that serve {place} will get this request.':
+    '{place} में काम करने वाली दुकानों को यह रिक्वेस्ट जाएगी।',
+  'Loading your request…': 'आपकी रिक्वेस्ट खुल रही है…',
+  'Cancel this request?': 'यह रिक्वेस्ट रद्द करें?',
+  'Cancel request': 'रिक्वेस्ट रद्द करें',
+  '1 quote received': '1 कोटेशन आया',
+  'No shop near you yet': 'अभी आपके पास कोई दुकान नहीं',
+  'This request is closed': 'यह रिक्वेस्ट बंद हो चुकी है',
+  'Shops with your request: {n}. Prices show here as they reply, and you get an alert.':
+    'आपकी रिक्वेस्ट पास के {n} पार्टनर को गई है। जैसे ही जवाब आएगा, कीमत यहाँ दिखेगी और अलर्ट मिलेगा।',
+  'We have no partner for this work in your area. Our team can see your request and is looking for one.':
+    'आपके इलाके में इस काम का पार्टनर अभी नहीं है। हमारी टीम को आपकी रिक्वेस्ट दिख रही है और वह पार्टनर ढूँढ रही है।',
+  'No price came in time. You can send the request again.':
+    'समय पर कोई कीमत नहीं आई। आप रिक्वेस्ट दोबारा भेज सकते हैं।',
+  'No ratings yet': 'अभी कोई रेटिंग नहीं',
+  'GST extra': 'GST अलग',
+  'with {fee} delivery, GST extra': '{fee} डिलीवरी के साथ, GST अलग',
+  'Request closed': 'रिक्वेस्ट बंद',
+  'Could not load messages': 'मैसेज लोड नहीं हुए',
+  'Message not sent. Try again.': 'मैसेज नहीं गया। फिर कोशिश करें।',
+  'Add your address': 'अपना पता जोड़ें',
+  'GST ({n}%)': 'GST ({n}%)',
+  'The partner first confirms the booking. You pay after that. The partner gets the money only after the work is done.':
+    'पहले पार्टनर बुकिंग पक्की करता है, फिर आप पैसे देते हैं। पार्टनर को पैसा काम पूरा होने के बाद ही मिलता है।',
+  Bill: 'बिल',
+  'This shop has no GST number': 'इस दुकान का GST नंबर नहीं है',
+  'Total to pay': 'कुल देना है',
+  'Cash or UPI to the partner': 'पार्टनर को कैश या UPI',
+  'Paid online': 'ऑनलाइन पेमेंट हुआ',
+  'Refund of {amount} is being checked': '{amount} के रिफंड की जाँच हो रही है',
+  'Refund of {amount} is on the way': '{amount} का रिफंड रास्ते में है',
+  '{amount} refunded': '{amount} वापस हो गए',
+  'Refund of {amount} was not approved': '{amount} का रिफंड मंज़ूर नहीं हुआ',
+  'Refund of {amount} is delayed, we are on it':
+    '{amount} के रिफंड में देर है, हम इस पर काम कर रहे हैं',
+  'The partner confirmed. The work starts after you choose how to pay.':
+    'पार्टनर ने बुकिंग पक्की कर दी। पेमेंट का तरीका चुनते ही काम शुरू होगा।',
+  'Waiting for the partner': 'पार्टनर के जवाब का इंतज़ार',
+  'The partner confirms the booking first. You get an alert, then you can pay.':
+    'पहले पार्टनर बुकिंग पक्की करेगा। अलर्ट आने के बाद आप पेमेंट कर सकते हैं।',
+  Refund: 'रिफंड',
+  'Bank reference {ref}': 'बैंक रेफरेंस {ref}',
+  'It goes back the same way you paid.':
+    'पैसा उसी तरीके से वापस जाएगा जिससे आपने दिया था।',
+  'Call partner': 'पार्टनर को कॉल करें',
+  'Photos and videos of the work': 'काम की फोटो और वीडियो',
+  'Pay {amount} at the end': 'आखिर में {amount} दें',
+  'rated {n} of 5': 'रेटिंग 5 में से {n}',
+  '1 quote, open': '1 कोटेशन, देखें',
+  'The bank has not confirmed the payment yet. If money left your account, wait a minute and check again.':
+    'बैंक ने अभी पेमेंट पक्का नहीं किया। पैसा कट गया हो तो एक मिनट रुककर फिर देखें।',
+  'Could not check the payment': 'पेमेंट की जाँच नहीं हो पाई',
+  'Pay online now': 'अभी ऑनलाइन पेमेंट करें',
+  'UPI, card or net banking on the bank gateway page':
+    'बैंक गेटवे के पेज पर UPI, कार्ड या नेट बैंकिंग',
+  'Pay after the work': 'काम के बाद पेमेंट',
+  'Cash or UPI when it reaches you': 'सामान मिलने पर कैश या UPI',
+  'Cash or UPI to the partner when the work is done':
+    'काम पूरा होने पर पार्टनर को कैश या UPI',
+  'The payment page did not open. Try again.':
+    'पेमेंट का पेज नहीं खुला। फिर कोशिश करें।',
+  'I have paid, check now': 'मैंने पेमेंट कर दिया, अभी देखें',
+  'Choose another way to pay': 'पेमेंट का दूसरा तरीका चुनें',
+  'Finish the payment in the browser, then come back here. We check with the bank by ourselves.':
+    'ब्राउज़र में पेमेंट पूरा करके यहाँ वापस आएँ। बैंक से जाँच हम खुद कर लेंगे।',
+  'If the partner cancels, the full amount goes back to the same account.':
+    'पार्टनर रद्द करे तो पूरा पैसा उसी खाते में वापस जाता है।',
+  '{amount} received for {name}': '{name} के लिए {amount} मिल गए',
+  'Pay {amount} to {name} when it is done':
+    'काम पूरा होने पर {name} को {amount} दें',
+  'How was the rider, {name}?': 'राइडर {name} कैसा रहा?',
+  'Aadhaar and PAN': 'आधार और पैन',
+  'Bank statement of 6 months': '6 महीने का बैंक स्टेटमेंट',
+  'Salary slip or ITR': 'सैलरी स्लिप या ITR',
+  'RC, if you sell or exchange your vehicle': 'गाड़ी बेचनी या बदलनी हो तो RC',
+  'Your exact spot from GPS': 'GPS से आपकी सही जगह',
+  'Only the pincode. Tap Refresh so the helper finds your exact spot.':
+    'अभी सिर्फ पिनकोड है। रिफ्रेश दबाएँ ताकि मदद सही जगह पहुँचे।',
+  'Get quotes for {n}': '{n} के लिए कोटेशन लें',
+  'Shops need to know the vehicle to give the right price.':
+    'सही कीमत देने के लिए दुकान को गाड़ी पता होनी चाहिए।',
+  'Could not search': 'खोज नहीं हो पाई',
+  'Searching for': 'इस गाड़ी के लिए',
+  'Add your vehicle, so shops can check what fits it.':
+    'अपनी गाड़ी जोड़ें ताकि दुकान देख सके कि क्या फिट होगा।',
+  'You can type a part number, a brand, or a service like AC service.':
+    'आप पार्ट नंबर, ब्रांड या AC सर्विस जैसा काम लिख सकते हैं।',
+  'What does your {model} need?': 'आपकी {model} को क्या चाहिए?',
+  'Pick one or more, then get prices from shops near you. They check that it fits before they quote.':
+    'एक या ज़्यादा चुनें, फिर पास की दुकानों से कीमत लें। कीमत देने से पहले वे देखते हैं कि पार्ट फिट होगा या नहीं।',
+  'Pick brand, model and year': 'ब्रांड, मॉडल और साल चुनें',
+  'On your RC (registration certificate) as “Chassis No.”, at the bottom of the windscreen on the driver side, or on a sticker on the driver door frame.':
+    'RC पर "Chassis No." में, ड्राइवर की तरफ शीशे के नीचे, या ड्राइवर के दरवाज़े की चौखट के स्टिकर पर।',
+  'Number plate (optional)': 'नंबर प्लेट (ज़रूरी नहीं)',
+  'Your vehicle is not in the list? Pick the closest one and write the exact model in your request.':
+    'आपकी गाड़ी सूची में नहीं है? सबसे मिलती-जुलती चुनें और सही मॉडल रिक्वेस्ट में लिख दें।',
+  Choose: 'चुनें',
+  'No internet. Check your connection and try again.':
+    'इंटरनेट नहीं है। कनेक्शन देखकर फिर कोशिश करें।',
+  'Our server did not answer. Try again in a minute.':
+    'हमारे सर्वर ने जवाब नहीं दिया। एक मिनट बाद कोशिश करें।',
+  'Could not read this photo. Pick another one.':
+    'यह फोटो नहीं खुली। दूसरी चुनें।',
+  Tyre: 'टायर',
+  'We use your location to show garages, parts and help near you.':
+    'पास के गैराज, पार्ट्स और मदद दिखाने के लिए हम आपकी लोकेशन लेते हैं।',
+  'Set your location first': 'पहले अपनी लोकेशन डालें',
+  Diesel: 'डीज़ल',
+  Petrol: 'पेट्रोल',
+  Electric: 'इलेक्ट्रिक',
+  Hybrid: 'हाइब्रिड',
+  '9 to 11 AM': 'सुबह 9 से 11',
+  '11 AM to 1 PM': 'सुबह 11 से दोपहर 1',
+  '2 to 4 PM': 'दोपहर 2 से 4',
+  '4 to 6 PM': 'शाम 4 से 6',
+  '6 to 8 PM': 'शाम 6 से 8',
+  'Please check your internet and try again.': 'इंटरनेट देखकर फिर कोशिश करें।',
+  'Number plate search is not open yet. Pick the brand, model and year.':
+    'नंबर प्लेट से खोज अभी शुरू नहीं हुई। ब्रांड, मॉडल और साल चुनें।',
+  'This quote has expired. Send the request again.':
+    'इस कोटेशन का समय खत्म हो गया। रिक्वेस्ट दोबारा भेजें।',
+  'You already booked this request': 'आप यह रिक्वेस्ट पहले ही बुक कर चुके हैं',
+  'This order can no longer be cancelled': 'यह ऑर्डर अब रद्द नहीं हो सकता',
+  'You already have an open complaint on this order':
+    'इस ऑर्डर की एक शिकायत पहले से खुली है',
+  'Finish or cancel your running bookings first':
+    'पहले चल रही बुकिंग पूरी या रद्द करें',
+  'We are doing maintenance. Please come back in a little while.':
+    'अभी मेंटेनेंस चल रहा है। थोड़ी देर बाद आएँ।',
 };

@@ -41,14 +41,19 @@ export function PaymentSuccessScreen({
         </AppText>
         <AppText variant="body" color={colors.textSecondary} align="center">
           {order
-            ? t('{amount} paid to {name}', {
-                amount: formatINR(order.total),
-                name: order.business.name,
-              })
-            : 'Payment received'}
+            ? t(
+                order.paid
+                  ? '{amount} received for {name}'
+                  : 'Pay {amount} to {name} when it is done',
+                {
+                  amount: formatINR(order.total),
+                  name: order.business.name,
+                },
+              )
+            : ' '}
         </AppText>
       </View>
-      {order ? (
+      {order?.deliveryOtp ? (
         <Card style={styles.otp}>
           <AppText variant="caption" color={colors.textSecondary}>
             Your delivery or completion OTP

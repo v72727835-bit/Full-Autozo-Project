@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CATEGORY_NAME } from '../mocks/data';
+import { CATEGORY_NAME } from '../data/lists';
 import { inr, rideMins, STEP_LABEL, timeAgo, timeLeft } from '../lib';
 import type { DeliveryJob } from '../types';
 import { Badge } from './ui';

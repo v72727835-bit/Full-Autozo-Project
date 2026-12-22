@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDb } from '../services/db';
-import { USE_MOCK } from '../services/api';
 import { logout, setOnline } from '../services/partner.service';
 import { Toggle } from './ui';
 import { Icon, IconName } from './Icon';
@@ -71,7 +70,6 @@ export function Layout() {
           <div className="online-pill">
             <Toggle checked={p.online && verified} onChange={(v) => verified && setOnline(v)} label={!verified ? 'Waiting for approval' : p.online ? 'Online' : 'Offline'} />
           </div>
-          {USE_MOCK && <span className="badge badge-amber hide-sm">Demo data</span>}
           <div className="grow" />
           <button className="icon-btn" onClick={() => nav('/messages')} aria-label="Alerts">
             <Icon name="bell" size={22} />{counts.messages > 0 && <span className="dot-badge">{counts.messages}</span>}

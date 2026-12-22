@@ -26,17 +26,21 @@ export type Tone = 'green' | 'amber' | 'red' | 'violet' | 'blue' | 'grey';
 export const toneFor = (s: string): Tone => {
   switch (s) {
     case 'Active': case 'Verified': case 'Success': case 'Settled': case 'Completed': case 'Closed':
-    case 'Resolved': case 'Live': case 'Online': case 'Booked': case 'in_stock':
+    case 'Resolved': case 'Live': case 'Online': case 'Booked': case 'in_stock': case 'Delivered': case 'Refunded': case 'On':
       return 'green';
-    case 'Pending': case 'PaymentPending': case 'InReview': case 'Setup': case 'Sent': case 'limited': case 'OnDelivery':
+    case 'Pending': case 'PaymentPending': case 'InReview': case 'Setup': case 'Sent': case 'limited': case 'OnDelivery': case 'Uploaded': case 'Review': case 'Requested': case 'Due': case 'Waiting': case 'Offered':
       return 'amber';
-    case 'Blocked': case 'Rejected': case 'Failed': case 'Cancelled': case 'Open': case 'out_of_stock':
+    case 'Blocked': case 'Missing': case 'Paused': case 'Returned': case 'Rejected': case 'Failed': case 'Cancelled': case 'Open': case 'out_of_stock':
       return 'red';
     case 'Quoted': case 'Accepted': case 'Received': case 'Processing': case 'Paid':
       return 'violet';
-    case 'OutForDelivery': case 'Refunded':
+    case 'OutForDelivery': case 'AtPickup': case 'PickedUp': case 'AtDrop':
       return 'blue';
     default:
       return 'grey';
   }
 };
+
+export const PAY: Record<string, string> = { upi: 'UPI', card: 'Card', netbanking: 'Net banking', cod: 'Pay on delivery', online: 'Online' };
+export const rated = (r: { rating: number; ratingCount?: number }) => (r.rating ? `${r.rating} of 5` : 'Not rated yet');
+export const vehicleLine = (v: { brand: string; model: string; variant?: string; year?: number; plateNumber?: string }) => [`${v.brand} ${v.model} ${v.variant ?? ''}`.trim(), v.year, v.plateNumber].filter(Boolean).join(', ');

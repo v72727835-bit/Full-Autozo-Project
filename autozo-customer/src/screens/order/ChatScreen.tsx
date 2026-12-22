@@ -3,7 +3,12 @@ import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 import { AppText, Header, IconButton, Screen } from '../../components';
 import { colors, radius, spacing, typography } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
-import { getMessages, sendMessage } from '../../services/marketplace.service';
+import { useT } from '../../i18n';
+import {
+  getMessages,
+  openChat,
+  sendMessage,
+} from '../../services/marketplace.service';
 import { ChatMessage } from '../../types/models';
 
 const QUICK = [
@@ -15,26 +20,41 @@ const QUICK = [
 
 /** Two-way communication with the partner for one booking. */
 export function ChatScreen({ route }: ScreenProps<'Chat'>) {
-  const { orderId, businessName } = route.params;
+  const { orderId, title } = route.params;
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const t = useT();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState('');
   const list = useRef<FlatList<ChatMessage>>(null);
 
-  const load = useCallback(
-    async () => setMessages(await getMessages(orderId)),
-    [orderId],
-  );
+  const load = useCallback(async () => {
+    try {
+      const id = chatId ?? (await openChat(orderId));
+      setChatId(id);
+      setMessages(await getMessages(id));
+      setError(null);
+    } catch (e: any) {
+      setError(e?.message ?? 'Could not load messages');
+    }
+  }, [chatId, orderId]);
   useEffect(() => {
     load();
-    const t = setInterval(load, 3000);
-    return () => clearInterval(t);
+    const timer = setInterval(load, 5000);
+    return () => clearInterval(timer);
   }, [load]);
 
   const send = async (value = text) => {
     const v = value.trim();
-    if (!v) return;
+    if (!v || !chatId) return;
     setText('');
-    setMessages(await sendMessage(orderId, v));
+    try {
+      setMessages(await sendMessage(chatId, v));
+      setError(null);
+    } catch (e: any) {
+      setText(v);
+      setError(e?.message ?? 'Message not sent. Try again.');
+    }
   };
 
   return (
@@ -44,20 +64,29 @@ export function ChatScreen({ route }: ScreenProps<'Chat'>) {
       edges={['top', 'bottom']}
       header={
         <Header
-          title={businessName}
-          subtitle="Usually replies in a few minutes"
+          title={title}
+          subtitle={orderId ? `Booking ${orderId}` : undefined}
         />
       }
       footer={
         <View>
+          {error ? (
+            <AppText
+              variant="small"
+              color={colors.danger}
+              style={styles.quickChip}
+            >
+              {error}
+            </AppText>
+          ) : null}
           <View style={styles.quick}>
-            {QUICK.map(q => (
+            {(orderId ? QUICK : []).map(q => (
               <AppText
                 key={q}
                 variant="smallStrong"
                 color={colors.textSecondary}
                 style={styles.quickChip}
-                onPress={() => send(q)}
+                onPress={() => send(t(q))}
                 accessibilityRole="button"
               >
                 {q}

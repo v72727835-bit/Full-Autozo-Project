@@ -1,5 +1,5 @@
 import {
-  ArrowSquareOut, Bank, Camera, CaretLeft, CaretRight, CarBattery, Check, ClipboardText, Clock, CreditCard, Disc, Drop, Engine, FileText, Funnel, GearSix, Headlights,
+  ArrowSquareOut, Bank, Bell, Camera, ChartBar, ChatCircle,  CaretLeft, CaretRight, CarBattery, Check, ClipboardText, Clock, CreditCard, Disc, Buildings, CurrencyInr, DotsNine, Users, SealCheck, Star, ArrowUUpLeft, Globe, Drop, Engine, FileText, Funnel, GearSix, Headlights,
   House, Info, Lightning, Motorcycle,
   MapPin, Moped, Package, PaintBrush, Shield, ShieldCheck, ShoppingCart, SteeringWheel, Storefront, Tire, TruckTrailer, UploadSimple,
   VideoCamera, WarningCircle, Wrench, X,
@@ -8,6 +8,7 @@ import {
 const ICONS = {
   back: CaretLeft, bank: Bank, camera: Camera, cart: ShoppingCart, check: Check, clock: Clock, close: X, home: House, info: Info, items: Package,
   look: PaintBrush, next: CaretRight, open: ArrowSquareOut, orders: ClipboardText, payment: CreditCard, pin: MapPin, rider: Moped, shop: Storefront,
+  bell: Bell, branch: Buildings, chat: ChatCircle, complaint: WarningCircle, domain: Globe, kyc: SealCheck, menu: DotsNine, plan: CurrencyInr, refund: ArrowUUpLeft, reports: ChartBar, staff: Users, star: Star,
   upload: UploadSimple, video: VideoCamera, warning: WarningCircle, wrench: Wrench,
 };
 export type IconName = keyof typeof ICONS;

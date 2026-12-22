@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { CATEGORIES, PARTNER_TYPES, baseDocuments } from '../mocks/data';
-import { register, RegisterForm } from '../services/partner.service';
-import { useDb } from '../services/db';
+import { CATEGORIES, PARTNER_TYPES, baseDocuments } from '../data/lists';
+import { logout, register, RegisterForm } from '../services/partner.service';
+import { upload, useDb, useStatus } from '../services/db';
+import { Wait } from '../App';
 import type { CategoryId } from '../types';
 import { Field, FilePick, Toggle } from '../components/ui';
 import logo from '../assets/logo.png';
@@ -13,14 +14,16 @@ const PAN = /^[A-Z]{5}\d{4}[A-Z]$/;
 const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
 export function RegisterPage() {
-  const { partner } = useDb();
+  const { partner, phone, isNew } = useDb();
+  const status = useStatus();
   const nav = useNavigate();
-  const loc = useLocation().state as { phone?: string; pincode?: string; city?: string } | null;
+  const loc = useLocation().state as { pincode?: string; city?: string; at?: { lat: number; lng: number } } | null;
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
+  const [fail, setFail] = useState('');
   const [f, setF] = useState<RegisterForm>({
-    phone: loc?.phone ?? '',
+    phone: phone ?? '',
     type: '',
     categories: [],
     specialist: '',
@@ -33,15 +36,17 @@ export function RegisterPage() {
     pincode: loc?.pincode ?? '',
     serviceRadiusKm: 10,
     documents: {},
+    at: loc?.at,
     bank: { holder: '', bank: '', account: '', ifsc: '', autoUpdate: true },
   });
 
   if (partner) return <Navigate to="/" replace />;
-  if (!f.phone) return <Navigate to="/login" replace />;
+  if (status) return <Wait status={status} />;
+  if (!isNew) return <Navigate to="/login" replace />;
 
   const set = <K extends keyof RegisterForm>(k: K, v: RegisterForm[K]) => setF((x) => ({ ...x, [k]: v }));
   const toggleCat = (c: CategoryId) => set('categories', f.categories.includes(c) ? f.categories.filter((x) => x !== c) : [...f.categories, c]);
-  const docs = baseDocuments(f.categories, false);
+  const docs = baseDocuments(f.categories);
   const needsSpecialist = f.categories.some((c) => c === 'garage' || c === 'battery');
   const needsGst = docs.find((d) => d.id === 'gst')!.required;
 
@@ -77,8 +82,8 @@ export function RegisterPage() {
     setTried(false);
     if (step < 3) return setStep(step + 1);
     setBusy(true);
-    await register(f);
-    nav('/');
+    setFail('');
+    try { await register({ ...f, pincode: f.pincode, at: f.pincode === loc?.pincode ? f.at : undefined }); nav('/'); } catch (e) { setFail((e as Error).message); setBusy(false); }
   };
 
   return (
@@ -86,35 +91,35 @@ export function RegisterPage() {
       <section className="login-hero">
         <h1><img className="brand-logo big" src={logo} alt="änshpäth Supplier" /></h1>
         <h2>Join as a Business Partner</h2>
-        <p>Register once for all your categories. Autozo checks your documents, then you start getting requests from customers within your service area (5 to 50 km).</p>
+        <p>Register once for all your categories. änshpäth checks your documents, then you start getting requests from customers within your service area (5 to 50 km).</p>
         <ol className="small muted" style={{ lineHeight: 1.9 }}>
-          {STEPS.map((s, i) => <li key={s} style={{ color: i === step ? 'var(--mint)' : undefined }}>{s}</li>)}
+          {STEPS.map((s, i) => <li key={s} style={{ color: '#fff', opacity: i === step ? 1 : 0.65, fontWeight: i === step ? 700 : 400 }}>{s}</li>)}
         </ol>
       </section>
       <div className="login-card" style={{ width: 'min(560px, 94%)', margin: '24px 0' }}>
         <img className="brand-logo login-logo" src={logo} alt="änshpäth Supplier" />
         <div className="wizard-steps">{STEPS.map((s, i) => <span key={s} className={i <= step ? 'on' : ''} />)}</div>
         <div>
-          <span className="small muted">Step {step + 1} of 4 · +91 {f.phone}</span>
+          <span className="small muted">Step {step + 1} of 4, +91 {phone}</span>
           <h2>{STEPS[step]}</h2>
         </div>
 
         {step === 0 && (
           <>
-            <Field label="What does your business do?" error={err('type')}>
+            <Field group label="What does your business do?" error={err('type')}>
               <div className="choice-grid">
                 {PARTNER_TYPES.map((t) => (
-                  <button type="button" key={t.type} className={`choice ${f.type === t.type ? 'on' : ''}`} onClick={() => setF((x) => ({ ...x, type: t.type, categories: [...new Set([...x.categories, ...t.categories])] }))}>
+                  <button type="button" key={t.type} aria-pressed={f.type === t.type} className={`choice ${f.type === t.type ? 'on' : ''}`} onClick={() => setF((x) => ({ ...x, type: t.type, categories: [...new Set([...x.categories, ...t.categories])] }))}>
                     {t.type}
                   </button>
                 ))}
               </div>
             </Field>
-            <Field label="Categories you serve (pick all that apply)" error={err('categories')}>
+            <Field group label="Categories you serve (pick all that apply)" error={err('categories')}>
               <div className="choice-grid">
-                {CATEGORIES.filter((c) => c.id !== 'accessories').map((c) => (
-                  <button type="button" key={c.id} className={`choice ${f.categories.includes(c.id) ? 'on' : ''}`} onClick={() => toggleCat(c.id)}>
-                    <span>{f.categories.includes(c.id) ? '✓ ' : ''}{c.name}</span>
+                {CATEGORIES.map((c) => (
+                  <button type="button" key={c.id} aria-pressed={f.categories.includes(c.id)} className={`choice ${f.categories.includes(c.id) ? 'on' : ''}`} onClick={() => toggleCat(c.id)}>
+                    <span>{c.name}</span>
                     <small>{c.description}</small>
                   </button>
                 ))}
@@ -151,7 +156,7 @@ export function RegisterPage() {
           <div className="stack">
             {docs.map((d) => (
               <div key={d.id}>
-                <FilePick label={`${d.name}${d.required ? '' : ' (optional)'}`} accept="image/*,application/pdf" file={f.documents[d.id]} onPick={(name) => set('documents', { ...f.documents, [d.id]: name })} hint="Photo or PDF" />
+                <FilePick label={`${d.name}${d.required ? '' : ' (optional)'}`} accept="image/*,application/pdf" file={f.documents[d.id]?.name} onPick={async (file) => { const up = await upload(file); if (up) setF((x) => ({ ...x, documents: { ...x.documents, [d.id]: { id: up.id, name: up.name } } })); }} hint="Photo or PDF" />
                 {err(d.id) && <span className="error small">{err(d.id)}</span>}
               </div>
             ))}
@@ -172,8 +177,9 @@ export function RegisterPage() {
         )}
 
         {tried && !ok && <span className="error">Please fix the marked fields.</span>}
+        {fail && <span className="error">{fail}</span>}
         <div className="row gap">
-          <button className="btn ghost" onClick={() => (step ? setStep(step - 1) : nav('/login'))}>Back</button>
+          <button className="btn ghost" onClick={() => { if (step) setStep(step - 1); else { logout(); nav('/login'); } }}>Back</button>
           <div className="grow" />
           <button className="btn primary" disabled={busy} onClick={next}>{step < 3 ? 'Next' : busy ? 'Submitting…' : 'Submit for approval'}</button>
         </div>

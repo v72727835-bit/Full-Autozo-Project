@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDb } from '../services/db';
 import { logout, removeCategory, requestCategory, updateProfile, uploadDocument } from '../services/partner.service';
-import { CATEGORIES, categoryName } from '../mocks/data';
+import { CATEGORIES, categoryName } from '../data/lists';
 import { date } from '../lib';
 import { Icon } from '../components/Icon';
 import { Badge, Card, Field, FilePick, KV, PageHeader } from '../components/ui';
@@ -40,7 +40,7 @@ export function ProfilePage() {
             ['City', `${p.city} ${p.pincode}`],
             ['Rating', p.ratingCount ? `★ ${p.rating} (${p.ratingCount})` : 'Not given'],
           ]} />
-          {p.whiteLabelId && <p className="small muted" style={{ marginTop: 12 }}>You also run your own white-label store ({p.whiteLabelId}); it is set up from the Autozo admin.</p>}
+          {p.whiteLabelId && <p className="small muted" style={{ marginTop: 12 }}>You also run your own white-label store ({p.whiteLabelId}). Log in to it with the same mobile number.</p>}
         </Card>
 
         <Card title="Service area & specialist">
@@ -57,7 +57,7 @@ export function ProfilePage() {
             )}
             <Field label="Shop / office address"><input className="input" value={address} onChange={(e) => { setAddress(e.target.value); setSaved(false); }} /></Field>
             <div className="row gap">
-              <button className="btn primary" disabled={!dirty} onClick={() => { updateProfile({ serviceRadiusKm: radius, specialist: specialist.trim() || undefined, address }); setSaved(true); }}>Save</button>
+              <button className="btn primary" disabled={!dirty} onClick={async () => setSaved((await updateProfile({ serviceRadiusKm: radius, specialist: specialist.trim(), address })).ok)}>Save</button>
               {saved && <span className="success">Saved</span>}
             </div>
           </div>
@@ -65,9 +65,9 @@ export function ProfilePage() {
       </div>
 
       <Card title="Categories">
-        <p className="small muted" style={{ marginTop: 0 }}>Adding a category needs Autozo approval. You get requests only in the categories marked active.</p>
+        <p className="small muted" style={{ marginTop: 0 }}>Adding a category needs our approval. You get requests only in the categories marked active.</p>
         <div className="choice-grid">
-          {CATEGORIES.filter((c) => c.id !== 'accessories').map((c) => {
+          {CATEGORIES.map((c) => {
             const on = p.categories.includes(c.id);
             const wait = pending.includes(c.id);
             return (
@@ -89,7 +89,7 @@ export function ProfilePage() {
           {p.documents.map((d) => (
             <div key={d.id} className="row gap">
               <div className="grow">
-                <FilePick label={`${d.name}${d.required ? '' : ' (optional)'}`} accept="image/*,application/pdf" file={d.file} onPick={(n) => uploadDocument(d.id, n)} hint={d.status === 'Missing' ? 'Not uploaded' : undefined} />
+                <FilePick label={`${d.name}${d.required ? '' : ' (optional)'}`} accept="image/*,application/pdf" file={d.file} onPick={(f) => uploadDocument(d.id, f)} hint={d.status === 'Missing' ? 'Not uploaded' : undefined} />
               </div>
               <Badge value={d.status} />
             </div>

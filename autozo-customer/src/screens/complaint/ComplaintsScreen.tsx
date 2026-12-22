@@ -7,6 +7,7 @@ import {
   Card,
   ComplaintBadge,
   EmptyState,
+  ErrorState,
   Header,
   Screen,
   SkeletonBlock,
@@ -14,13 +15,21 @@ import {
 import { colors, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { listComplaints } from '../../services/marketplace.service';
-import { categoryById } from '../../mocks/catalog';
+import { categoryById } from '../../data/catalog';
 import { Complaint } from '../../types/models';
 import { timeAgo } from '../../utils/format';
 
 export function ComplaintsScreen({ navigation }: ScreenProps<'Complaints'>) {
   const [items, setItems] = useState<Complaint[] | null>(null);
-  const load = useCallback(async () => setItems(await listComplaints()), []);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try {
+      setItems(await listComplaints());
+      setError(null);
+    } catch (e: any) {
+      setError(e?.message ?? 'Could not load complaints');
+    }
+  }, []);
   useFocusEffect(
     useCallback(() => {
       load();
@@ -40,7 +49,9 @@ export function ComplaintsScreen({ navigation }: ScreenProps<'Complaints'>) {
       onRefresh={load}
       refreshing={false}
     >
-      {items === null ? (
+      {error && !items ? (
+        <ErrorState message={error} onRetry={load} />
+      ) : items === null ? (
         <>
           <SkeletonBlock height={96} />
           <SkeletonBlock height={96} />

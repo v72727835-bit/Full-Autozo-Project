@@ -16,7 +16,7 @@ import {
 import { colors, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { getComplaint } from '../../services/marketplace.service';
-import { categoryById } from '../../mocks/catalog';
+import { categoryById } from '../../data/catalog';
 import { Complaint, ComplaintStatus } from '../../types/models';
 import { formatDateTime } from '../../utils/format';
 
@@ -144,6 +144,13 @@ export function ComplaintDetailScreen({
             <AppText variant="small" color={colors.textMuted}>
               {formatDateTime(u.at)}
             </AppText>
+            {u.url ? (
+              <Image
+                source={{ uri: u.url }}
+                style={styles.photo}
+                accessibilityLabel="Photo from our team"
+              />
+            ) : null}
           </View>
         </View>
       ))}

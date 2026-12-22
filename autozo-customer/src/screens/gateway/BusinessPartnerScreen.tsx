@@ -1,16 +1,9 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import {
-  AppText,
-  Button,
-  Card,
-  Header,
-  Icon,
-  InfoBanner,
-  Screen,
-} from '../../components';
+import { Linking, StyleSheet, View } from 'react-native';
+import { AppText, Button, Card, Header, Icon, Screen } from '../../components';
 import { colors, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
+import { ENV } from '../../config/env';
 
 const TYPES = [
   {
@@ -59,27 +52,28 @@ export function BusinessPartnerScreen({
     <Screen
       header={<Header title="Business Partner" />}
       footer={
-        <Button
-          title="Continue as customer"
-          variant="outline"
-          onPress={() => navigation.replace('Main', { screen: 'Home' })}
-        />
+        <View style={styles.foot}>
+          <Button
+            title="Register my business"
+            icon="open-outline"
+            onPress={() => Linking.openURL(ENV.PARTNER_URL)}
+          />
+          <Button
+            title="Continue as customer"
+            variant="ghost"
+            onPress={() => navigation.replace('Main', { screen: 'Home' })}
+          />
+        </View>
       }
     >
       <View style={styles.hero}>
         <AppText variant="h1" color={colors.onPartner} style={styles.heroTitle}>
-          Grow your auto business with Autozo
+          Grow your auto business with us
         </AppText>
         <AppText variant="body" color={colors.onSelectedMuted}>
           Get inquiries from vehicle owners near you.
         </AppText>
       </View>
-
-      <InfoBanner
-        icon="time"
-        tone="warning"
-        text="The Business Partner app is being built next. Registration opens there, not in this customer app."
-      />
 
       <AppText variant="h2" style={styles.section}>
         Who can join
@@ -118,6 +112,7 @@ export function BusinessPartnerScreen({
 }
 
 const styles = StyleSheet.create({
+  foot: { gap: spacing.sm },
   hero: {
     borderRadius: radius.lg,
     padding: spacing.xl,

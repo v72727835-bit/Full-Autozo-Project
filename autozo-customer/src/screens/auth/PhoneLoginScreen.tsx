@@ -69,7 +69,7 @@ export function PhoneLoginScreen({ navigation }: ScreenProps<'PhoneLogin'>) {
         />
       </View>
       <AppText variant="small" color={colors.textMuted}>
-        By continuing you agree to Autozo's Terms of Use and Privacy Policy.
+        By continuing you agree to our Terms of Use and Privacy Policy.
       </AppText>
     </Screen>
   );

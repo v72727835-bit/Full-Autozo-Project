@@ -53,10 +53,12 @@ export interface RiderProfile {
   online: boolean;
   documents: RiderDocument[];
   bank: BankAccount;
+  /** Pay-on-delivery cash still to be handed in. */
+  cashInHand: number;
   joinedAt: string;
 }
 
-export type PaymentMethod = 'upi' | 'card' | 'netbanking' | 'cod';
+export type PaymentMethod = 'upi' | 'card' | 'netbanking' | 'online' | 'cod';
 
 /**
  * Rider steps for one delivery. Each step also moves the partner order
@@ -65,13 +67,13 @@ export type PaymentMethod = 'upi' | 'card' | 'netbanking' | 'cod';
  */
 export const JOB_FLOW = ['Accepted', 'AtPickup', 'PickedUp', 'AtDrop', 'Delivered'] as const;
 export type FlowStep = (typeof JOB_FLOW)[number];
-export type JobStatus = 'Offered' | FlowStep | 'Returned' | 'Missed' | 'Declined';
+export type JobStatus = 'Offered' | FlowStep | 'Returned' | 'Missed' | 'Declined' | 'Cancelled';
 
 export interface JobEvent {
   status: JobStatus;
   at: string;
   note?: string;
-  by: 'rider' | 'partner' | 'customer' | 'system';
+  by: 'rider' | 'partner' | 'store' | 'customer' | 'admin' | 'system';
 }
 
 export interface Stop {
@@ -103,8 +105,7 @@ export interface DeliveryJob {
   /** Cash to collect at the door for pay-on-delivery orders. */
   codAmount: number;
   cashCollected: boolean;
-  /** The customer reads this 4-digit code from the Autozo app at hand-over. */
-  deliveryOtp: string;
+  /** The customer reads a 4-digit code from their app at hand-over; the server checks it. */
   otpChecked: boolean;
   /** Battery jobs: bring the old battery back to the shop. */
   oldBatteryPickup?: boolean;
@@ -119,7 +120,7 @@ export interface DeliveryJob {
   rating?: number;
 }
 
-/** One-way alerts from Autozo (new job, payout, account...). */
+/** One-way alerts from the team (new job, payout, account...). */
 export interface Alert {
   id: string;
   type: 'job' | 'delivery' | 'payout' | 'account' | 'admin';
@@ -130,13 +131,13 @@ export interface Alert {
   link?: string;
 }
 
-/** Two-way chat with the customer or the shop on a job, or with Autozo support. */
+/** Two-way chat with the customer or the shop on a job, or with the team support. */
 export interface Conversation {
   id: string;
-  with: 'customer' | 'partner' | 'support';
+  with: 'customer' | 'partner' | 'store' | 'support';
   title: string;
   jobId?: string;
-  messages: { from: 'me' | 'them'; text: string; at: string }[];
+  messages: { from: 'me' | 'them' | 'system'; text: string; at: string }[];
   unread: number;
 }
 

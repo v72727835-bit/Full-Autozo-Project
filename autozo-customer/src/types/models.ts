@@ -6,6 +6,8 @@ export interface UserProfile {
   phone: string;
   name: string;
   email?: string;
+  /** true = no WhatsApp or SMS about bookings, only in the app. */
+  quiet?: boolean;
 }
 
 export interface GeoLocation {
@@ -38,8 +40,8 @@ export interface Vehicle {
   variant: string;
   year: number;
   fuel: FuelType;
-  engine: string;
-  transmission: 'Manual' | 'Automatic';
+  engine?: string;
+  transmission?: 'Manual' | 'Automatic';
   plateNumber?: string;
   vin?: string;
   color?: string;
@@ -62,7 +64,15 @@ export type CategoryId =
   | 'rto'
   | 'insurance'
   | 'warranty'
-  | 'accessories';
+  | 'accessories'
+  | 'finance'
+  | 'dealer';
+
+/** Paperwork services: they share one screen. */
+export type DocumentCategory = Extract<
+  CategoryId,
+  'rto' | 'insurance' | 'warranty' | 'finance' | 'dealer'
+>;
 
 export interface Category {
   id: CategoryId;
@@ -98,6 +108,8 @@ export interface CatalogItem {
   brands?: string[];
   durationMins?: number;
   note?: string;
+  /** How many shops near the customer sell it. Missing for common requests. */
+  shops?: number;
 }
 
 export interface Business {
@@ -145,6 +157,9 @@ export interface Inquiry {
   status: InquiryStatus;
   createdAt: string;
   quoteCount: number;
+  /** Partners the request went to. */
+  askedCount: number;
+  expiresAt: string;
 }
 
 /** Category status engine from the meeting: the same steps for every category. */
@@ -167,7 +182,20 @@ export interface OrderEvent {
 
 export type PaymentMethod = 'upi' | 'card' | 'netbanking' | 'cod';
 
-export interface Order {
+export interface MapPoint {
+  lat: number;
+  lng: number;
+}
+
+export interface Proof {
+  kind: string;
+  name: string;
+  at: string;
+  type?: 'photo' | 'video';
+  url?: string;
+}
+
+export interface Order extends MapPoint {
   id: string;
   inquiryId: string;
   categoryId: CategoryId;
@@ -182,7 +210,25 @@ export interface Order {
   timeline: OrderEvent[];
   paymentMethod?: PaymentMethod;
   deliveryOtp: string;
-  rider?: { name: string; phone: string; vehicle: string; rating: number };
+  /** `at` is the rider's live position, sent only while they carry this order. */
+  rider?: {
+    name: string;
+    phone: string;
+    vehicle: string;
+    rating: number;
+    at?: MapPoint;
+  };
+  paid: boolean;
+  businessPhone?: string;
+  businessAddress?: string;
+  gstin?: string;
+  proofs: Proof[];
+  refund?: {
+    status: string;
+    amount: number;
+    note?: string;
+    reference?: string;
+  };
   address: string;
   slot?: string;
   createdAt: string;
@@ -191,14 +237,25 @@ export interface Order {
 
 export interface AppNotification {
   id: string;
-  categoryId: CategoryId;
+  type?: string;
+  /** Missing for alerts that are not about one service, such as a refund. */
+  categoryId?: CategoryId;
   title: string;
   body: string;
-  status: OrderStatus | 'Quote' | 'Reminder';
+  status?: OrderStatus | 'Quote' | 'Reminder';
   orderId?: string;
   inquiryId?: string;
   at: string;
   read: boolean;
+}
+
+export interface Conversation {
+  id: string;
+  with: 'support' | 'partner';
+  title: string;
+  orderId?: string;
+  unread: number;
+  messages: ChatMessage[];
 }
 
 export interface ChatMessage {
@@ -220,5 +277,10 @@ export interface Complaint {
   photoUri?: string;
   status: ComplaintStatus;
   createdAt: string;
-  updates: { status: ComplaintStatus; at: string; note: string }[];
+  updates: {
+    status: ComplaintStatus;
+    at: string;
+    note: string;
+    url?: string;
+  }[];
 }
