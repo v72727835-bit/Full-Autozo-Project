@@ -1,19 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import {
-  AppText,
-  Button,
-  Header,
-  InfoBanner,
-  OtpInput,
-  Screen,
-} from '../../components';
+import { AppText, Button, Header, OtpInput, Screen } from '../../components';
 import { colors, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { formatPhone } from '../../utils/format';
 import { sendOtp, verifyOtp } from '../../services/auth.service';
 import { useAppStore } from '../../store/useAppStore';
-import { ENV } from '../../config/env';
 import { useT } from '../../i18n';
 
 const RESEND_SECONDS = 30;
@@ -42,8 +34,8 @@ export function VerifyOtpScreen({
     setError(null);
     try {
       const res = await verifyOtp(phone, value);
-      signIn(res.user, res.token);
-      // Root navigator moves to location setup automatically once signed in.
+      signIn({ id: '', phone, name: res.name ?? '' }, res.token);
+      // The root navigator moves on by itself once signed in.
     } catch (e: any) {
       setError(e?.message ?? 'Could not verify OTP');
       setCode('');
@@ -124,15 +116,6 @@ export function VerifyOtpScreen({
           </Pressable>
         )}
       </View>
-
-      {!ENV.USE_FIREBASE_OTP ? (
-        <InfoBanner
-          text={t(
-            'Demo mode: use OTP {otp}. Real Firebase OTP turns on in config.',
-            { otp: ENV.DEMO_OTP },
-          )}
-        />
-      ) : null}
     </Screen>
   );
 }

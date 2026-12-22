@@ -87,6 +87,13 @@ test('partner and rider register, and work only after the papers are approved', 
   await ok('/rider/do/setOnline', rider, { v: true });
 });
 
+test('part search finds what verified shops nearby really sell', async () => {
+  await ok('/partner/do/saveCatalogItem', partner, { id: '', kind: 'product', categoryId: 'spare_parts', name: 'Front brake pads', partNumber: '55810-M68P00', brand: 'Bosch', source: 'OES', price: 1450, stockQty: 3, active: true });
+  const at = `lat=${HERE.lat}&lng=${HERE.lng}`; const list = await ok(`/public/parts?q=55810m68&${at}`);
+  assert.equal(list.length, 1); assert.equal(list[0].priceFrom, 1450); assert.equal(list[0].shops, 1); assert.ok(!JSON.stringify(list).includes('Kashi Auto'));
+  assert.equal((await ok(`/public/parts?q=brake bosch&category=spare_parts`)).length, 1); assert.equal((await ok('/public/parts?q=brake&lat=12.97&lng=77.59')).length, 0);
+});
+
 test('files: private links are signed, foreign files and odd types are refused', async () => {
   const f = await upload('partner', partner); assert.equal((await fetch(base.replace('/api', '') + f.url)).status, 200);
   assert.equal((await fetch(`${base}/files/${f.id}`)).status, 404); assert.equal((await fetch(`${base}/files/${f.id}?e=99999999999&s=x`)).status, 404);

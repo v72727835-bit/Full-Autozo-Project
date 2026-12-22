@@ -13,31 +13,28 @@ import {
 } from '../../components';
 import { colors, radius, spacing } from '../../theme';
 import { RootStackParamList } from '../../navigation/types';
-import {
-  listNotifications,
-  markAllRead,
-} from '../../services/marketplace.service';
-import { CATEGORIES, categoryById } from '../../mocks/catalog';
+import { refresh, useLive } from '../../services/live';
+import { markAllRead } from '../../services/marketplace.service';
+import { CATEGORIES, categoryById } from '../../data/catalog';
 import { AppNotification, CategoryId } from '../../types/models';
 import { timeAgo } from '../../utils/format';
 
-/** Category-wise notifications for every status change (Received → … → Closed). */
+/** Every change on a request or booking, by service. */
 export function AlertsScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const [items, setItems] = useState<AppNotification[] | null>(null);
+  const items = useLive(s => s.state?.notifications ?? null);
   const [filter, setFilter] = useState<CategoryId | 'all'>('all');
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(async () => {
-    setItems(await listNotifications());
-  }, []);
+  const load = useCallback(() => refresh().catch(() => {}), []);
 
   useFocusEffect(
     useCallback(() => {
       load();
       return () => {
-        markAllRead();
+        if (useLive.getState().state?.notifications.some(n => !n.read))
+          markAllRead();
       };
     }, [load]),
   );
@@ -55,6 +52,8 @@ export function AlertsScreen() {
     if (n.orderId) navigation.navigate('OrderTracking', { orderId: n.orderId });
     else if (n.inquiryId)
       navigation.navigate('Quotes', { inquiryId: n.inquiryId });
+    else if (n.type === 'chat')
+      navigation.navigate('Chat', { title: 'Our support team' });
   };
 
   return (
@@ -100,7 +99,7 @@ export function AlertsScreen() {
       ) : shown.length ? (
         shown.map(n => {
           const tone = statusTone(n.status);
-          const c = categoryById(n.categoryId);
+          const c = n.categoryId ? categoryById(n.categoryId) : null;
           return (
             <Pressable
               key={n.id}
@@ -113,7 +112,11 @@ export function AlertsScreen() {
               accessibilityRole="button"
             >
               <View style={[styles.icon, { backgroundColor: tone.bg }]}>
-                <Icon name={c.icon} size={20} color={tone.fg} />
+                <Icon
+                  name={c?.icon ?? 'chatbubble-ellipses'}
+                  size={20}
+                  color={tone.fg}
+                />
               </View>
               <View style={styles.flex}>
                 <View style={styles.row}>
@@ -131,13 +134,15 @@ export function AlertsScreen() {
                 <AppText variant="small" color={colors.textSecondary}>
                   {n.body}
                 </AppText>
-                <AppText
-                  variant="caption"
-                  color={colors.textMuted}
-                  style={styles.cat}
-                >
-                  {c.name}
-                </AppText>
+                {c ? (
+                  <AppText
+                    variant="caption"
+                    color={colors.textMuted}
+                    style={styles.cat}
+                  >
+                    {c.name}
+                  </AppText>
+                ) : null}
               </View>
               {!n.read ? <View style={styles.dot} /> : null}
             </Pressable>

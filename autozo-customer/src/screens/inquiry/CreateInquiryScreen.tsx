@@ -13,11 +13,11 @@ import {
 } from '../../components';
 import { colors, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
-import { categoryById } from '../../mocks/catalog';
+import { categoryById } from '../../data/catalog';
 import { useAppStore, useDefaultVehicle } from '../../store/useAppStore';
 import { CatalogItem, Inquiry } from '../../types/models';
 import { createInquiry } from '../../services/marketplace.service';
-import { formatRange } from '../../utils/format';
+import { priceText } from '../../utils/format';
 import { useT } from '../../i18n';
 
 const FULFILMENT: Record<
@@ -86,6 +86,7 @@ export function CreateInquiryScreen({
         items,
         note: note.trim() || undefined,
         fulfilment,
+        location,
       });
       navigation.replace('Quotes', { inquiryId: inq.id });
     } catch (e: any) {
@@ -153,9 +154,11 @@ export function CreateInquiryScreen({
         <View key={it.id} style={styles.item}>
           <View style={styles.flex}>
             <AppText variant="bodyStrong">{it.name}</AppText>
-            <AppText variant="small" color={colors.textSecondary}>
-              Market price {formatRange(it.priceFrom, it.priceTo)}
-            </AppText>
+            {it.priceFrom ? (
+              <AppText variant="small" color={colors.textSecondary}>
+                {t('In shops near you: {price}', { price: priceText(it) })}
+              </AppText>
+            ) : null}
           </View>
           <Pressable
             onPress={() => setItems(list => list.filter(x => x.id !== it.id))}
@@ -234,7 +237,7 @@ export function CreateInquiryScreen({
           color={colors.textSecondary}
           style={styles.flex}
         >
-          {t('Partners within 5–50 km of {place} will get this request.', {
+          {t('Shops that serve {place} will get this request.', {
             place: location
               ? `${location.area || location.city} (${location.pincode})`
               : t('your location'),

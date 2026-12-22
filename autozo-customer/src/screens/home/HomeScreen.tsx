@@ -1,6 +1,5 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -18,9 +17,10 @@ import {
 import { colors, radius, spacing } from '../../theme';
 import { RootStackParamList, TabParamList } from '../../navigation/types';
 import { useAppStore, useDefaultVehicle } from '../../store/useAppStore';
-import { CATEGORIES, categoryById } from '../../mocks/catalog';
-import { Category, Order, SearchMode } from '../../types/models';
-import { listOrders, unreadCount } from '../../services/marketplace.service';
+import { categoryById } from '../../data/catalog';
+import { Category, SearchMode } from '../../types/models';
+import { refresh, useCategories, useLive } from '../../services/live';
+import { openCategory as goToCategory } from '../../navigation/openCategory';
 import { formatINR } from '../../utils/format';
 import { useT } from '../../i18n';
 
@@ -55,35 +55,17 @@ export function HomeScreen({ navigation }: Props) {
   const user = useAppStore(s => s.user);
   const location = useAppStore(s => s.location);
   const vehicle = useDefaultVehicle();
-  const [active, setActive] = useState<Order[]>([]);
-  const [unread, setUnread] = useState(0);
+  const live = useLive(s => s.state);
+  const categories = useCategories();
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(async () => {
-    const orders = await listOrders();
-    setActive(
-      orders
-        .filter(o => !['Closed', 'Cancelled'].includes(o.status))
-        .slice(0, 2),
-    );
-    setUnread(unreadCount());
-  }, []);
+  const active = (live?.orders ?? [])
+    .filter(o => !['Completed', 'Closed', 'Cancelled'].includes(o.status))
+    .slice(0, 2);
+  const unread = (live?.notifications ?? []).filter(n => !n.read).length;
 
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [load]),
-  );
-
-  const openCategory = (c: Category) => {
-    if (c.id === 'towing') return navigation.navigate('Roadside');
-    if (c.id === 'rto' || c.id === 'insurance' || c.id === 'warranty')
-      return navigation.navigate('DocumentService', { categoryId: c.id });
-    navigation.navigate('Category', {
-      categoryId: c.id,
-      vehicle: vehicle ?? undefined,
-    });
-  };
+  const load = () => refresh().catch(() => {});
+  const openCategory = (c: Category) => goToCategory(navigation, c, vehicle);
 
   const firstName = user?.name?.split(' ')[0];
 
@@ -210,7 +192,7 @@ export function HomeScreen({ navigation }: Props) {
 
       <SectionHeader title="All services" />
       <Card style={styles.grid}>
-        {CATEGORIES.map(c => (
+        {categories.map(c => (
           <CategoryTile
             key={c.id}
             category={c}

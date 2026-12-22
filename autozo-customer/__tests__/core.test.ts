@@ -4,18 +4,11 @@ import {
   isValidPlate,
   isValidVin,
 } from '../src/utils/validators';
-import { formatINR, formatPlate } from '../src/utils/format';
-import { lookupByPlate, lookupByVin } from '../src/services/vehicle.service';
-import {
-  bookQuote,
-  createInquiry,
-  getOrder,
-  getQuotes,
-  payOrder,
-} from '../src/services/marketplace.service';
-import { CATALOG } from '../src/mocks/catalog';
-
-jest.setTimeout(20000);
+import { formatINR, formatPlate, priceText } from '../src/utils/format';
+import { freeSlots, SLOT_DAYS } from '../src/utils/slots';
+import { toPixels, zoomFor } from '../src/components/LiveMap';
+import { translate } from '../src/i18n';
+import { hi } from '../src/i18n/hi';
 
 describe('validators', () => {
   it('checks Indian mobile numbers, pincodes, plates and VINs', () => {
@@ -37,43 +30,46 @@ describe('format', () => {
     expect(formatPlate('mh12ab1234')).toBe('MH 12 AB 1234');
     expect(formatINR(125000)).toContain('1,25,000');
   });
-});
-
-describe('vehicle lookup', () => {
-  it('decodes a known plate and VIN', async () => {
-    const byPlate = await lookupByPlate('MH12AB1234');
-    expect(byPlate.model).toBe('Swift');
-    const byVin = await lookupByVin('MAT627301PLK12345');
-    expect(byVin.model).toBe('Nexon');
-  });
-  it('rejects bad input', async () => {
-    await expect(lookupByPlate('XX')).rejects.toThrow();
+  it('shows no price when no shop gave one', () => {
+    expect(priceText({ priceFrom: 0, priceTo: 0 })).toBe('');
+    expect(priceText({ priceFrom: 500, priceTo: 500 })).toBe('₹500');
   });
 });
 
-describe('inquiry → quotes → booking → payment', () => {
-  it('runs the full customer flow', async () => {
-    const vehicle = await lookupByPlate('MH12AB1234');
-    const items = CATALOG.filter(i => i.categoryId === 'spare_parts').slice(
-      0,
-      2,
+describe('visit times', () => {
+  it('leaves out times of today that already started', () => {
+    const now = new Date(2026, 11, 22, 15, 10);
+    expect(freeSlots(now, now)).toEqual(['4 to 6 PM', '6 to 8 PM']);
+    expect(freeSlots(SLOT_DAYS(now)[1].date, now)).toHaveLength(5);
+  });
+});
+
+describe('live map', () => {
+  it('fits both points and keeps north up', () => {
+    const rider = { lat: 25.31, lng: 83.01 };
+    const home = { lat: 25.33, lng: 83.02 };
+    const z = zoomFor(rider, home, 340, 220);
+    const a = toPixels(rider, z);
+    const b = toPixels(home, z);
+    expect(a.y).toBeGreaterThan(b.y);
+    expect(Math.abs(a.x - b.x)).toBeLessThan(340);
+    expect(Math.abs(a.y - b.y)).toBeLessThan(220);
+    expect(z).toBeGreaterThanOrEqual(12);
+  });
+});
+
+describe('hindi', () => {
+  it('translates with placeholders and falls back to English', () => {
+    expect(translate('Search by {x}', 'hi', { x: 'VIN' })).toBe('VIN से खोजें');
+    expect(translate('Not in dictionary', 'hi')).toBe('Not in dictionary');
+    expect(translate('Search by {x}', 'en', { x: 'VIN' })).toBe(
+      'Search by VIN',
     );
-    const inq = await createInquiry({
-      categoryId: 'spare_parts',
-      vehicle,
-      items,
-      fulfilment: 'delivery',
-    });
-    const { quotes } = await getQuotes(inq.id);
-    expect(quotes.length).toBeGreaterThan(1);
-    const order = await bookQuote({
-      quote: quotes[0],
-      address: 'Test address',
-    });
-    expect(order.status).toBe('PaymentPending');
-    expect(order.total).toBe(order.subtotal + order.gst + order.deliveryFee);
-    expect(order.items.reduce((s, i) => s + i.price, 0)).toBe(order.subtotal);
-    await payOrder(order.id, 'upi');
-    expect((await getOrder(order.id)).status).toBe('Paid');
+  });
+  it('keeps every placeholder in each Hindi line', () => {
+    for (const [en, h] of Object.entries(hi)) {
+      const ph = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
+      expect([en, ph(h)]).toEqual([en, ph(en)]);
+    }
   });
 });

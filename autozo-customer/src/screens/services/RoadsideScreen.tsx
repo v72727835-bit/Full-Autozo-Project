@@ -11,7 +11,7 @@ import {
 } from '../../components';
 import { colors, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
-import { ROADSIDE_PROBLEMS } from '../../mocks/catalog';
+import { ROADSIDE_PROBLEMS } from '../../data/catalog';
 import { useAppStore, useDefaultVehicle } from '../../store/useAppStore';
 import { createInquiry } from '../../services/marketplace.service';
 import { detectLocation } from '../../services/location.service';
@@ -55,6 +55,7 @@ export function RoadsideScreen({ navigation }: ScreenProps<'Roadside'>) {
         items: [],
         note: `${label}${landmark ? `, Near ${landmark}` : ''}`,
         fulfilment: 'at_location',
+        location: saved,
       });
       navigation.replace('Quotes', { inquiryId: inq.id });
     } catch (e: any) {
@@ -139,8 +140,8 @@ export function RoadsideScreen({ navigation }: ScreenProps<'Roadside'>) {
           </AppText>
           <AppText variant="small" color={colors.textSecondary}>
             {saved?.source === 'gps'
-              ? 'From GPS'
-              : 'From pincode, tap refresh for exact GPS'}
+              ? 'Your exact spot from GPS'
+              : 'Only the pincode. Tap Refresh so the helper finds your exact spot.'}
           </AppText>
         </View>
         <Button

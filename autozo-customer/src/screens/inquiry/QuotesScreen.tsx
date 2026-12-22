@@ -1,5 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import {
   AppText,
   Button,
@@ -17,10 +24,11 @@ import {
 import { colors, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import {
+  cancelInquiry,
   getQuotes,
   markInquiryAbandoned,
 } from '../../services/marketplace.service';
-import { categoryById } from '../../mocks/catalog';
+import { categoryById } from '../../data/catalog';
 import { PartSource, Quote, StockStatus } from '../../types/models';
 import { useT } from '../../i18n';
 import { useAsync } from '../../utils/useAsync';
@@ -40,13 +48,23 @@ const total = (q: Quote) => q.price + q.deliveryFee;
 export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
   const t = useT();
   const { inquiryId } = route.params;
-  const { data, loading, error, reload } = useAsync(
+  const { data, loading, error, reload, silentReload } = useAsync(
     () => getQuotes(inquiryId),
     [inquiryId],
   );
   const [sort, setSort] = useState<Sort>('price');
+  const check = useRef(silentReload);
+  check.current = silentReload;
 
-  // Client asked: if the customer leaves without booking, vendors still get an alert.
+  // Quotes come in one by one, so keep looking while the screen is open.
+  useFocusEffect(
+    useCallback(() => {
+      const timer = setInterval(() => check.current(), 5000);
+      return () => clearInterval(timer);
+    }, []),
+  );
+
+  // If the customer leaves without booking, the partners still get an alert.
   useEffect(
     () =>
       navigation.addListener('beforeRemove', () =>
@@ -69,7 +87,7 @@ export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
   if (loading)
     return (
       <Screen header={<Header title="Quotes" />} scroll={false}>
-        <LoadingState label="Asking partners near you…" />
+        <LoadingState label="Loading your request…" />
       </Screen>
     );
   if (error || !data)
@@ -85,6 +103,24 @@ export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
   const max = Math.max(...prices);
   const cheapestId = available.find(q => total(q) === min)?.id;
   const category = categoryById(data.inquiry.categoryId);
+  const open = ['Sent', 'Quoted'].includes(data.inquiry.status);
+
+  const askCancel = () =>
+    Alert.alert(t('Cancel this request?'), undefined, [
+      { text: t('Keep'), style: 'cancel' },
+      {
+        text: t('Cancel request'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await cancelInquiry(inquiryId);
+            navigation.navigate('Main', { screen: 'Home' });
+          } catch (e: any) {
+            Alert.alert(t('Could not cancel'), t(e?.message ?? ''));
+          }
+        },
+      },
+    ]);
 
   return (
     <Screen
@@ -100,17 +136,21 @@ export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
         <>
           <View style={styles.summary}>
             <AppText variant="small" color={colors.textSecondary}>
-              {t('{n} quotes received', { n: data.quotes.length })}
+              {data.quotes.length === 1
+                ? t('1 quote received')
+                : t('{n} quotes received', { n: data.quotes.length })}
             </AppText>
             <View style={styles.sumRow}>
               <AppText variant="hero">{formatINR(min)}</AppText>
-              <AppText
-                variant="bodyStrong"
-                color={colors.textSecondary}
-                style={styles.sumTo}
-              >
-                {t('to {amount}', { amount: formatINR(max) })}
-              </AppText>
+              {max > min ? (
+                <AppText
+                  variant="bodyStrong"
+                  color={colors.textSecondary}
+                  style={styles.sumTo}
+                >
+                  {t('to {amount}', { amount: formatINR(max) })}
+                </AppText>
+              ) : null}
             </View>
             {max > min ? (
               <View style={styles.save}>
@@ -144,7 +184,8 @@ export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
             <QuoteCard
               key={q.id}
               quote={q}
-              cheapest={q.id === cheapestId}
+              cheapest={q.id === cheapestId && available.length > 1}
+              open={open}
               onBook={() =>
                 navigation.navigate('Checkout', {
                   quote: q,
@@ -156,13 +197,34 @@ export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
         </>
       ) : (
         <EmptyState
-          icon="hourglass-outline"
-          title="Waiting for quotes"
-          body="Partners near you are checking. We will notify you as soon as a quote arrives."
-          action="Refresh"
-          onAction={reload}
+          icon={open ? 'hourglass-outline' : 'time-outline'}
+          title={
+            open
+              ? data.inquiry.askedCount
+                ? 'Waiting for quotes'
+                : 'No shop near you yet'
+              : 'This request is closed'
+          }
+          body={
+            open
+              ? data.inquiry.askedCount
+                ? t(
+                    '{n} partners near you have your request. Prices show here as they reply, and you get an alert.',
+                    { n: data.inquiry.askedCount },
+                  )
+                : 'We have no partner for this work in your area. Our team can see your request and is looking for one.'
+              : 'No price came in time. You can send the request again.'
+          }
         />
       )}
+      {open ? (
+        <Button
+          title="Cancel request"
+          variant="ghost"
+          onPress={askCancel}
+          style={styles.cancel}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -170,10 +232,12 @@ export function QuotesScreen({ route, navigation }: ScreenProps<'Quotes'>) {
 function QuoteCard({
   quote,
   cheapest,
+  open,
   onBook,
 }: {
   quote: Quote;
   cheapest: boolean;
+  open: boolean;
   onBook: () => void;
 }) {
   const t = useT();
@@ -211,18 +275,28 @@ function QuoteCard({
             {b.specialist ?? b.type}, {b.distanceKm} km
           </AppText>
           <View style={styles.rating}>
-            <RatingStars value={b.rating} size={13} />
-            <AppText variant="small" color={colors.textSecondary}>
-              {b.rating} ({b.reviews})
-            </AppText>
+            {b.reviews ? (
+              <>
+                <RatingStars value={b.rating} size={13} />
+                <AppText variant="small" color={colors.textSecondary}>
+                  {b.rating} ({b.reviews})
+                </AppText>
+              </>
+            ) : (
+              <AppText variant="small" color={colors.textSecondary}>
+                No ratings yet
+              </AppText>
+            )}
           </View>
         </View>
         <View style={styles.priceCol}>
           <AppText variant="h2">{formatINR(total(quote))}</AppText>
           <AppText variant="small" color={colors.textSecondary}>
             {quote.deliveryFee
-              ? t('incl. {fee} delivery', { fee: formatINR(quote.deliveryFee) })
-              : 'no extra fee'}
+              ? t('with {fee} delivery, GST extra', {
+                  fee: formatINR(quote.deliveryFee),
+                })
+              : 'GST extra'}
           </AppText>
         </View>
       </View>
@@ -273,10 +347,12 @@ function QuoteCard({
         </AppText>
       ) : null}
       <Button
-        title={outOfStock ? 'Out of stock' : 'Book this'}
+        title={
+          outOfStock ? 'Out of stock' : open ? 'Book this' : 'Request closed'
+        }
         size="md"
         variant={cheapest ? 'primary' : 'light'}
-        disabled={outOfStock}
+        disabled={outOfStock || !open}
         onPress={onBook}
         style={styles.book}
       />
@@ -323,6 +399,7 @@ function Fact({ icon, text }: { icon: string; text: string }) {
 }
 
 const styles = StyleSheet.create({
+  cancel: { marginTop: spacing.lg },
   summary: {
     marginTop: spacing.md,
   },

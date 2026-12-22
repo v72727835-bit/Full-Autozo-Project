@@ -102,7 +102,8 @@ export class App {
   /** Shows in the person's panel at once; `phone` also sends WhatsApp or SMS when those are set up. */
   notify(to: string, a: Omit<T.Alert, 'id' | 'to' | 'at' | 'read'>, phone?: string) {
     this.alerts.insert({ ...a, id: this.id('AL'), to, at: nowIso(), read: false });
-    if (phone) this.outbox.push({ phone, text: `${a.title}. ${a.body}` });
+    const quiet = to.startsWith('customer:') && this.customers.get(to.slice(9))?.quiet;
+    if (phone && !quiet) this.outbox.push({ phone, text: `${a.title}. ${a.body}` });
   }
   /** Sent after the database change is saved, so a slow SMS provider never blocks or undoes an order. */
   private outbox: { phone: string; text: string }[] = [];

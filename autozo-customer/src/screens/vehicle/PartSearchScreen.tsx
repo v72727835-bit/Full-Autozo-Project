@@ -16,14 +16,14 @@ import { colors, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import {
   POPULAR_SEARCHES,
-  SearchHit,
   SearchResult,
   searchCatalog,
 } from '../../services/catalog.service';
-import { categoryById } from '../../mocks/catalog';
-import { useDefaultVehicle } from '../../store/useAppStore';
-import { Category } from '../../types/models';
-import { formatRange } from '../../utils/format';
+import { categoryById } from '../../data/catalog';
+import { useAppStore, useDefaultVehicle } from '../../store/useAppStore';
+import { CatalogItem, Category } from '../../types/models';
+import { openCategory as goToCategory } from '../../navigation/openCategory';
+import { priceText } from '../../utils/format';
 import { useT } from '../../i18n';
 
 /** Search by part name, part number, part brand or service name. */
@@ -33,48 +33,56 @@ export function PartSearchScreen({
 }: ScreenProps<'PartSearch'>) {
   const t = useT();
   const vehicle = useDefaultVehicle();
+  const location = useAppStore(s => s.location);
   const [query, setQuery] = useState(route.params?.query ?? '');
   const [result, setResult] = useState<SearchResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Search as the user types, after a short pause.
   useEffect(() => {
     const q = query.trim();
     if (q.length < 2) {
       setResult(null);
+      setError(null);
+      setLoading(false);
       return;
     }
+    let stale = false;
     setLoading(true);
     const timer = setTimeout(async () => {
-      const r = await searchCatalog(q);
-      setResult(r);
-      setLoading(false);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [query]);
+      try {
+        const r = await searchCatalog(q, location);
+        if (!stale) {
+          setResult(r);
+          setError(null);
+        }
+      } catch (e: any) {
+        if (!stale) setError(e?.message ?? 'Could not search');
+      } finally {
+        if (!stale) setLoading(false);
+      }
+    }, 300);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [query, location]);
 
-  const openHit = (hit: SearchHit) => {
+  const openItem = (item: CatalogItem) => {
     if (!vehicle)
       return navigation.navigate('VehicleSearch', { mode: 'plate' });
     navigation.navigate('CreateInquiry', {
-      categoryId: hit.item.categoryId,
+      categoryId: item.categoryId,
       vehicle,
-      items: [hit.item],
-      note: hit.brand ? `${t('Brand')}: ${hit.brand}` : undefined,
+      items: [item],
+      note: item.brands?.[0] ? `${t('Brand')}: ${item.brands[0]}` : undefined,
     });
   };
 
-  const openCategory = (c: Category) => {
-    if (c.id === 'towing') return navigation.navigate('Roadside');
-    if (c.id === 'rto' || c.id === 'insurance' || c.id === 'warranty')
-      return navigation.navigate('DocumentService', { categoryId: c.id });
-    navigation.navigate('Category', {
-      categoryId: c.id,
-      vehicle: vehicle ?? undefined,
-    });
-  };
+  const openCategory = (c: Category) => goToCategory(navigation, c, vehicle);
 
-  const empty = result && !result.hits.length && !result.categories.length;
+  const empty = result && !result.items.length && !result.categories.length;
 
   return (
     <Screen header={<Header title="Search" />}>
@@ -108,7 +116,7 @@ export function PartSearchScreen({
           accessibilityLabel="Change vehicle"
         >
           <AppText variant="small" color={colors.textSecondary}>
-            Showing parts that fit
+            Searching for
           </AppText>
           <AppText variant="smallStrong" translate={false}>
             {vehicle.brand} {vehicle.model}
@@ -131,7 +139,7 @@ export function PartSearchScreen({
             color={colors.textSecondary}
             style={styles.flex}
           >
-            Add your vehicle to see only parts that fit it.
+            Add your vehicle, so shops can check what fits it.
           </AppText>
           <Icon name="chevron-forward" size={18} color={colors.textMuted} />
         </Card>
@@ -153,8 +161,7 @@ export function PartSearchScreen({
             ))}
           </View>
           <AppText variant="small" color={colors.textMuted} style={styles.tip}>
-            Tip: type a part number like 16510M68K00, a brand like Bosch, or a
-            service like AC service.
+            You can type a part number, a brand, or a service like AC service.
           </AppText>
         </>
       ) : null}
@@ -166,7 +173,13 @@ export function PartSearchScreen({
         </View>
       ) : null}
 
-      {empty ? (
+      {error ? (
+        <AppText variant="small" color={colors.danger} style={styles.section}>
+          {error}
+        </AppText>
+      ) : null}
+
+      {empty && !error ? (
         <EmptyState
           icon="search-outline"
           title="No match found"
@@ -200,72 +213,44 @@ export function PartSearchScreen({
         </>
       ) : null}
 
-      {result?.hits.length ? (
+      {result?.items.length ? (
         <>
           <AppText
             variant="caption"
             color={colors.textMuted}
             style={styles.groupTitle}
           >
-            {result.hits.length === 1
+            {result.items.length === 1
               ? t('1 result')
-              : t('{n} results', { n: result.hits.length })}
+              : t('{n} results', { n: result.items.length })}
           </AppText>
-          {result.hits.map(h => {
-            const c = categoryById(h.item.categoryId);
+          {result.items.map(item => {
+            const c = categoryById(item.categoryId);
             return (
               <Card
-                key={h.item.id + (h.brand ?? '')}
+                key={item.id}
                 style={styles.row}
-                onPress={() => openHit(h)}
-                accessibilityLabel={`${h.item.name}, ${t('Get quotes')}`}
+                onPress={() => openItem(item)}
+                accessibilityLabel={`${item.name}, ${t('Get quotes')}`}
               >
                 <View style={[styles.icon, { backgroundColor: c.tint }]}>
                   <Icon name={c.icon} size={20} color={colors.text} />
                 </View>
                 <View style={styles.flex}>
-                  <AppText variant="bodyStrong">{h.item.name}</AppText>
+                  <AppText variant="bodyStrong">{item.name}</AppText>
                   <AppText
                     variant="small"
                     color={colors.textSecondary}
                     translate={false}
                   >
-                    {t(c.short)},{' '}
-                    {formatRange(h.item.priceFrom, h.item.priceTo)}
+                    {[
+                      priceText(item) || t(c.short),
+                      item.brands?.[0],
+                      item.partNumber,
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
                   </AppText>
-                  <View style={styles.tags}>
-                    {h.item.partNumber ? (
-                      <View
-                        style={[
-                          styles.tag,
-                          h.matchedBy === 'partNumber' && styles.tagOn,
-                        ]}
-                      >
-                        <AppText
-                          variant="caption"
-                          color={
-                            h.matchedBy === 'partNumber'
-                              ? colors.onSelected
-                              : colors.textSecondary
-                          }
-                          translate={false}
-                        >
-                          {h.item.partNumber}
-                        </AppText>
-                      </View>
-                    ) : null}
-                    {h.brand ? (
-                      <View style={[styles.tag, styles.tagOn]}>
-                        <AppText
-                          variant="caption"
-                          color={colors.onSelected}
-                          translate={false}
-                        >
-                          {h.brand}
-                        </AppText>
-                      </View>
-                    ) : null}
-                  </View>
                 </View>
                 <View style={styles.cta}>
                   <AppText variant="smallStrong" color={colors.link}>
@@ -308,15 +293,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  tag: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
-    paddingHorizontal: 8,
-    height: 22,
-    justifyContent: 'center',
-  },
-  tagOn: { backgroundColor: colors.selected, borderColor: colors.selected },
   cta: { alignSelf: 'center' },
 });

@@ -6,7 +6,7 @@ import { adminActions, adminState } from './admin';
 import { App, Ctx } from './app';
 import * as auth from './auth';
 import type { Panel } from './auth';
-import { customerActions, customerState, shopActions, shopState } from './customer';
+import { customerActions, customerState, searchParts, shopActions, shopState } from './customer';
 import { AppError, nowIso } from './db';
 import { partnerActions, partnerRegister, partnerState, registerPartner } from './partner';
 import { registerRider, riderActions, riderRegister, riderState } from './rider';
@@ -44,7 +44,7 @@ export function makeHttp(app: App) {
   web.set('trust proxy', 'loopback');
   const actions: Record<Panel, Actions> = { admin: adminActions(app), partner: partnerActions(app), rider: riderActions(app), store: storeActions(app), customer: customerActions(app), shop: shopActions(app) };
   const states: Record<Panel, (c: Ctx) => unknown> = { admin: (c) => adminState(app, c), partner: (c) => partnerState(app, c), rider: (c) => riderState(app, c), store: (c) => storeState(app, c), customer: (c) => customerState(app, c), shop: (c) => shopState(app, c) };
-  const perIpOtp = limiter(20, 60); const perIpLogin = limiter(30, 15); const perIpVehicle = limiter(15, 60); const perUser = limiter(300, 1); const perUserFiles = limiter(60, 60);
+  const perIpOtp = limiter(20, 60); const perIpLogin = limiter(30, 15); const perIpVehicle = limiter(15, 60); const perIpParts = limiter(120, 1); const perUser = limiter(300, 1); const perUserFiles = limiter(60, 60);
 
   web.use((req, res, next) => {
     const t = performance.now();
@@ -83,6 +83,7 @@ export function makeHttp(app: App) {
   }));
   web.get('/api/public/store/:slug/icon.svg', run((req, res) => { const s = app.stores.one({ slug: String(req.params.slug) }); if (!s) throw new AppError('Store not found', 404); const t = s.logoText.replace(/[^\p{L}\p{N}]/gu, ''); res.type('image/svg+xml').send(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="${s.logoColor}"/><text x="256" y="330" font-family="sans-serif" font-weight="700" font-size="${t.length > 2 ? 170 : 220}" fill="#fff" text-anchor="middle">${t}</text></svg>`); }));
   web.get('/api/public/vehicle', run((req) => { perIpVehicle(ip(req)); const q = z.object({ plate: z.string().max(20).optional(), vin: z.string().max(20).optional() }).parse(req.query); return lookupVehicle(app, q); }));
+  web.get('/api/public/parts', run((req) => { perIpParts(ip(req)); return searchParts(app, z.object({ q: z.string().trim().max(80).optional(), category: z.string().max(40).optional(), lat: z.coerce.number().optional(), lng: z.coerce.number().optional() }).parse(req.query)); }));
   web.get('/api/paid', (_req, res) => void res.type('html').send('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payment</title><body style="font:16px/1.5 system-ui;margin:0;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px;box-sizing:border-box"><div><h1 style="font-size:22px">You can go back to the app</h1><p>The app checks the payment with the bank and shows the result.</p></div>'));
 
   /* ---- login ---- */

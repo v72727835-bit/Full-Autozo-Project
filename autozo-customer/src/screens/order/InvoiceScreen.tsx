@@ -12,12 +12,14 @@ import {
 import { colors, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { getOrder } from '../../services/marketplace.service';
-import { categoryById } from '../../mocks/catalog';
+import { categoryById } from '../../data/catalog';
 import { useAsync } from '../../utils/useAsync';
+import { useT } from '../../i18n';
 import { formatDateTime, formatINR, formatPlate } from '../../utils/format';
 
-/** GST invoice view. Production: download the PDF the backend already generates. */
+/** Bill of one booking, in the name of the shop that did the work. */
 export function InvoiceScreen({ route }: ScreenProps<'Invoice'>) {
+  const t = useT();
   const {
     data: o,
     loading,
@@ -39,9 +41,16 @@ export function InvoiceScreen({ route }: ScreenProps<'Invoice'>) {
 
   const share = () =>
     Share.share({
-      message: `Autozo invoice ${o.id}\n${o.business.name}\nTotal ${formatINR(
-        o.total,
-      )} (incl. GST ${formatINR(o.gst)})`,
+      message: [
+        `${t('Invoice')} ${o.id}, ${formatDateTime(o.createdAt)}`,
+        o.business.name,
+        o.gstin ? `GSTIN ${o.gstin}` : '',
+        ...o.items.map(i => `${i.name} x ${i.qty}: ${formatINR(i.price)}`),
+        `GST: ${formatINR(o.gst)}`,
+        `${t('Total')}: ${formatINR(o.total)}`,
+      ]
+        .filter(Boolean)
+        .join('\n'),
     });
 
   return (
@@ -60,10 +69,7 @@ export function InvoiceScreen({ route }: ScreenProps<'Invoice'>) {
         <View style={styles.head}>
           <View>
             <AppText variant="h2" color={colors.text}>
-              AUTOZO
-            </AppText>
-            <AppText variant="small" color={colors.textSecondary}>
-              Tax invoice
+              {o.gstin ? 'Tax invoice' : 'Bill'}
             </AppText>
           </View>
           <View style={styles.right}>
@@ -82,8 +88,13 @@ export function InvoiceScreen({ route }: ScreenProps<'Invoice'>) {
         <AppText variant="bodyStrong" color={colors.text}>
           {o.business.name}
         </AppText>
+        {o.businessAddress ? (
+          <AppText variant="small" color={colors.textSecondary}>
+            {o.businessAddress}
+          </AppText>
+        ) : null}
         <AppText variant="small" color={colors.textSecondary}>
-          GSTIN: shown once partner KYC is live
+          {o.gstin ? `GSTIN ${o.gstin}` : 'This shop has no GST number'}
         </AppText>
         <View style={styles.gap} />
         <AppText variant="caption" color={colors.textSecondary}>
@@ -102,21 +113,27 @@ export function InvoiceScreen({ route }: ScreenProps<'Invoice'>) {
         {o.items.map((it, i) => (
           <Line
             key={i}
-            label={`${it.name} × ${it.qty}`}
+            label={`${it.name} x ${it.qty}`}
             value={formatINR(it.price)}
           />
         ))}
         <Line label="Delivery / visit" value={formatINR(o.deliveryFee)} />
-        <Line label="CGST 9%" value={formatINR(o.gst / 2)} />
-        <Line label="SGST 9%" value={formatINR(o.gst / 2)} />
+        <Line label="CGST" value={formatINR(o.gst / 2)} />
+        <Line label="SGST" value={formatINR(o.gst / 2)} />
         <View style={styles.sep} />
-        <Line label="Total paid" value={formatINR(o.total)} strong />
+        <Line
+          label={o.paid ? 'Total paid' : 'Total to pay'}
+          value={formatINR(o.total)}
+          strong
+        />
         <AppText
           variant="small"
           color={colors.textSecondary}
           style={styles.method}
         >
-          Paid by {o.paymentMethod?.toUpperCase()}
+          {o.paymentMethod === 'cod'
+            ? 'Cash or UPI to the partner'
+            : 'Paid online'}
         </AppText>
       </Card>
     </Screen>

@@ -3,6 +3,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   CatalogItem,
   CategoryId,
+  DocumentCategory,
   Quote,
   SearchMode,
   Vehicle,
@@ -21,6 +22,7 @@ export type RootStackParamList = {
   Welcome: undefined;
   PhoneLogin: undefined;
   VerifyOtp: { phone: string };
+  YourName: undefined;
   /** First-time location step (own route name, so it is not kept when the signed-in screens mount). */
   SetupLocation: undefined;
   /** Change location later from Home / Account. */
@@ -30,7 +32,7 @@ export type RootStackParamList = {
   BusinessPartner: undefined;
   // Customer app
   Main: NavigatorScreenParams<TabParamList>;
-  VehicleSearch: { mode?: SearchMode } | undefined;
+  VehicleSearch: { mode?: SearchMode; plate?: string } | undefined;
   VehicleDetail: { vehicle: Vehicle };
   PartSearch: { query?: string } | undefined;
   Category: { categoryId: CategoryId; vehicle?: Vehicle };
@@ -42,14 +44,15 @@ export type RootStackParamList = {
   };
   Roadside: undefined;
   DocumentService: {
-    categoryId: Extract<CategoryId, 'rto' | 'insurance' | 'warranty'>;
+    categoryId: DocumentCategory;
   };
   Quotes: { inquiryId: string };
   Checkout: { quote: Quote; categoryId: CategoryId };
   Payment: { orderId: string };
   PaymentSuccess: { orderId: string };
   OrderTracking: { orderId: string };
-  Chat: { orderId: string; businessName: string };
+  /** Without a booking this is the chat with our support team. */
+  Chat: { orderId?: string; title: string };
   Invoice: { orderId: string };
   Rate: { orderId: string };
   RaiseComplaint: { orderId?: string } | undefined;

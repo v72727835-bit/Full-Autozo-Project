@@ -12,10 +12,9 @@ import {
 } from '../../components';
 import { colors, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
-import { categoryById } from '../../mocks/catalog';
+import { categoryById } from '../../data/catalog';
 import { useDefaultVehicle } from '../../store/useAppStore';
 import { useSelection } from '../../utils/useSelection';
-import { formatINR } from '../../utils/format';
 import { useT } from '../../i18n';
 
 export function CategoryScreen({ route, navigation }: ScreenProps<'Category'>) {
@@ -32,10 +31,7 @@ export function CategoryScreen({ route, navigation }: ScreenProps<'Category'>) {
         vehicle ? (
           sel.count ? (
             <Button
-              title={t('Get quotes for {n}, from {amount}', {
-                n: sel.count,
-                amount: formatINR(sel.estimate),
-              })}
+              title={t('Get quotes for {n}', { n: sel.count })}
               onPress={() =>
                 navigation.navigate('CreateInquiry', {
                   categoryId: category.id,
@@ -101,7 +97,7 @@ export function CategoryScreen({ route, navigation }: ScreenProps<'Category'>) {
         <Card tone="alt" style={styles.noVehicle}>
           <AppText variant="h3">Which vehicle is it for?</AppText>
           <AppText variant="small" color={colors.textSecondary}>
-            Add your vehicle so we show only what fits.
+            Shops need to know the vehicle to give the right price.
           </AppText>
           <Button
             title="Add vehicle"
@@ -117,7 +113,6 @@ export function CategoryScreen({ route, navigation }: ScreenProps<'Category'>) {
 
       {vehicle ? (
         <FitmentList
-          vehicle={vehicle}
           categoryId={category.id}
           selected={sel.selected}
           onToggle={sel.toggle}

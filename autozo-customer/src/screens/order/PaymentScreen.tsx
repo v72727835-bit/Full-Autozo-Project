@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
 import {
   AppText,
   Button,
@@ -12,48 +12,24 @@ import {
 } from '../../components';
 import { colors, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
-import { getOrder, payOrder } from '../../services/marketplace.service';
-import { categoryById } from '../../mocks/catalog';
-import { PaymentMethod } from '../../types/models';
+import {
+  checkPayment,
+  getOrder,
+  payOnDelivery,
+  startPayment,
+} from '../../services/marketplace.service';
+import { useLive } from '../../services/live';
+import { categoryById } from '../../data/catalog';
 import { useAsync } from '../../utils/useAsync';
 import { formatINR } from '../../utils/format';
 import { useT } from '../../i18n';
 
-const METHODS: {
-  key: PaymentMethod;
-  icon: string;
-  title: string;
-  body: string;
-  productsOnly?: boolean;
-}[] = [
-  {
-    key: 'upi',
-    icon: 'phone-portrait-outline',
-    title: 'UPI',
-    body: 'GPay, PhonePe, Paytm, BHIM',
-  },
-  {
-    key: 'card',
-    icon: 'card-outline',
-    title: 'Debit / credit card',
-    body: 'Visa, Mastercard, RuPay',
-  },
-  {
-    key: 'netbanking',
-    icon: 'business-outline',
-    title: 'Net banking',
-    body: 'All major banks',
-  },
-  {
-    key: 'cod',
-    icon: 'cash-outline',
-    title: 'Pay on delivery',
-    body: 'Cash or UPI to the rider',
-    productsOnly: true,
-  },
-];
+type Way = 'online' | 'cod';
 
-/** Payment step. Mock today; production uses the backend's Razorpay order + signature verify. */
+/**
+ * Online payment happens on the bank gateway's own page in the browser.
+ * We never see the card or UPI details, and only the gateway's answer marks the booking paid.
+ */
 export function PaymentScreen({ route, navigation }: ScreenProps<'Payment'>) {
   const t = useT();
   const { orderId } = route.params;
@@ -63,9 +39,47 @@ export function PaymentScreen({ route, navigation }: ScreenProps<'Payment'>) {
     error,
     reload,
   } = useAsync(() => getOrder(orderId), [orderId]);
-  const [method, setMethod] = useState<PaymentMethod>('upi');
-  const [paying, setPaying] = useState(false);
+  const online = useLive(s => !!s.state?.onlinePayment);
+  const [picked, setPicked] = useState<Way | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
+  const way: Way = picked ?? (online ? 'online' : 'cod');
+
+  const done = useCallback(
+    () => navigation.replace('PaymentSuccess', { orderId }),
+    [navigation, orderId],
+  );
+  const check = useCallback(
+    async (told: boolean) => {
+      try {
+        if (await checkPayment(orderId)) return done();
+        if (told)
+          setPayError(
+            'The bank has not confirmed the payment yet. If money left your account, wait a minute and check again.',
+          );
+      } catch (e: any) {
+        if (told) setPayError(e?.message ?? 'Could not check the payment');
+      }
+    },
+    [orderId, done],
+  );
+
+  // Back from the browser: ask at once, then every few seconds for a while.
+  useEffect(() => {
+    if (!waiting) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active' && tries++ < 40) check(false);
+    }, 5000);
+    const back = AppState.addEventListener('change', s => {
+      if (s === 'active') check(false);
+    });
+    return () => {
+      clearInterval(timer);
+      back.remove();
+    };
+  }, [waiting, check]);
 
   if (loading)
     return (
@@ -81,17 +95,49 @@ export function PaymentScreen({ route, navigation }: ScreenProps<'Payment'>) {
     );
 
   const isProduct = categoryById(order.categoryId).kind === 'product';
+  const ways: { key: Way; icon: string; title: string; body: string }[] = [
+    ...(online
+      ? [
+          {
+            key: 'online' as const,
+            icon: 'phone-portrait-outline',
+            title: 'Pay online now',
+            body: 'UPI, card or net banking on the bank gateway page',
+          },
+        ]
+      : []),
+    {
+      key: 'cod',
+      icon: 'cash-outline',
+      title: isProduct ? 'Pay on delivery' : 'Pay after the work',
+      body: isProduct
+        ? 'Cash or UPI when it reaches you'
+        : 'Cash or UPI to the partner when the work is done',
+    },
+  ];
+
   const pay = async () => {
-    setPaying(true);
+    setBusy(true);
     setPayError(null);
     try {
-      await payOrder(order.id, method);
-      navigation.replace('PaymentSuccess', { orderId: order.id });
+      if (way === 'cod') {
+        await payOnDelivery(orderId);
+        return done();
+      }
+      const url = await startPayment(orderId);
+      setWaiting(true);
+      await Linking.openURL(url);
     } catch (e: any) {
-      setPayError(e?.message ?? 'Payment failed. No money was taken.');
+      setPayError(e?.message ?? 'The payment page did not open. Try again.');
     } finally {
-      setPaying(false);
+      setBusy(false);
     }
+  };
+  const checkNow = async () => {
+    setBusy(true);
+    setPayError(null);
+    await check(true);
+    setBusy(false);
   };
 
   return (
@@ -103,16 +149,34 @@ export function PaymentScreen({ route, navigation }: ScreenProps<'Payment'>) {
         />
       }
       footer={
-        <Button
-          title={
-            method === 'cod'
-              ? 'Confirm order'
-              : t('Pay {amount}', { amount: formatINR(order.total) })
-          }
-          icon="lock-closed"
-          onPress={pay}
-          loading={paying}
-        />
+        waiting ? (
+          <View style={styles.foot}>
+            <Button
+              title="I have paid, check now"
+              onPress={checkNow}
+              loading={busy}
+            />
+            <Button
+              title="Choose another way to pay"
+              variant="ghost"
+              onPress={() => {
+                setWaiting(false);
+                setPayError(null);
+              }}
+            />
+          </View>
+        ) : (
+          <Button
+            title={
+              way === 'cod'
+                ? 'Confirm booking'
+                : t('Pay {amount}', { amount: formatINR(order.total) })
+            }
+            icon="lock-closed"
+            onPress={pay}
+            loading={busy}
+          />
+        )
       }
     >
       <View style={styles.amount}>
@@ -125,51 +189,63 @@ export function PaymentScreen({ route, navigation }: ScreenProps<'Payment'>) {
         </AppText>
       </View>
 
-      <AppText variant="h3" style={styles.section}>
-        Pay with
-      </AppText>
-      {METHODS.filter(m => !m.productsOnly || isProduct).map(m => {
-        const on = method === m.key;
-        return (
-          <Pressable
-            key={m.key}
-            onPress={() => setMethod(m.key)}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: on }}
-            style={[styles.method, on && styles.methodOn]}
-          >
-            <View style={styles.mIcon}>
-              <Icon name={m.icon} size={22} color={colors.text} />
-            </View>
-            <View style={styles.flex}>
-              <AppText variant="bodyStrong">{m.title}</AppText>
-              <AppText variant="small" color={colors.textSecondary}>
-                {m.body}
-              </AppText>
-            </View>
-            <View style={[styles.radio, on && styles.radioOn]}>
-              {on ? <View style={styles.dot} /> : null}
-            </View>
-          </Pressable>
-        );
-      })}
+      {waiting ? (
+        <InfoBanner
+          icon="time"
+          text="Finish the payment in the browser, then come back here. We check with the bank by ourselves."
+        />
+      ) : (
+        <>
+          <AppText variant="h3" style={styles.section}>
+            Pay with
+          </AppText>
+          {ways.map(m => {
+            const on = way === m.key;
+            return (
+              <Pressable
+                key={m.key}
+                onPress={() => setPicked(m.key)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                style={[styles.method, on && styles.methodOn]}
+              >
+                <View style={styles.mIcon}>
+                  <Icon name={m.icon} size={22} color={colors.text} />
+                </View>
+                <View style={styles.flex}>
+                  <AppText variant="bodyStrong">{m.title}</AppText>
+                  <AppText variant="small" color={colors.textSecondary}>
+                    {m.body}
+                  </AppText>
+                </View>
+                <View style={[styles.radio, on && styles.radioOn]}>
+                  {on ? <View style={styles.dot} /> : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </>
+      )}
       {payError ? (
         <AppText variant="small" color={colors.danger} style={styles.err}>
           {payError}
         </AppText>
       ) : null}
-      <View style={styles.mt}>
-        <InfoBanner
-          icon="lock-closed"
-          tone="success"
-          text="Payments are protected. If the partner cancels, you get a full refund."
-        />
-      </View>
+      {way === 'online' ? (
+        <View style={styles.mt}>
+          <InfoBanner
+            icon="lock-closed"
+            tone="success"
+            text="If the partner cancels, the full amount goes back to the same account."
+          />
+        </View>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  foot: { gap: spacing.sm },
   amount: { alignItems: 'center', paddingVertical: spacing.xxl, gap: 4 },
   section: { marginBottom: spacing.md },
   method: {

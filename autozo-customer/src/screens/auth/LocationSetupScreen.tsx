@@ -124,7 +124,7 @@ export function LocationSetupScreen({ route, navigation }: Props) {
             {detecting ? 'Finding you…' : 'Use my current location'}
           </AppText>
           <AppText variant="small" color={colors.textSecondary}>
-            GPS fills pincode, area and city for you
+            The most exact way to find help near you
           </AppText>
         </View>
         <Icon name="chevron-forward" size={20} color={colors.textMuted} />
@@ -178,9 +178,9 @@ export function LocationSetupScreen({ route, navigation }: Props) {
             </AppText>
           </View>
           <Row label="Pincode" value={place.pincode} />
-          <Row label="Area" value={place.area || '—'} />
-          <Row label="City" value={place.city || '—'} />
-          <Row label="State" value={place.state || '—'} />
+          {place.area ? <Row label="Area" value={place.area} /> : null}
+          <Row label="District" value={place.city} />
+          <Row label="State" value={place.state} />
         </Card>
       ) : null}
     </Screen>

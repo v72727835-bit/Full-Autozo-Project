@@ -1,51 +1,35 @@
-import { FuelType, Vehicle } from '../types/models';
-import {
-  KNOWN_REGISTRATIONS,
-  MasterBrand,
-  MasterModel,
-  VEHICLE_MASTER,
-} from '../mocks/vehicles';
-import { ApiError, delay } from './api/client';
+import { FuelType, Vehicle, VehicleType } from '../types/models';
 import { cleanPlate, isValidPlate, isValidVin } from '../utils/validators';
+import { ApiError } from './api/client';
+import { getMaster, run } from './live';
 
-/**
- * Vehicle master database + decoding.
- * Real implementation: client's licensed provider (registration lookup, VIN decode, TecDoc/OEM catalogue).
- * Keep the function signatures; swap the bodies.
- */
+export interface MasterModel {
+  model: string;
+  type: VehicleType;
+  /** Newest first. */
+  years: number[];
+  fuels: FuelType[];
+  variants: string[];
+  engine: string;
+}
+export interface MasterBrand {
+  brand: string;
+  models: MasterModel[];
+}
 
-const hash = (s: string) =>
-  s.split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 2147483647, 7);
+const vehicleId = (seed: string) =>
+  `veh_${seed.replace(/[^A-Za-z0-9]+/g, '-').slice(0, 70)}`;
 
-/** Deterministic pick so the same plate always decodes to the same mock vehicle. */
-function pseudoVehicle(seed: string, extra: Partial<Vehicle>): Vehicle {
-  const h = hash(seed);
-  const brand = VEHICLE_MASTER[h % VEHICLE_MASTER.length];
-  const m = brand.models[h % brand.models.length];
-  const year = m.years[h % m.years.length];
-  return {
-    id: `veh_${seed}`,
-    type: m.type,
-    brand: brand.brand,
-    model: m.model,
-    variant: m.variants[h % m.variants.length],
-    year,
-    fuel: m.fuels[h % m.fuels.length],
-    engine: m.engine,
-    transmission: h % 3 === 0 ? 'Automatic' : 'Manual',
-    ...extra,
-  };
+async function lookup(q: { plate?: string; vin?: string }): Promise<Vehicle> {
+  const { result } = await run<Omit<Vehicle, 'id'>>('lookupVehicle', q);
+  return { ...result, id: vehicleId(q.plate ?? q.vin ?? '') };
 }
 
 export async function lookupByPlate(input: string): Promise<Vehicle> {
   const plate = cleanPlate(input);
   if (!isValidPlate(plate))
     throw new ApiError('Enter a valid number plate, like MH12AB1234');
-  await delay(900);
-  return (
-    KNOWN_REGISTRATIONS.find(v => v.plateNumber === plate) ??
-    pseudoVehicle(plate, { plateNumber: plate })
-  );
+  return lookup({ plate });
 }
 
 export async function lookupByVin(input: string): Promise<Vehicle> {
@@ -54,38 +38,47 @@ export async function lookupByVin(input: string): Promise<Vehicle> {
     throw new ApiError(
       'VIN / chassis number looks wrong. It has 17 letters and digits (no I, O or Q).',
     );
-  await delay(900);
-  return (
-    KNOWN_REGISTRATIONS.find(v => v.vin === vin) ?? pseudoVehicle(vin, { vin })
-  );
+  return lookup({ vin });
 }
 
 export async function getBrands(): Promise<MasterBrand[]> {
-  await delay(300);
-  return VEHICLE_MASTER;
+  const { models } = await getMaster();
+  const map = new Map<string, MasterModel[]>();
+  for (const m of models) {
+    const years: number[] = [];
+    for (let y = m.yearTo; y >= m.yearFrom; y--) years.push(y);
+    map.set(m.brand, [
+      ...(map.get(m.brand) ?? []),
+      {
+        model: m.model,
+        type: m.type,
+        years,
+        fuels: m.fuels,
+        variants: m.variants,
+        engine: m.engine,
+      },
+    ]);
+  }
+  return [...map.entries()]
+    .map(([brand, list]) => ({ brand, models: list }))
+    .sort((a, b) => a.brand.localeCompare(b.brand));
 }
 
-export async function getModels(brand: string): Promise<MasterModel[]> {
-  await delay(250);
-  return VEHICLE_MASTER.find(b => b.brand === brand)?.models ?? [];
-}
-
-export function buildVehicle(
+export const buildVehicle = (
   brand: string,
   m: MasterModel,
   year: number,
   fuel: FuelType,
   variant: string,
-): Vehicle {
-  return {
-    id: `veh_${hash(brand + m.model + year + fuel + variant)}`,
-    type: m.type,
-    brand,
-    model: m.model,
-    variant,
-    year,
-    fuel,
-    engine: m.engine,
-    transmission: 'Manual',
-  };
-}
+  plateNumber?: string,
+): Vehicle => ({
+  id: vehicleId(plateNumber || [brand, m.model, year, fuel, variant].join('-')),
+  type: m.type,
+  brand,
+  model: m.model,
+  variant,
+  year,
+  fuel,
+  engine: m.engine,
+  plateNumber: plateNumber || undefined,
+});

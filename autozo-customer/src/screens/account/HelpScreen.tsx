@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { AppText, Card, Header, Icon, Screen } from '../../components';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { AppText, Button, Card, Header, Icon, Screen } from '../../components';
 import { colors, spacing } from '../../theme';
+import { ScreenProps } from '../../navigation/types';
+import { useLive } from '../../services/live';
+import { useT } from '../../i18n';
 
 const FAQ = [
   {
     q: 'How do quotes work?',
-    a: 'Your request goes to verified partners within 5–50 km. Each sends a price. You compare price, distance, rating and warranty, then book one.',
+    a: 'Your request goes to checked partners who work in your area. Each sends a price. You compare price, distance, rating and warranty, then book one.',
   },
   {
     q: 'What is the completion OTP?',
@@ -18,15 +21,17 @@ const FAQ = [
   },
   {
     q: 'Is my payment safe?',
-    a: 'Yes. The partner is paid after the job is completed and confirmed with your OTP.',
+    a: 'You pay on the bank gateway page, so we never see your card or UPI PIN. The partner is paid only after the work is done.',
   },
   {
     q: 'What if the part does not fit?',
-    a: 'Open the booking and chat with the partner. Parts found by number plate or VIN are matched to your exact vehicle.',
+    a: 'Open the booking and chat with the partner. If it is not solved, tap Report a problem and our team steps in.',
   },
 ];
 
-export function HelpScreen() {
+export function HelpScreen({ navigation }: ScreenProps<'Help'>) {
+  const t = useT();
+  const contact = useLive(s => s.state);
   const [open, setOpen] = useState<number | null>(0);
   return (
     <Screen header={<Header title="Help & support" />}>
@@ -59,10 +64,30 @@ export function HelpScreen() {
         </Card>
       ))}
       <View style={styles.contact}>
-        <AppText variant="small" color={colors.textMuted} align="center">
-          Still need help? Open your booking and use chat, or write to support
-          from the booking screen.
-        </AppText>
+        <AppText variant="h3">Talk to our team</AppText>
+        <Button
+          title="Chat with support"
+          icon="chatbubble-ellipses"
+          onPress={() =>
+            navigation.navigate('Chat', { title: 'Our support team' })
+          }
+        />
+        {contact?.supportPhone ? (
+          <Button
+            title={t('Call {phone}', { phone: contact.supportPhone })}
+            icon="call"
+            variant="outline"
+            onPress={() => Linking.openURL(`tel:${contact.supportPhone}`)}
+          />
+        ) : null}
+        {contact?.supportEmail ? (
+          <Button
+            title={t('Email {email}', { email: contact.supportEmail })}
+            icon="mail"
+            variant="outline"
+            onPress={() => Linking.openURL(`mailto:${contact.supportEmail}`)}
+          />
+        ) : null}
       </View>
     </Screen>
   );
@@ -78,5 +103,5 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1 },
   a: { marginTop: spacing.sm },
-  contact: { marginTop: spacing.xl },
+  contact: { marginTop: spacing.xl, gap: spacing.md },
 });

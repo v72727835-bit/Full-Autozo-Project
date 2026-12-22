@@ -14,17 +14,13 @@ import {
 import { colors, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
-import { CATEGORIES, categoryById } from '../../mocks/catalog';
+import { categoryById } from '../../data/catalog';
+import { useCategories } from '../../services/live';
 import { CategoryId } from '../../types/models';
 import { useSelection } from '../../utils/useSelection';
-import { formatINR } from '../../utils/format';
 import { useT } from '../../i18n';
 
-const SHOP_CATEGORIES = CATEGORIES.filter(
-  c => c.kind === 'product' || c.kind === 'service',
-);
-
-/** Search result: the decoded vehicle and everything that fits it. */
+/** The chosen vehicle, and what can be asked for it. */
 export function VehicleDetailScreen({
   route,
   navigation,
@@ -35,6 +31,9 @@ export function VehicleDetailScreen({
   const saveVehicle = useAppStore(s => s.saveVehicle);
   const [cat, setCat] = useState<CategoryId>('spare_parts');
   const sel = useSelection();
+  const shopCategories = useCategories().filter(
+    c => c.kind === 'product' || c.kind === 'service',
+  );
 
   const changeCat = (c: CategoryId) => {
     setCat(c);
@@ -59,10 +58,7 @@ export function VehicleDetailScreen({
       footer={
         sel.count ? (
           <Button
-            title={t('Get quotes for {n}, from {amount}', {
-              n: sel.count,
-              amount: formatINR(sel.estimate),
-            })}
+            title={t('Get quotes for {n}', { n: sel.count })}
             onPress={() =>
               navigation.navigate('CreateInquiry', {
                 categoryId: cat,
@@ -94,15 +90,14 @@ export function VehicleDetailScreen({
       />
 
       <View style={styles.stats}>
-        <Stat
-          label="Engine"
-          value={vehicle.engine.split(' ')[0]}
-          unit={vehicle.engine.split(' ').slice(1).join(' ')}
-        />
-        <Stat
-          label="Gearbox"
-          value={vehicle.transmission === 'Automatic' ? 'AT' : 'MT'}
-        />
+        {vehicle.engine ? (
+          <Stat
+            label="Engine"
+            value={vehicle.engine.split(' ')[0]}
+            unit={vehicle.engine.split(' ').slice(1).join(' ')}
+          />
+        ) : null}
+        <Stat label="Fuel" value={vehicle.fuel} />
       </View>
       {vehicle.vin ? (
         <AppText
@@ -126,10 +121,11 @@ export function VehicleDetailScreen({
       ) : null}
 
       <AppText variant="h2" style={styles.section}>
-        {t('Fits your {model}', { model: vehicle.model })}
+        {t('What does your {model} need?', { model: vehicle.model })}
       </AppText>
       <AppText variant="small" color={colors.textSecondary} style={styles.hint}>
-        Tap items to select them, then get quotes from nearby partners.
+        Pick one or more, then get prices from shops near you. They check that
+        it fits before they quote.
       </AppText>
       <ScrollView
         horizontal
@@ -137,7 +133,7 @@ export function VehicleDetailScreen({
         contentContainerStyle={styles.cats}
         style={styles.catScroll}
       >
-        {SHOP_CATEGORIES.map(c => (
+        {shopCategories.map(c => (
           <Chip
             key={c.id}
             label={c.short}
@@ -148,7 +144,6 @@ export function VehicleDetailScreen({
         ))}
       </ScrollView>
       <FitmentList
-        vehicle={vehicle}
         categoryId={cat}
         selected={sel.selected}
         onToggle={sel.toggle}

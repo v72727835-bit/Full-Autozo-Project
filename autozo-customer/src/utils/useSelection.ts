@@ -19,6 +19,5 @@ export function useSelection() {
     clear,
     items,
     count: items.length,
-    estimate: items.reduce((s, i) => s + i.priceFrom, 0),
   };
 }

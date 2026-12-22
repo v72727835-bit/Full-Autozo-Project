@@ -17,15 +17,13 @@ interface AppState {
   location: GeoLocation | null;
   vehicles: SavedVehicle[];
   addresses: Address[];
-  settings: {
-    pushAlerts: boolean;
-    smsAlerts: boolean;
-    whatsappAlerts: boolean;
-    language: 'English' | 'हिन्दी';
-  };
+  settings: { language: 'English' | 'हिन्दी' };
+  /** Whose vehicles and addresses are on this phone, so a new person starts clean. */
+  owner: string | null;
 
   signIn: (user: UserProfile, token: string) => void;
   updateProfile: (p: Partial<UserProfile>) => void;
+  restoreVehicles: (v: Vehicle[]) => void;
   setLocation: (l: GeoLocation) => void;
   saveVehicle: (v: Vehicle, makeDefault?: boolean) => void;
   removeVehicle: (id: string) => void;
@@ -46,17 +44,25 @@ export const useAppStore = create<AppState>()(
       location: null,
       vehicles: [],
       addresses: [],
-      settings: {
-        pushAlerts: true,
-        smsAlerts: true,
-        whatsappAlerts: false,
-        language: 'English',
-      },
+      settings: { language: 'English' },
+      owner: null,
 
       signIn: (user, token) => {
         setAuthToken(token);
-        set({ user, token });
+        set({
+          user,
+          token,
+          ...(get().owner === user.phone
+            ? {}
+            : { owner: user.phone, vehicles: [], addresses: [] }),
+        });
       },
+      restoreVehicles: list =>
+        set({
+          vehicles: list
+            .filter(v => v.id)
+            .map((v, i) => ({ ...v, isDefault: i === 0 })),
+        }),
       updateProfile: p =>
         set({ user: get().user ? { ...get().user!, ...p } : null }),
       setLocation: location => set({ location }),

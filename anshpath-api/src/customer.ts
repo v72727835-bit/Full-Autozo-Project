@@ -25,7 +25,7 @@ export function customerState(app: App, c: Ctx) {
   const inquiries = app.inquiries.find({ customerId: me.id }, { limit: 200 });
   const orders = app.orders.find({ customerId: me.id }, { limit: 300 });
   return {
-    user: showCustomer(me), supportPhone: s.supportPhone, supportEmail: s.supportEmail, onlinePayment: !!app.integrations.gatewaySealed, gst: s.defaultGst,
+    user: { ...showCustomer(me), vehicles: me.vehicles, quiet: !!me.quiet }, supportPhone: s.supportPhone, supportEmail: s.supportEmail, onlinePayment: !!app.integrations.gatewaySealed, gst: s.defaultGst,
     inquiries: inquiries.map((q) => {
       const leads = app.leads.find({ inquiryId: q.id });
       return {
@@ -55,7 +55,7 @@ export function customerActions(app: App): Actions {
   const named = (c: Ctx) => { const u = me(c); if (!u.name) throw new AppError('Add your name in your profile first'); return u; };
 
   return {
-    updateProfile: act(z.object({ name: opt(80), email: z.string().trim().email().or(z.literal('')).optional() }), (c, i) => { const u = me(c); if (i.name) u.name = i.name; if (i.email !== undefined) u.email = i.email || undefined; app.customers.save(u); }),
+    updateProfile: act(z.object({ name: opt(80), email: z.string().trim().email().or(z.literal('')).optional(), quiet: z.boolean().optional() }), (c, i) => { const u = me(c); if (i.quiet !== undefined) u.quiet = i.quiet; if (i.name) u.name = i.name; if (i.email !== undefined) u.email = i.email || undefined; app.customers.save(u); }),
     setVehicles: act(z.object({ vehicles: z.array(vehicle).max(30) }), (c, i) => { const u = me(c); u.vehicles = i.vehicles; app.customers.save(u); }),
     lookupVehicle: actAsync(z.object({ plate: opt(20), vin: opt(20) }), (_c, i) => lookupVehicle(app, i)),
 
@@ -142,6 +142,25 @@ export function customerActions(app: App): Actions {
       for (const s of app.sessions.find({ subject: u.id })) app.sessions.remove(s.id);
     }),
   };
+}
+
+/** Real parts and services that verified shops near this point sell, one line per part number (or name). */
+export function searchParts(app: App, f: { q?: string; category?: string; lat?: number; lng?: number }) {
+  const tidy = (x = '') => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); const q = tidy(f.q); const words = (f.q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  const at = f.lat !== undefined && f.lng !== undefined ? { lat: f.lat, lng: f.lng } : undefined;
+  const found = new Map<string, { id: string; categoryId: string; name: string; group: string; partNumber?: string; brand?: string; source?: string; priceFrom: number; priceTo: number; durationMins?: number; shops: Set<string>; fits?: string }>();
+  for (const p of app.partners.find({ verification: 'Verified' })) {
+    if (p.status !== 'Active' || (at && km(p, at) > p.serviceRadiusKm)) continue;
+    for (const i of app.items.find({ owner: `partner:${p.id}` })) {
+      if (!i.active || i.stock === 0 || (f.category && i.category !== f.category)) continue;
+      const hay = `${i.name} ${i.brand ?? ''} ${i.partNumber ?? ''}`.toLowerCase();
+      if (q && !(tidy(i.partNumber).includes(q) || words.every((w) => hay.includes(w)))) continue;
+      const key = `${i.category}:${tidy(i.partNumber) || tidy(i.name)}`; const x = found.get(key);
+      if (x) { x.priceFrom = Math.min(x.priceFrom, i.price); x.priceTo = Math.max(x.priceTo, i.price); x.shops.add(p.id); }
+      else found.set(key, { id: i.id, categoryId: i.category, name: i.name, group: i.kind === 'product' ? 'In shops near you' : 'Offered near you', partNumber: i.partNumber, brand: i.brand, source: i.source, priceFrom: i.price, priceTo: i.price, durationMins: i.durationMins, shops: new Set([p.id]), fits: i.fitsText });
+    }
+  }
+  return [...found.values()].sort((a, b) => b.shops.size - a.shops.size || a.priceFrom - b.priceFrom).slice(0, 60).map((x) => ({ ...x, shops: x.shops.size }));
 }
 
 function newComplaint(app: App, c: Ctx, o: Pick<T.Complaint, 'source' | 'tenant' | 'orderId' | 'partnerId' | 'partnerName' | 'categoryId'>, i: { reason: string; details: string; photoId?: string }) {

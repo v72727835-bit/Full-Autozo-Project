@@ -35,17 +35,6 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Add google-services.json (optional)
-        env:
-          JSON: ${{ secrets.GOOGLE_SERVICES_CUSTOMER_NEW }}
-        run: |
-          if [ -n "$JSON" ]; then
-            printf '%s' "$JSON" > autozo-customer/android/app/google-services.json
-            echo "google-services.json added"
-          else
-            echo "No GOOGLE_SERVICES_CUSTOMER_NEW secret: the app uses the demo OTP (123456)."
-          fi
-
       - name: npm install
         working-directory: autozo-customer
         run: npm install --no-audit --no-fund
@@ -71,6 +60,6 @@ jobs:
           prerelease: true
           make_latest: false
           body: |
-            Test APK of the new Autozo customer app (autozo-customer, PR #84), built from ${{ github.sha }}.
-            Demo data only. Login OTP is 123456. Signed with the debug key, not for the Play Store.
+            Customer app (autozo-customer), built from ${{ github.sha }}. It talks to https://anshpath.com/api.
+            Signed with the debug key, not for the Play Store.
           files: autozo-customer-new.apk

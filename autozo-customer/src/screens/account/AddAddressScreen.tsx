@@ -70,7 +70,7 @@ export function AddAddressScreen({ navigation }: ScreenProps<'AddAddress'>) {
         label="Area / landmark"
         value={line2}
         onChangeText={setLine2}
-        placeholder="Near…"
+        placeholder="e.g. near the petrol pump"
       />
       <Input
         label="Pincode"

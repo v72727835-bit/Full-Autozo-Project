@@ -11,6 +11,8 @@ import {
 } from '../../components';
 import { colors, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
+import { useT } from '../../i18n';
+import { useLive } from '../../services/live';
 import { rateOrder } from '../../services/marketplace.service';
 
 const TAGS = [
@@ -24,10 +26,16 @@ const TAGS = [
 const WORDS = ['', 'Very bad', 'Bad', 'Okay', 'Good', 'Excellent'];
 
 export function RateScreen({ route, navigation }: ScreenProps<'Rate'>) {
+  const t = useT();
   const [stars, setStars] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
+  const [riderStars, setRiderStars] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const rider = useLive(
+    s => s.state?.orders.find(o => o.id === route.params.orderId)?.rider,
+  );
 
   const submit = async () => {
     setLoading(true);
@@ -35,9 +43,12 @@ export function RateScreen({ route, navigation }: ScreenProps<'Rate'>) {
       await rateOrder(
         route.params.orderId,
         stars,
-        [...tags, comment].filter(Boolean).join(', '),
+        [...tags, comment.trim()].filter(Boolean).join(', ').slice(0, 500),
+        riderStars || undefined,
       );
       navigation.goBack();
+    } catch (e: any) {
+      setError(e?.message ?? 'Could not save');
     } finally {
       setLoading(false);
     }
@@ -72,14 +83,14 @@ export function RateScreen({ route, navigation }: ScreenProps<'Rate'>) {
             What went well?
           </AppText>
           <View style={styles.tags}>
-            {TAGS.map(t => (
+            {TAGS.map(tag => (
               <Chip
-                key={t}
-                label={t}
-                selected={tags.includes(t)}
+                key={tag}
+                label={tag}
+                selected={tags.includes(tag)}
                 onPress={() =>
                   setTags(x =>
-                    x.includes(t) ? x.filter(y => y !== t) : [...x, t],
+                    x.includes(tag) ? x.filter(y => y !== tag) : [...x, tag],
                   )
                 }
               />
@@ -93,7 +104,21 @@ export function RateScreen({ route, navigation }: ScreenProps<'Rate'>) {
             placeholder="Tell others about it"
             style={styles.textarea}
             textAlignVertical="top"
+            maxLength={350}
+            error={error}
           />
+          {rider ? (
+            <>
+              <AppText variant="h3" style={styles.section}>
+                {t('How was the rider, {name}?', { name: rider.name })}
+              </AppText>
+              <RatingStars
+                value={riderStars}
+                onChange={setRiderStars}
+                size={32}
+              />
+            </>
+          ) : null}
         </>
       ) : null}
     </Screen>

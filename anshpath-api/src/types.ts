@@ -16,7 +16,7 @@ export interface AdminUser { id: string; email: string; name: string; role: stri
 export interface Session { id: string; role: Role; subject: string; storeId?: string; expiresAt: string }
 export interface Otp { id: string; hash: string; expiresAt: string; tries: number; sentAt: string; sends: number; dayStart: string }
 
-export interface Customer { id: string; tenant: string; phone: string; name: string; email?: string; address: string; pincode: string; city: string; vehicles: Vehicle[]; status: 'Active' | 'Blocked'; joinedAt: string }
+export interface Customer { id: string; tenant: string; phone: string; name: string; email?: string; address: string; pincode: string; city: string; vehicles: Vehicle[]; status: 'Active' | 'Blocked'; joinedAt: string; quiet?: boolean }
 
 export interface Partner {
   id: string; name: string; owner: string; phone: string; type: string; categories: string[]; pendingCategories: string[];

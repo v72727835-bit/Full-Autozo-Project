@@ -13,40 +13,56 @@ import {
 } from '../../components';
 import { colors, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
+import { DocumentCategory } from '../../types/models';
 import {
   categoryById,
+  DEALER_SERVICES,
+  FINANCE_SERVICES,
   INSURANCE_SERVICES,
   RTO_SERVICES,
   WARRANTY_PLANS,
-} from '../../mocks/catalog';
-import { useDefaultVehicle } from '../../store/useAppStore';
+} from '../../data/catalog';
+import { useAppStore, useDefaultVehicle } from '../../store/useAppStore';
 import { createInquiry } from '../../services/marketplace.service';
 
-const CONFIG = {
-  rto: {
-    options: RTO_SERVICES,
-    docs: [
-      'RC (registration certificate)',
-      'Aadhaar of owner',
-      'Insurance copy',
-      'PUC certificate',
-    ],
-  },
-  insurance: {
-    options: INSURANCE_SERVICES,
-    docs: [
-      'RC',
-      'Previous policy (if any)',
-      'Photos of vehicle for a lapsed policy',
-    ],
-  },
-  warranty: {
-    options: WARRANTY_PLANS,
-    docs: ['RC', 'Service history', 'Odometer photo'],
-  },
-};
+const CONFIG: Record<DocumentCategory, { options: string[]; docs: string[] }> =
+  {
+    rto: {
+      options: RTO_SERVICES,
+      docs: [
+        'RC (registration certificate)',
+        'Aadhaar of owner',
+        'Insurance copy',
+        'PUC certificate',
+      ],
+    },
+    insurance: {
+      options: INSURANCE_SERVICES,
+      docs: [
+        'RC',
+        'Previous policy (if any)',
+        'Photos of vehicle for a lapsed policy',
+      ],
+    },
+    warranty: {
+      options: WARRANTY_PLANS,
+      docs: ['RC', 'Service history', 'Odometer photo'],
+    },
+    finance: {
+      options: FINANCE_SERVICES,
+      docs: [
+        'Aadhaar and PAN',
+        'Bank statement of 6 months',
+        'Salary slip or ITR',
+      ],
+    },
+    dealer: {
+      options: DEALER_SERVICES,
+      docs: ['Aadhaar and PAN', 'RC, if you sell or exchange your vehicle'],
+    },
+  };
 
-/** RTO, insurance and warranty: paperwork-style services handled by partners. */
+/** RTO, insurance, warranty, finance and dealers: paperwork-style services handled by partners. */
 export function DocumentServiceScreen({
   route,
   navigation,
@@ -55,6 +71,7 @@ export function DocumentServiceScreen({
   const category = categoryById(categoryId);
   const cfg = CONFIG[categoryId];
   const vehicle = useDefaultVehicle();
+  const location = useAppStore(s => s.location);
   const [choice, setChoice] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
@@ -72,6 +89,7 @@ export function DocumentServiceScreen({
         items: [],
         note: [choice, note.trim()].filter(Boolean).join(', '),
         fulfilment: 'at_location',
+        location,
       });
       navigation.replace('Quotes', { inquiryId: inq.id });
     } catch (e: any) {

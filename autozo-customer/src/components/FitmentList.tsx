@@ -1,17 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { CatalogItem, CategoryId, PartSource, Vehicle } from '../types/models';
+import { CatalogItem, CategoryId, PartSource } from '../types/models';
 import { colors, radius, spacing } from '../theme';
-import { getFitment } from '../services/catalog.service';
+import { getItems } from '../services/catalog.service';
 import { useAsync } from '../utils/useAsync';
-import { formatDuration, formatRange } from '../utils/format';
+import { formatDuration, priceText } from '../utils/format';
+import { useAppStore } from '../store/useAppStore';
+import { useT } from '../i18n';
 import { AppText } from './AppText';
 import { Chip } from './Chip';
 import { Icon } from './Icon';
 import { EmptyState, ErrorState, SkeletonBlock } from './States';
 
 type Props = {
-  vehicle: Vehicle;
   categoryId: CategoryId;
   selected: Record<string, CatalogItem>;
   onToggle: (item: CatalogItem) => void;
@@ -19,16 +20,13 @@ type Props = {
 
 const SOURCES: (PartSource | 'All')[] = ['All', 'OEM', 'OES', 'Aftermarket'];
 
-/** Parts / services that fit the vehicle, grouped, with tap-to-select for an inquiry. */
-export function FitmentList({
-  vehicle,
-  categoryId,
-  selected,
-  onToggle,
-}: Props) {
+/** Parts and services of one category: what shops nearby sell, then what people usually ask for. */
+export function FitmentList({ categoryId, selected, onToggle }: Props) {
+  const t = useT();
+  const location = useAppStore(s => s.location);
   const { data, loading, error, reload } = useAsync(
-    () => getFitment(vehicle, categoryId),
-    [vehicle.id, categoryId],
+    () => getItems(categoryId, location),
+    [categoryId, location?.pincode],
   );
   const [source, setSource] = useState<PartSource | 'All'>('All');
   const hasSources = (data ?? []).some(i => i.sources?.length);
@@ -88,10 +86,9 @@ export function FitmentList({
                 onPress={() => onToggle(item)}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: on }}
-                accessibilityLabel={`${item.name}, ${formatRange(
-                  item.priceFrom,
-                  item.priceTo,
-                )}`}
+                accessibilityLabel={[item.name, priceText(item)]
+                  .filter(Boolean)
+                  .join(', ')}
                 style={({ pressed }) => [
                   styles.item,
                   on && styles.itemOn,
@@ -100,15 +97,27 @@ export function FitmentList({
               >
                 <View style={styles.flex}>
                   <AppText variant="bodyStrong">{item.name}</AppText>
-                  <AppText variant="small" color={colors.textSecondary}>
-                    {formatRange(item.priceFrom, item.priceTo)}
-                    {item.durationMins
-                      ? `, ${formatDuration(item.durationMins)}`
-                      : ''}
-                    {item.partNumber ? `, ${item.partNumber}` : ''}
-                  </AppText>
+                  {item.shops ? (
+                    <AppText
+                      variant="small"
+                      color={colors.textSecondary}
+                      translate={false}
+                    >
+                      {[
+                        priceText(item),
+                        item.brands?.[0],
+                        item.partNumber,
+                        formatDuration(item.durationMins),
+                        t(item.shops === 1 ? '1 shop' : '{n} shops', {
+                          n: item.shops,
+                        }),
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </AppText>
+                  ) : null}
                   {item.note ? (
-                    <AppText variant="small" color={colors.link}>
+                    <AppText variant="small" color={colors.textSecondary}>
                       {item.note}
                     </AppText>
                   ) : null}

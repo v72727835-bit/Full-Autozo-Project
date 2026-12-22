@@ -4,7 +4,7 @@ import { colors, marks } from '../theme';
 import { STATUS_LABEL, statusLabelFor } from '../services/marketplace.service';
 import { StatusMark } from './StatusMark';
 
-export const statusTone = (s: OrderStatus | 'Quote' | 'Reminder') => {
+export const statusTone = (s?: OrderStatus | 'Quote' | 'Reminder') => {
   switch (s) {
     case 'Completed':
     case 'Closed':

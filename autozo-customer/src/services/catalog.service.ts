@@ -1,68 +1,101 @@
-import { CatalogItem, Category, CategoryId, Vehicle } from '../types/models';
-import { CATALOG, CATEGORIES } from '../mocks/catalog';
-import { delay } from './api/client';
+import {
+  CatalogItem,
+  Category,
+  CategoryId,
+  GeoLocation,
+  PartSource,
+} from '../types/models';
+import { CATEGORIES, COMMON_ITEMS } from '../data/catalog';
+import { api } from './api/client';
+import { isCategory } from './live';
 
-/** Parts and services that fit the given vehicle. */
-export async function getFitment(
-  _vehicle: Vehicle,
-  categoryId?: CategoryId,
-): Promise<CatalogItem[]> {
-  await delay(600);
-  return categoryId
-    ? CATALOG.filter(i => i.categoryId === categoryId)
-    : CATALOG;
+interface ShopItem {
+  id: string;
+  categoryId: string;
+  name: string;
+  group: string;
+  partNumber?: string;
+  brand?: string;
+  source?: string;
+  priceFrom: number;
+  priceTo: number;
+  durationMins?: number;
+  shops: number;
+  fits?: string;
 }
 
-export interface SearchHit {
-  item: CatalogItem;
-  /** What matched, so the row can show why it is here. */
-  matchedBy: 'name' | 'partNumber' | 'brand' | 'group';
-  brand?: string;
+async function shopItems(
+  f: { q?: string; category?: string },
+  near: GeoLocation | null,
+): Promise<CatalogItem[]> {
+  const q = Object.entries({
+    ...f,
+    ...(near ? { lat: near.latitude, lng: near.longitude } : {}),
+  })
+    .filter(([, v]) => v !== undefined)
+    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+    .join('&');
+  const rows = await api<ShopItem[]>(`/public/parts?${q}`);
+  return rows
+    .filter(r => isCategory(r.categoryId))
+    .map(({ brand, source, fits, ...r }) => ({
+      ...r,
+      categoryId: r.categoryId as CategoryId,
+      brands: brand ? [brand] : undefined,
+      sources: source ? [source as PartSource] : undefined,
+      note: fits || undefined,
+    }));
+}
+
+/** What shops near the customer sell in this category, then the usual requests. */
+export async function getItems(
+  categoryId: CategoryId,
+  near: GeoLocation | null,
+): Promise<CatalogItem[]> {
+  const real = await shopItems({ category: categoryId }, near);
+  const names = new Set(real.map(i => i.name.toLowerCase()));
+  return [
+    ...real,
+    ...COMMON_ITEMS.filter(
+      i => i.categoryId === categoryId && !names.has(i.name.toLowerCase()),
+    ),
+  ];
 }
 
 export interface SearchResult {
-  hits: SearchHit[];
+  items: CatalogItem[];
   categories: Category[];
 }
 
-const norm = (s: string) => s.toLowerCase().replace(/[\s\-_.]/g, '');
-
-/**
- * Free-text search: part name, part number, part brand or service name.
- * GET /catalog/search?q=… in production (scoped to the selected vehicle when there is one).
- */
-export async function searchCatalog(query: string): Promise<SearchResult> {
-  await delay(350);
-  const q = query.trim().toLowerCase();
-  if (q.length < 2) return { hits: [], categories: [] };
-  const nq = norm(q);
-  const hits: SearchHit[] = [];
-  for (const item of CATALOG) {
-    const brand = item.brands?.find(b => b.toLowerCase().includes(q));
-    if (item.partNumber && norm(item.partNumber).includes(nq))
-      hits.push({ item, matchedBy: 'partNumber' });
-    else if (item.name.toLowerCase().includes(q))
-      hits.push({ item, matchedBy: 'name' });
-    else if (brand) hits.push({ item, matchedBy: 'brand', brand });
-    else if (item.group.toLowerCase().includes(q))
-      hits.push({ item, matchedBy: 'group' });
-  }
-  const order = { partNumber: 0, name: 1, brand: 2, group: 3 };
-  hits.sort((a, b) => order[a.matchedBy] - order[b.matchedBy]);
-  const categories = CATEGORIES.filter(
-    c => c.name.toLowerCase().includes(q) || c.short.toLowerCase().includes(q),
-  );
-  return { hits: hits.slice(0, 20), categories };
+/** Search by part name, part number, brand or service name. */
+export async function searchCatalog(
+  query: string,
+  near: GeoLocation | null,
+): Promise<SearchResult> {
+  const q = query.trim();
+  if (q.length < 2) return { items: [], categories: [] };
+  const words = q.toLowerCase().split(/\s+/);
+  const has = (text: string) =>
+    words.every(w => text.toLowerCase().includes(w));
+  const real = await shopItems({ q }, near);
+  const names = new Set(real.map(i => i.name.toLowerCase()));
+  return {
+    items: [
+      ...real,
+      ...COMMON_ITEMS.filter(
+        i => has(`${i.name} ${i.group}`) && !names.has(i.name.toLowerCase()),
+      ),
+    ].slice(0, 40),
+    categories: CATEGORIES.filter(c => has(`${c.name} ${c.short}`)),
+  };
 }
 
 export const POPULAR_SEARCHES = [
   'Brake pads',
   'Engine oil',
   'Battery',
-  'Bosch',
-  'Castrol',
-  'MRF',
+  'Tyre',
   'General service',
   'AC service',
-  '16510M68K00',
+  'Dash camera',
 ];

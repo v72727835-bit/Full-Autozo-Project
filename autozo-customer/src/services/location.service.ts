@@ -1,29 +1,29 @@
 import { PermissionsAndroid, Platform } from 'react-native';
 import Geolocation from '@react-native-community/geolocation';
-import { ENV } from '../config/env';
 import { GeoLocation } from '../types/models';
-import { ApiError, delay } from './api/client';
+import { tNow } from '../i18n';
+import { api, ApiError } from './api/client';
 
 async function askPermission(): Promise<boolean> {
   if (Platform.OS !== 'android') return true;
   const res = await PermissionsAndroid.request(
     PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
     {
-      title: 'Allow location',
-      message:
-        'Autozo uses your location to show garages, parts and help near you.',
-      buttonPositive: 'Allow',
-      buttonNegative: 'Not now',
+      title: tNow('Allow location'),
+      message: tNow(
+        'We use your location to show garages, parts and help near you.',
+      ),
+      buttonPositive: tNow('Allow'),
+      buttonNegative: tNow('Not now'),
     },
   );
   return res === PermissionsAndroid.RESULTS.GRANTED;
 }
 
-function currentPosition(): Promise<{ latitude: number; longitude: number }> {
+function currentPosition(): Promise<{ lat: number; lng: number }> {
   return new Promise((resolve, reject) =>
     Geolocation.getCurrentPosition(
-      p =>
-        resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
+      p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
       e =>
         reject(
           new ApiError(
@@ -37,69 +37,33 @@ function currentPosition(): Promise<{ latitude: number; longitude: number }> {
   );
 }
 
-/** Google Geocoding → pincode, area, city, state. */
-async function reverseGeocode(
-  latitude: number,
-  longitude: number,
-): Promise<Omit<GeoLocation, 'source'>> {
-  if (!ENV.GOOGLE_MAPS_API_KEY) {
-    await delay(500);
-    return {
-      latitude,
-      longitude,
-      pincode: '411001',
-      area: 'Camp',
-      city: 'Pune',
-      state: 'Maharashtra',
-    };
-  }
-  const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${ENV.GOOGLE_MAPS_API_KEY}`;
-  const json = await (await fetch(url)).json();
-  const comps: { long_name: string; types: string[] }[] =
-    json?.results?.[0]?.address_components ?? [];
-  const get = (t: string) =>
-    comps.find(c => c.types.includes(t))?.long_name ?? '';
-  return {
-    latitude,
-    longitude,
-    pincode: get('postal_code'),
-    area:
-      get('sublocality_level_1') || get('sublocality') || get('neighborhood'),
-    city: get('locality') || get('administrative_area_level_2'),
-    state: get('administrative_area_level_1'),
-  };
+interface Place {
+  pincode: string;
+  city: string;
+  area: string;
+  state: string;
+  lat: number;
+  lng: number;
 }
+
+const toLocation = (p: Place, source: GeoLocation['source']): GeoLocation => ({
+  latitude: p.lat,
+  longitude: p.lng,
+  pincode: p.pincode,
+  area: p.area,
+  city: p.city,
+  state: p.state,
+  source,
+});
 
 export async function detectLocation(): Promise<GeoLocation> {
-  const ok = await askPermission();
-  if (!ok) throw new ApiError('Location permission denied');
-  const { latitude, longitude } = await currentPosition();
-  const place = await reverseGeocode(latitude, longitude);
-  return { ...place, source: 'gps' };
+  if (!(await askPermission()))
+    throw new ApiError('Location permission denied');
+  const at = await currentPosition();
+  const place = await api<Place>(`/public/place?lat=${at.lat}&lng=${at.lng}`);
+  return toLocation({ ...place, ...at }, 'gps');
 }
 
-/** Manual pincode entry. Real lookup: Google Geocoding (address=pincode) or India Post API. */
-export async function lookupPincode(pincode: string): Promise<GeoLocation> {
-  await delay(500);
-  const known: Record<string, [string, string, string]> = {
-    '411001': ['Camp', 'Pune', 'Maharashtra'],
-    '400001': ['Fort', 'Mumbai', 'Maharashtra'],
-    '110001': ['Connaught Place', 'New Delhi', 'Delhi'],
-    '231216': ['Robertsganj', 'Sonbhadra', 'Uttar Pradesh'],
-    '560001': ['MG Road', 'Bengaluru', 'Karnataka'],
-  };
-  const [area, city, state] = known[pincode] ?? [
-    'Your area',
-    'Your city',
-    'India',
-  ];
-  return {
-    latitude: 0,
-    longitude: 0,
-    pincode,
-    area,
-    city,
-    state,
-    source: 'manual',
-  };
-}
+/** The point of a pincode is its middle, so it can be a few km off. GPS is exact. */
+export const lookupPincode = async (pincode: string) =>
+  toLocation(await api<Place>(`/public/place?pincode=${pincode}`), 'manual');

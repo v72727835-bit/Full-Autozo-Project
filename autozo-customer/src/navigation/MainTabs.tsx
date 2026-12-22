@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../components';
 import { colors, typography } from '../theme';
 import { TabParamList } from './types';
+import { useLive } from '../services/live';
 import { useT } from '../i18n';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { GarageScreen } from '../screens/vehicle/GarageScreen';
@@ -32,6 +33,9 @@ const LABELS: Record<keyof TabParamList, string> = {
 export function MainTabs() {
   const t = useT();
   const insets = useSafeAreaInsets();
+  const unread = useLive(
+    s => s.state?.notifications.filter(n => !n.read).length ?? 0,
+  );
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -63,7 +67,11 @@ export function MainTabs() {
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Garage" component={GarageScreen} />
       <Tab.Screen name="Orders" component={OrdersScreen} />
-      <Tab.Screen name="Alerts" component={AlertsScreen} />
+      <Tab.Screen
+        name="Alerts"
+        component={AlertsScreen}
+        options={{ tabBarBadge: unread || undefined }}
+      />
       <Tab.Screen name="Account" component={AccountScreen} />
     </Tab.Navigator>
   );
