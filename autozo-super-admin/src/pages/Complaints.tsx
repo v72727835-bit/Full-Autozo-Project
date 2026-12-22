@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Badge, Card, Drawer, Field, KV, PageHeader, Search, Stat, Tabs, Timeline } from '../components/ui';
 import { DataTable } from '../components/DataTable';
-import { categoryName } from '../mocks/data';
-import { useDb } from '../services/db';
-import { updateComplaint } from '../services/admin.service';
+import { canEdit, categoryName, save, useDb } from '../services/admin';
+import { link } from '../services/live';
 import { dateTime, inr } from '../lib';
 import type { ComplaintStatus } from '../types';
 
@@ -22,10 +21,8 @@ export function ComplaintsPage() {
   const order = c ? db.orders.find((o) => o.id === c.orderId) : undefined;
   const n = (s: ComplaintStatus) => db.complaints.filter((x) => x.status === s).length;
 
-  const act = (status: ComplaintStatus) => {
-    if (!c) return;
-    updateComplaint(c.id, status, note);
-    setNote('');
+  const act = async (status: ComplaintStatus) => {
+    if (c && (await save('updateComplaint', { id: c.id, status, note: note.trim() }, 'Customer and partner are told')).ok) setNote('');
   };
 
   return (
@@ -61,14 +58,15 @@ export function ComplaintsPage() {
           ]}
         />
       </Card>
-      <Drawer open={!!c} title={c ? `Complaint ${c.id}` : ''} onClose={() => setOpenId(null)} footer={c && c.status !== 'Resolved' && (
+      <Drawer open={!!c} title={c ? `Complaint ${c.id}` : ''} onClose={() => setOpenId(null)} footer={c && canEdit(db, 'support') && c.status !== 'Resolved' && (
         <div className="stack">
           <Field label="Note (customer and partner see this)">
             <textarea className="input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Partner will replace the part tomorrow" />
           </Field>
           <div className="row gap">
-            {c.status === 'Open' && <button className="btn ghost" onClick={() => act('InReview')}>Start review</button>}
-            <button className="btn primary" onClick={() => act('Resolved')}>Mark resolved</button>
+            {c.status === 'Open' && <button className="btn ghost" disabled={!note.trim()} onClick={() => void act('InReview')}>Start review</button>}
+            {c.status === 'InReview' && <button className="btn ghost" disabled={!note.trim()} onClick={() => void act('InReview')}>Send update</button>}
+            <button className="btn primary" disabled={!note.trim()} onClick={() => void act('Resolved')}>Mark resolved</button>
           </div>
         </div>
       )}>
@@ -83,7 +81,7 @@ export function ComplaintsPage() {
             ]} />
             <h4>What the customer wrote</h4>
             <p className="quote">{c.details}</p>
-            {c.hasPhoto && <div className="photo-placeholder">Customer photo attached</div>}
+            {c.photoUrl && <div className="shots"><a href={link(c.photoUrl)} target="_blank" rel="noreferrer"><img src={link(c.photoUrl)} alt="Photo from the customer" /></a></div>}
             <h4>Updates</h4>
             <Timeline events={[...c.updates].reverse()} />
           </>

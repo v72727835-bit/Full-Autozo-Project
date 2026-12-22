@@ -1,9 +1,8 @@
 import { DataTable } from '../components/DataTable';
 import { useMemo, useState } from 'react';
 import { Badge, Card, Drawer, KV, PageHeader, Search, Tabs } from '../components/ui';
-import { categoryName } from '../mocks/data';
-import { useDb } from '../services/db';
-import { dateTime, inr } from '../lib';
+import { categoryName, useDb } from '../services/admin';
+import { dateTime, inr, vehicleLine } from '../lib';
 import type { InquiryStatus } from '../types';
 
 export function InquiriesPage() {
@@ -25,7 +24,7 @@ export function InquiriesPage() {
 
   return (
     <>
-      <PageHeader title="Inquiries & quotes" sub="Customers ask, partners send quotes, and the customer books the one they like" />
+      <PageHeader title="Inquiries & quotes" sub="The customer asks, nearby partners send quotes, and the customer books one" />
       <Card>
         <div className="toolbar">
           <Tabs value={tab} onChange={setTab} options={[
@@ -46,10 +45,10 @@ export function InquiriesPage() {
           columns={[
             { key: 'id', label: 'Inquiry', value: (i) => i.createdAt, render: (i) => <><strong>{i.id}</strong><div className="small muted">{categoryName(i.categoryId)}, {dateTime(i.createdAt)}</div></> },
             { key: 'cust', label: 'Customer', value: (i) => i.customerName, render: (i) => <>{i.customerName}<div className="small muted">{i.pincode}</div></> },
-            { key: 'veh', label: 'Vehicle', value: (i) => `${i.vehicle.brand} ${i.vehicle.model} ${i.vehicle.plateNumber ?? ''}`, render: (i) => <>{i.vehicle.brand} {i.vehicle.model}<div className="small muted">{i.vehicle.year}, {i.vehicle.plateNumber}</div></> },
+            { key: 'veh', label: 'Vehicle', value: (i) => `${i.vehicle.brand} ${i.vehicle.model} ${i.vehicle.plateNumber ?? ''}`, render: (i) => <>{i.vehicle.brand} {i.vehicle.model}<div className="small muted">{[i.vehicle.year, i.vehicle.plateNumber].filter(Boolean).join(', ')}</div></> },
             { key: 'need', label: 'Need', value: (i) => i.items.join('; '), render: (i) => <span className="small">{i.items.join(', ')}</span> },
-            { key: 'q', label: 'Quotes', num: true, value: (i) => i.quotes.length, render: (i) => i.quotes.length },
-            { key: 'best', label: 'Best price', num: true, value: (i) => (i.quotes.length ? Math.min(...i.quotes.map((x) => x.price + x.deliveryFee)) : 0), render: (i) => (i.quotes.length ? inr(Math.min(...i.quotes.map((x) => x.price + x.deliveryFee))) : '—') },
+            { key: 'q', label: 'Quotes', num: true, value: (i) => i.quotes.length, render: (i) => `${i.quotes.length} of ${i.asked}` },
+            { key: 'best', label: 'Best price', num: true, value: (i) => (i.quotes.length ? Math.min(...i.quotes.map((x) => x.price + x.deliveryFee)) : 0), render: (i) => (i.quotes.length ? inr(Math.min(...i.quotes.map((x) => x.price + x.deliveryFee))) : 'None') },
             { key: 'status', label: 'Status', value: (i) => i.status, render: (i) => <Badge value={i.status} /> },
           ]}
         />
@@ -60,15 +59,16 @@ export function InquiriesPage() {
             <KV items={[
               ['Customer', iq.customerName],
               ['Category', categoryName(iq.categoryId)],
-              ['Vehicle', `${iq.vehicle.brand} ${iq.vehicle.model} ${iq.vehicle.variant} ${iq.vehicle.year} (${iq.vehicle.fuel})`],
-              ['Number plate', iq.vehicle.plateNumber ?? '—'],
+              ['Vehicle', `${vehicleLine(iq.vehicle)}, ${iq.vehicle.fuel}`],
               ['Need', iq.items.join(', ')],
-              ['Pincode', iq.pincode],
+              ['Note', iq.note || 'None'],
+              ['Area', `${iq.area} ${iq.pincode}`],
+              ['Partners asked', iq.asked],
               ['Status', <Badge value={iq.status} />],
               ['Created', dateTime(iq.createdAt)],
             ]} />
             <h4>Quotes compared ({iq.quotes.length})</h4>
-            {!iq.quotes.length && <p className="muted small">No partner has sent a quote yet.</p>}
+            {!iq.quotes.length && <p className="muted small">{iq.asked ? 'No partner has sent a quote yet.' : 'No approved partner for this category covers this area.'}</p>}
             {iq.quotes.length > 0 && (
               <table className="table compact">
                 <thead><tr><th>Partner</th><th>Part</th><th>Stock</th><th className="num">Price</th><th className="num">ETA</th></tr></thead>
@@ -76,9 +76,9 @@ export function InquiriesPage() {
                   {iq.quotes.map((x) => (
                     <tr key={x.id} className={x.selected ? 'row-selected' : ''}>
                       <td>{x.partnerName}{x.selected && <span className="tag">Booked</span>}<div className="small muted">Warranty {x.warrantyMonths ? `${x.warrantyMonths} mo` : 'none'}</div></td>
-                      <td className="small">{x.partSource ? <><Badge value={x.partSource} tone={x.partSource === 'OEM' ? 'green' : x.partSource === 'OES' ? 'blue' : 'grey'} /> {x.partBrand}<div className="muted">{x.partNumber}</div></> : '—'}</td>
-                      <td>{x.stock ? <><Badge value={x.stock} />{x.stockQty !== undefined && <div className="small muted">{x.stockQty} pcs</div>}</> : '—'}</td>
-                      <td className="num">{inr(x.price)}<div className="small muted">+{inr(x.deliveryFee)} delivery</div></td>
+                      <td className="small">{x.partSource ? <><Badge value={x.partSource} tone={x.partSource === 'OEM' ? 'green' : x.partSource === 'OES' ? 'blue' : 'grey'} /> {x.partBrand}<div className="muted">{x.partNumber}</div></> : 'Not given'}</td>
+                      <td>{x.stock ? <><Badge value={x.stock} />{x.stockQty !== undefined && <div className="small muted">{x.stockQty} pcs</div>}</> : 'Not given'}</td>
+                      <td className="num">{inr(x.price)}<div className="small muted">and {inr(x.deliveryFee)} delivery</div></td>
                       <td className="num">{x.etaMins} min</td>
                     </tr>
                   ))}

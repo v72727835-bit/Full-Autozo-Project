@@ -44,7 +44,7 @@ function showOrder(app: App, o: T.Order) {
   const open = isPast(o, 'Paid') || (app.category(o.categoryId).kind === 'emergency' && isPast(o, 'Accepted'));
   return {
     ...rest, deliveryOtp: '', customerPhone: open ? `+91 ${o.customerPhone}` : '', leadId: o.leadId,
-    rider: rider && { name: rider.name, phone: rider.phone, vehicle: `${rider.vehicle.model} · ${rider.vehicle.plate}` },
+    rider: rider && { name: rider.name, phone: rider.phone, vehicle: `${rider.vehicle.model}, ${rider.vehicle.plate}` },
     job: job && { id: job.id, status: job.status, fee: job.fee }, proofs: o.proofs.map((p) => ({ kind: p.kind, name: p.name, at: p.at, url: app.fileUrl(p.fileId) })),
   };
 }

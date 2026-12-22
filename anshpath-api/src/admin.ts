@@ -38,7 +38,7 @@ export function adminState(app: App, c: Ctx) {
     categories: app.categories.find({}, { order: 'asc' }), vehicleMaster: app.models.find(),
     customers: see('people') ? app.customers.find({ tenant: AUTOZO }).map((x) => ({ id: x.id, name: x.name || 'No name yet', phone: x.phone, city: x.city, pincode: x.pincode, vehicles: x.vehicles, orders: byCustomer.get(x.id) ?? 0, spent: spent.get(x.id) ?? 0, joinedAt: x.joinedAt, status: x.status })) : [],
     partners: see('people') || see('money') ? app.partners.find().map((p) => ({ ...showPartner(app, p), orders: byPartner.get(p.id) ?? 0 })) : [],
-    riders: see('people') || see('money') ? app.riders.find({ tenant: AUTOZO }).map((r) => ({ ...showRider(app, r), account: r.status, vehicle: `${r.vehicle.type} · ${r.vehicle.model} · ${r.vehicle.plate}`, status: busy.has(r.id) ? 'OnDelivery' : r.online ? 'Online' : 'Offline', deliveries: delivered.get(r.id) ?? 0, earningsDue: due.get(r.id) ?? 0, earningsPaid: paid.get(r.id) ?? 0 })) : [],
+    riders: see('people') || see('money') ? app.riders.find({ tenant: AUTOZO }).map((r) => ({ ...showRider(app, r), account: r.status, vehicle: `${r.vehicle.type}, ${r.vehicle.model}, ${r.vehicle.plate}`, status: busy.has(r.id) ? 'OnDelivery' : r.online ? 'Online' : 'Offline', deliveries: delivered.get(r.id) ?? 0, earningsDue: due.get(r.id) ?? 0, earningsPaid: paid.get(r.id) ?? 0 })) : [],
     orders: see('orders') ? orders.slice(0, 1000).map(({ otpTries, lat: _a, lng: _b, ...o }) => ({ ...o, deliveryOtp: '', otpLocked: otpTries >= 5, job: jobView(app, o.jobId), proofs: o.proofs.map(({ fileId, ...p }) => ({ ...p, url: app.fileUrl(fileId) })) })) : [],
     payments: see('money') ? app.payments.find({}, { limit: 1000 }).filter((p) => p.tenant === AUTOZO || p.account === AUTOZO).map(({ url: _u, linkId: _l, ...p }) => p) : [],
     settlements: see('money') ? settlements : [], refunds: see('money') ? app.refunds.find().filter((r) => r.tenant === AUTOZO || app.payments.one({ orderId: r.orderId, account: AUTOZO })) : [], dues: see('money') ? app.dues.find() : [],
@@ -185,7 +185,7 @@ export function adminActions(app: App): Actions {
       s.status = i.status; app.stores.save(s); app.log(c, `store.${i.status}`, `store:${s.id}`, i.note);
       app.notifyStore(s, { type: 'admin', title: i.status === 'Live' ? 'Your store is live' : i.status === 'Paused' ? 'Your store is paused' : 'Your store needs a correction', body: i.note || `${s.name} can take orders now.`, link: '/setup' });
     }, 'stores'),
-    setStoreTerms: act(z.object({ id, commissionPercent: z.number().min(0).max(100).nullish(), sharedAllowed: z.boolean().optional(), planId: z.string().max(80).optional(), domainLive: z.boolean().optional() }), (c, i) => {
+    setStoreTerms: act(z.object({ id, commissionPercent: z.number().min(0).max(100).nullish(), sharedAllowed: z.boolean().optional(), domainLive: z.boolean().optional() }), (c, i) => {
       const s = app.stores.need(i.id, 'Store'); if (i.commissionPercent !== undefined) s.commissionPercent = i.commissionPercent ?? undefined; if (i.sharedAllowed !== undefined) s.sharedAllowed = i.sharedAllowed;
       if (i.domainLive !== undefined) { if (!s.domain) throw new AppError('This store has no own domain'); s.domainStatus = i.domainLive ? 'Live' : 'Waiting'; } app.stores.save(s); app.log(c, 'store.terms', `store:${s.id}`, JSON.stringify({ ...i, id: undefined }));
     }, 'stores'),

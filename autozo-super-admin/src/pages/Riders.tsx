@@ -1,14 +1,16 @@
 import { DataTable } from '../components/DataTable';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Card, Drawer, KV, PageHeader, Search, Stat, Tabs } from '../components/ui';
-import { useDb } from '../services/db';
-import { setRiderVerification } from '../services/admin.service';
-import { date, inr } from '../lib';
+import { AskButton, Badge, Card, Drawer, KV, PageHeader, Search, Stat, Tabs } from '../components/ui';
+import { canEdit, canSee, save, useDb } from '../services/admin';
+import { BankCheck, Papers } from '../components/Review';
+import { date, inr, rated } from '../lib';
 import type { RiderStatus } from '../types';
 
 export function RidersPage() {
   const db = useDb();
+  const may = canEdit(db, 'people');
+  const money = canSee(db, 'money');
   const [q, setQ] = useState('');
   const [tab, setTab] = useState<'all' | RiderStatus | 'Pending'>('all');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -28,12 +30,13 @@ export function RidersPage() {
 
   return (
     <>
-      <PageHeader title="Riders" sub="Delivery riders, their KYC, live status and payouts" actions={<Link className="btn ghost" to="/settlements">Rider payouts</Link>} />
+      <PageHeader title="Riders" sub="Delivery riders, their KYC, live status and payouts" actions={money && <Link className="btn ghost" to="/settlements">Rider payouts</Link>} />
       <div className="stats">
         <Stat label="Online" value={db.riders.filter((x) => x.status === 'Online').length} tone="green" />
         <Stat label="On delivery" value={db.riders.filter((x) => x.status === 'OnDelivery').length} tone="amber" />
         <Stat label="Waiting for KYC" value={db.riders.filter((x) => x.verification === 'Pending').length} tone="red" />
-        <Stat label="Rider payment due" value={inr(due)} tone="blue" />
+        {money && <Stat label="Rider payment due" value={inr(due)} tone="blue" />}
+        <Stat label="Cash with riders" value={inr(db.riders.reduce((s, x) => s + x.cashInHand, 0))} tone="amber" />
       </div>
       <Card>
         <div className="toolbar">
@@ -57,16 +60,18 @@ export function RidersPage() {
             { key: 'city', label: 'City', value: (x) => x.city, render: (x) => x.city },
             { key: 'del', label: 'Deliveries', num: true, value: (x) => x.deliveries, render: (x) => x.deliveries },
             { key: 'due', label: 'Due', num: true, value: (x) => x.earningsDue, render: (x) => inr(x.earningsDue) },
+            { key: 'cash', label: 'Cash held', num: true, value: (x) => x.cashInHand, render: (x) => inr(x.cashInHand) },
             { key: 'paid', label: 'Paid', num: true, value: (x) => x.earningsPaid, render: (x) => inr(x.earningsPaid) },
             { key: 'kyc', label: 'KYC', value: (x) => x.verification, render: (x) => <Badge value={x.verification} /> },
             { key: 'status', label: 'Status', value: (x) => x.status, render: (x) => <Badge value={x.status} /> },
           ]}
         />
       </Card>
-      <Drawer open={!!r} title={r?.name ?? ''} onClose={() => setOpenId(null)} footer={r && (
-        <div className="row gap">
-          {r.verification !== 'Verified' && <button className="btn primary" onClick={() => setRiderVerification(r.id, 'Verified')}>Approve rider</button>}
-          {r.verification !== 'Rejected' && <button className="btn danger" onClick={() => setRiderVerification(r.id, 'Rejected')}>Reject</button>}
+      <Drawer open={!!r} title={r?.name ?? ''} onClose={() => setOpenId(null)} footer={r && may && (
+        <div className="row gap wrap">
+          {r.verification !== 'Verified' && <button className="btn primary" onClick={() => void save('setRiderVerification', { id: r.id, status: 'Verified' }, `${r.name} is approved`)}>Approve rider</button>}
+          {r.verification !== 'Rejected' && <AskButton danger label={r.verification === 'Verified' ? 'Take approval back' : 'Reject'} ask="What must they correct? They see this." onGo={(note) => save('setRiderVerification', { id: r.id, status: 'Rejected', note })} />}
+          {r.account === 'Active' ? <button className="btn ghost" onClick={() => void save('setRiderStatus', { id: r.id, status: 'Blocked' }, 'Rider is blocked')}>Block</button> : <button className="btn ghost" onClick={() => void save('setRiderStatus', { id: r.id, status: 'Active' }, 'Rider is active')}>Unblock</button>}
         </div>
       )}>
         {r && (
@@ -76,16 +81,22 @@ export function RidersPage() {
               ['Phone', r.phone],
               ['Vehicle', r.vehicle],
               ['City', r.city],
-              ['Rating', `★ ${r.rating}`],
-              ['KYC', <Badge value={r.verification} />],
+              ['Rating', rated(r)],
+              ['Papers', <Badge value={r.verification} />],
+              ['Account', <Badge value={r.account} />],
               ['Joined', date(r.joinedAt)],
             ]} />
             <h4>Rider payment</h4>
             <KV items={[
               ['Due now', inr(r.earningsDue)],
               ['Paid so far', inr(r.earningsPaid)],
-              ['Bank', `${r.bank.bank} ••${r.bank.accountLast4}, ${r.bank.ifsc}`],
+              ['Customer cash held', inr(r.cashInHand)],
             ]} />
+            {canEdit(db, 'money') && r.cashInHand > 0 && <AskButton small numeric label="Take cash from rider" ask={`How much was handed over? ${inr(r.cashInHand)} is held.`} go="Save" onGo={(n) => save('takeRiderCash', { id: r.id, amount: Number(n) }, 'Cash received')} />}
+            <h4>Documents</h4>
+            <Papers kind="rider" id={r.id} documents={r.documents} />
+            <h4>Bank account</h4>
+            <BankCheck key={r.id} kind="rider" id={r.id} bank={r.bank} />
             <h4>Deliveries ({rOrders.length})</h4>
             {rOrders.map((o) => (
               <div key={o.id} className="mini-card row between">

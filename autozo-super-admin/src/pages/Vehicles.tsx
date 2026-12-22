@@ -1,18 +1,20 @@
 import { useMemo, useState } from 'react';
 import { Card, Drawer, Field, PageHeader, Search, Stat, Tabs } from '../components/ui';
 import { DataTable } from '../components/DataTable';
-import { useDb } from '../services/db';
-import { addVehicleModel } from '../services/admin.service';
+import { Link } from 'react-router-dom';
+import { canEdit, save as send, useDb } from '../services/admin';
 import type { FuelType, VehicleType } from '../types';
 
 const FUELS: FuelType[] = ['Petrol', 'Diesel', 'CNG', 'Electric', 'Hybrid'];
 
 export function VehiclesPage() {
   const db = useDb();
+  const may = canEdit(db, 'master');
+  const ready = db.integrations.vehicleReady;
   const [q, setQ] = useState('');
   const [type, setType] = useState<'all' | VehicleType>('all');
   const [adding, setAdding] = useState(false);
-  const [form, setForm] = useState({ brand: '', model: '', type: 'Car' as VehicleType, yearFrom: 2018, yearTo: 2025, fuels: ['Petrol'] as FuelType[], variants: '', engine: '' });
+  const [form, setForm] = useState({ brand: '', model: '', type: 'Car' as VehicleType, yearFrom: 2018, yearTo: new Date().getFullYear(), fuels: ['Petrol'] as FuelType[], variants: '', engine: '' });
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -20,24 +22,26 @@ export function VehiclesPage() {
   }, [db.vehicleMaster, q, type]);
   const brands = new Set(db.vehicleMaster.map((m) => m.brand));
 
-  const save = () => {
+  const save = async () => {
     if (!form.brand.trim() || !form.model.trim()) return;
-    addVehicleModel({ ...form, brand: form.brand.trim(), model: form.model.trim(), variants: form.variants.split(',').map((v) => v.trim()).filter(Boolean) });
+    const r = await send('addVehicleModel', { ...form, variants: form.variants.split(',').map((v) => v.trim()).filter(Boolean) }, 'Model added');
+    if (!r.ok) return;
     setAdding(false);
     setForm({ ...form, brand: '', model: '', variants: '', engine: '' });
   };
 
   return (
     <>
-      <PageHeader title="Vehicle list" sub="Brands, models, years and variants customers can pick or find by number plate and VIN" actions={<button className="btn primary" onClick={() => setAdding(true)}>Add model</button>} />
-      <div className="notice">
-        Plate and VIN lookup will use the licensed vehicle data provider the client picks (TecDoc, OEM catalogue or a VAHAN-based API). Until then this list is demo data and models can be added by hand.
-      </div>
+      <PageHeader title="Vehicle list" sub="Brands, models, years and variants customers can pick or find by number plate and VIN" actions={may && <button className="btn primary" onClick={() => setAdding(true)}>Add model</button>} />
+      {!ready && (
+        <div className="notice">
+          Customers pick their vehicle from this list. Search by number plate or VIN starts after you connect a licensed vehicle data provider in <Link className="link" to="/integrations">Connections</Link>.
+        </div>
+      )}
       <div className="stats">
         <Stat label="Brands" value={brands.size} />
         <Stat label="Models" value={db.vehicleMaster.length} tone="green" />
-        <Stat label="Parts mapped (fitment)" value={db.vehicleMaster.reduce((s, m) => s + m.partsMapped, 0).toLocaleString('en-IN')} tone="blue" />
-        <Stat label="Data provider" value="Not connected" tone="amber" hint="Waiting on client" />
+        <Stat label="Plate and VIN search" value={ready ? 'Connected' : 'Not connected'} tone={ready ? 'green' : 'amber'} />
       </div>
       <Card>
         <div className="toolbar">
@@ -57,15 +61,15 @@ export function VehiclesPage() {
           columns={[
             { key: 'brand', label: 'Brand', value: (m) => `${m.brand} ${m.model}`, render: (m) => <strong>{m.brand}</strong> },
             { key: 'model', label: 'Model', value: (m) => m.model, render: (m) => <>{m.model}<div className="small muted">{m.type}</div></> },
-            { key: 'years', label: 'Years', value: (m) => m.yearFrom, render: (m) => `${m.yearFrom}–${m.yearTo}` },
+            { key: 'years', label: 'Years', value: (m) => m.yearFrom, render: (m) => `${m.yearFrom} to ${m.yearTo}` },
             { key: 'fuel', label: 'Fuel', value: (m) => m.fuels.join('/'), render: (m) => m.fuels.map((f) => <span key={f} className="chip">{f}</span>) },
             { key: 'var', label: 'Variants', value: (m) => m.variants.join('/'), render: (m) => <span className="small">{m.variants.join(', ')}</span> },
             { key: 'engine', label: 'Engine', value: (m) => m.engine, render: (m) => <span className="small">{m.engine}</span> },
-            { key: 'parts', label: 'Parts mapped', num: true, value: (m) => m.partsMapped, render: (m) => m.partsMapped.toLocaleString('en-IN') },
+            { key: 'act', label: '', render: (m) => may && <button className="btn ghost small" onClick={() => { if (window.confirm(`Remove ${m.brand} ${m.model} from the list?`)) void send('removeVehicleModel', { id: m.id }, 'Removed'); }}>Remove</button> },
           ]}
         />
       </Card>
-      <Drawer open={adding} title="Add vehicle model" onClose={() => setAdding(false)} footer={<button className="btn primary" onClick={save} disabled={!form.brand.trim() || !form.model.trim()}>Save model</button>}>
+      <Drawer open={adding} title="Add vehicle model" onClose={() => setAdding(false)} footer={<button className="btn primary" onClick={() => void save()} disabled={!form.brand.trim() || !form.model.trim() || !form.fuels.length}>Save model</button>}>
         <div className="stack">
           <Field label="Brand"><input className="input" list="brands" value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} placeholder="e.g. Maruti Suzuki" /></Field>
           <datalist id="brands">{[...brands].map((b) => <option key={b} value={b} />)}</datalist>

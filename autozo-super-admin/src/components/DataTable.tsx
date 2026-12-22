@@ -27,7 +27,8 @@ interface Props<T> {
 function toCsv<T>(rows: T[], columns: Column<T>[]) {
   const cols = columns.filter((c) => c.value);
   const esc = (v: string | number) => {
-    const s = String(v ?? '');
+    // A leading = or + would run as a formula in Excel, so text starting that way gets a quote mark first.
+    const s = typeof v !== 'number' && /^[=+\-@\t\r]/.test(v ?? '') ? `'${v}` : String(v ?? '');
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [cols.map((c) => esc(c.label)).join(','), ...rows.map((r) => cols.map((c) => esc(c.value!(r))).join(','))].join('\n');
@@ -63,10 +64,10 @@ export function DataTable<T>({ rows, columns, rowKey, onRowClick, rowClassName, 
   };
 
   const download = () => {
-    const blob = new Blob([toCsv(sorted, columns)], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob(['\ufeff', toCsv(sorted, columns)], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `${csvName ?? 'autozo'}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `${csvName ?? 'list'}-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -132,7 +133,7 @@ export function DataTable<T>({ rows, columns, rowKey, onRowClick, rowClassName, 
         {!view.length && <div className="empty">{empty}</div>}
       </div>
       <div className="table-foot">
-        <span className="small muted">{sorted.length ? `${page * pageSize + 1}–${Math.min(sorted.length, (page + 1) * pageSize)} of ${sorted.length}` : '0 results'}</span>
+        <span className="small muted">{sorted.length ? `${page * pageSize + 1} to ${Math.min(sorted.length, (page + 1) * pageSize)} of ${sorted.length}` : '0 results'}</span>
         <div className="row gap-sm">
           {csvName && <button className="btn ghost small" onClick={download}>Export CSV</button>}
           <button className="btn ghost small" disabled={page === 0} onClick={() => setPage(page - 1)}><Icon name="back" size={14} bold />Previous</button>
