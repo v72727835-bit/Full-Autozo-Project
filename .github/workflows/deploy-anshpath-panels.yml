@@ -1,0 +1,86 @@
+# Builds the new änshpäth web panels and puts them on anshpath.com (same VPS as autozo.org).
+# Separate from deploy.yml: it never builds, stops or restarts the Autozo apps, and only adds its
+# own nginx file (anshpath-panels/server-deploy.sh).
+# The customer app is an Android app, so app.anshpath.com offers its newest preview APK.
+name: Deploy panels to anshpath.com
+
+on:
+  push:
+    branches: [main, claude/project-thread-i8kksn]
+    paths:
+      - 'autozo-super-admin/**'
+      - 'autozo-storefront/**'
+      - 'autozo-partner/**'
+      - 'autozo-rider/**'
+      - 'anshpath-panels/**'
+      - '.github/workflows/deploy-anshpath-panels.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anshpath-panels-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build panels
+        run: |
+          mkdir -p /tmp/site
+          build() { (cd "$1" && npm ci --no-audit --no-fund && npm run build) && cp -r "$1/dist" "/tmp/site/$2"; }
+          build autozo-storefront store
+          build autozo-super-admin admin
+          build autozo-partner partner
+          build autozo-rider rider
+      - name: Customer app download page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/site/app
+          cp anshpath-panels/app-download/index.html /tmp/site/app/
+          cp autozo-customer/src/assets/logo.png /tmp/site/app/logo.png || echo "no customer logo on this commit"
+          tag="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '[.[] | select(.tag_name | startswith("customer-app-preview-"))] | sort_by(.created_at) | last | .tag_name')"
+          test -n "$tag" && test "$tag" != null || { echo 'no customer app release found'; exit 1; }
+          echo "APK from $tag"
+          gh release download "$tag" -p 'autozo-customer-new.apk' -O /tmp/site/app/anshpath-customer.apk
+      - name: Configure SSH
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+        run: |
+          test -n "$SERVER_SSH_KEY" || { echo 'SERVER_SSH_KEY secret is missing'; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SERVER_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Upload and deploy
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
+        run: |
+          test -n "$SERVER_HOST" || { echo 'SERVER_HOST secret is missing'; exit 1; }
+          P="${SERVER_PORT:-22}"
+          tar -czf /tmp/anshpath-panels.tar.gz -C /tmp/site .
+          scp -q -P "$P" -i ~/.ssh/deploy_key /tmp/anshpath-panels.tar.gz anshpath-panels/server-deploy.sh "root@$SERVER_HOST:/tmp/"
+          ssh -p "$P" -i ~/.ssh/deploy_key -o BatchMode=yes -o ServerAliveInterval=30 "root@$SERVER_HOST" \
+            "bash /tmp/server-deploy.sh /tmp/anshpath-panels.tar.gz ${GITHUB_SHA}-${GITHUB_RUN_ATTEMPT}; rc=\$?; rm -f /tmp/anshpath-panels.tar.gz /tmp/server-deploy.sh; exit \$rc"
+      - name: Check from outside
+        run: |
+          fail=0
+          for h in anshpath.com www.anshpath.com admin.anshpath.com partner.anshpath.com rider.anshpath.com app.anshpath.com autozo.org; do
+            c="$(curl -sL -o /tmp/p.html -m 20 -w '%{http_code} %{url_effective}' "https://$h/" || true)"
+            echo "$h: $c  $(grep -oE '<title>[^<]*' /tmp/p.html 2>/dev/null | cut -c8-)"
+            case "$c" in 200*) ;; *) fail=1 ;; esac
+            rm -f /tmp/p.html
+          done
+          curl -sIL -m 20 https://app.anshpath.com/anshpath-customer.apk | grep -iE '^(HTTP|content-type|content-length)' || fail=1
+          exit $fail
