@@ -5,6 +5,7 @@ import { declineLead, demoCustomerBooks, sendQuote } from '../services/partner.s
 import { categoryName } from '../mocks/data';
 import { dateTime, duration, inr, kindOf, timeAgo, timeLeft } from '../lib';
 import type { CategoryId, Lead, PartSource, QuoteInput, StockStatus } from '../types';
+import { Icon } from '../components/Icon';
 import { Badge, Drawer, Empty, Field, KV, PageHeader, Tabs, VehicleLine } from '../components/ui';
 
 type Tab = 'New' | 'Quoted' | 'Won' | 'Closed';
@@ -40,7 +41,7 @@ export function RequestsPage() {
         <Tabs<Tab>
           value={tab}
           onChange={setTab}
-          options={(['New', 'Quoted', 'Won', 'Closed'] as Tab[]).map((t) => ({ value: t, label: t === 'Closed' ? 'Lost / expired' : t, count: db.leads.filter((l) => inTab(l, t)).length }))}
+          options={(['New', 'Quoted', 'Won', 'Closed'] as Tab[]).map((t) => ({ value: t, label: t === 'Closed' ? 'Lost or expired' : t, count: db.leads.filter((l) => inTab(l, t)).length }))}
         />
         {p.categories.length > 1 && (
           <select className="input" value={cat} onChange={(e) => setCat(e.target.value as CategoryId | 'all')}>
@@ -65,7 +66,7 @@ export function RequestsPage() {
             <VehicleLine v={l.vehicle} small />
             {l.note && <span className="small muted">“{l.note}”</span>}
             <div className="row between">
-              <span className="small muted">📍 {l.area} · {l.distanceKm} km</span>
+              <span className="small muted with-icon"><Icon name="pin" size={15} />{l.area}, {l.distanceKm} km</span>
               {l.quote ? <strong>{inr(l.quote.price + l.quote.deliveryFee)}</strong> : <span className="small muted">{l.otherQuotes} other quote{l.otherQuotes === 1 ? '' : 's'}</span>}
             </div>
           </button>
@@ -140,18 +141,18 @@ function LeadDrawer({ lead: l, onClose }: { lead: Lead; onClose: () => void }) {
     ) : undefined;
 
   return (
-    <Drawer open title={`${l.urgent ? 'SOS · ' : ''}Request ${l.id}`} onClose={onClose} footer={footer}>
-      <div className="row gap-sm" style={{ marginTop: 12 }}>
+    <Drawer open title={`${l.urgent ? 'SOS: ' : ''}Request ${l.id}`} onClose={onClose} footer={footer}>
+      <div className="row gap">
         <Badge value={l.status} />
-        <span className="small muted">{categoryName(l.categoryId)} · {dateTime(l.createdAt)}</span>
+        <span className="small muted">{categoryName(l.categoryId)}, {dateTime(l.createdAt)}</span>
         {l.status === 'New' && <span className={`countdown ${l.urgent ? 'hot' : ''}`}>{timeLeft(l.expiresAt)}</span>}
       </div>
       {l.urgent && l.status === 'New' && <div className="banner danger" style={{ marginTop: 12 }}>Vehicle is stopped on the road. Quote your arrival time; the customer sees live status once you accept.</div>}
       <div className="vehicle-hero">
         <VehicleLine v={l.vehicle} />
-        <strong style={{ fontSize: 16 }}>{l.items.join(' + ')}</strong>
+        <strong>{l.items.join(' + ')}</strong>
         {l.note && <span className="muted">“{l.note}”</span>}
-        <span className="small muted">📍 {l.area} · {l.pincode} · {l.distanceKm} km from you</span>
+        <span className="small muted with-icon"><Icon name="pin" size={15} />{l.area}, {l.pincode}, {l.distanceKm} km from you</span>
       </div>
       <KV items={[
         ['Customer', l.customerName],
@@ -169,7 +170,7 @@ function LeadDrawer({ lead: l, onClose }: { lead: Lead; onClose: () => void }) {
                 const c = fromCatalog.find((x) => x.id === e.target.value);
                 if (c) setQ((x) => ({ ...x, price: c.price, partSource: c.source ?? x.partSource, partNumber: c.partNumber ?? x.partNumber, partBrand: c.brand ?? x.partBrand, stockQty: c.stockQty ?? x.stockQty, stock: c.stockQty === 0 ? 'out_of_stock' : (c.stockQty ?? 10) < 3 ? 'limited' : 'in_stock', warrantyMonths: c.warrantyMonths, etaMins: c.durationMins ?? x.etaMins }));
               }}>
-                {fromCatalog.map((c) => <option key={c.id} value={c.id}>{c.name}{c.source ? ` · ${c.source} · ${c.partNumber}` : ''} · {inr(c.price)}</option>)}
+                {fromCatalog.map((c) => <option key={c.id} value={c.id}>{c.name}{c.source ? `, ${c.source}, ${c.partNumber}` : ''}, {inr(c.price)}</option>)}
               </select>
             </Field>
           )}
@@ -219,12 +220,12 @@ function LeadDrawer({ lead: l, onClose }: { lead: Lead; onClose: () => void }) {
 
       {l.quote && (
         <>
-          <h4>Quote you sent · {timeAgo(l.quote.sentAt)}</h4>
+          <h4>Quote you sent, {timeAgo(l.quote.sentAt)}</h4>
           <div className="mini-card">
             <div className="row between"><strong className="price">{inr(l.quote.price + l.quote.deliveryFee)}</strong><span className="small muted">+ GST</span></div>
-            {l.quote.partSource && <span className="small">{l.quote.partSource} · {l.quote.partBrand} · <code>{l.quote.partNumber}</code></span>}
+            {l.quote.partSource && <span className="small">{l.quote.partSource}, {l.quote.partBrand}, <code>{l.quote.partNumber}</code></span>}
             {l.quote.stock && <span className="small"><Badge value={l.quote.stock} /> {l.quote.stockQty} pcs</span>}
-            <span className="small muted">{duration(l.quote.etaMins)} · {l.quote.warrantyMonths ? `${l.quote.warrantyMonths} months warranty` : 'no warranty'}{l.quote.deliveryFee ? ` · delivery ${inr(l.quote.deliveryFee)}` : ''}</span>
+            <span className="small muted">{duration(l.quote.etaMins)}, {l.quote.warrantyMonths ? `${l.quote.warrantyMonths} months warranty` : 'no warranty'}{l.quote.deliveryFee ? `, delivery ${inr(l.quote.deliveryFee)}` : ''}</span>
             {l.quote.note && <span className="small">“{l.quote.note}”</span>}
           </div>
           {l.status === 'Lost' && <p className="small muted">The customer booked another partner's quote.</p>}

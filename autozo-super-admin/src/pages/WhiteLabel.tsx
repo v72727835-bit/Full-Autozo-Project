@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Badge, Card, Drawer, Field, KV, PageHeader, Toggle } from '../components/ui';
+import { Icon } from '../components/Icon';
 import { categoryName } from '../mocks/data';
 import { useDb } from '../services/db';
 import { saveWhiteLabel } from '../services/admin.service';
@@ -30,13 +31,13 @@ export function WhiteLabelPage() {
   const steps = (w: WhiteLabelBusiness) => [
     { label: 'Logo', ok: !!w.logoText },
     { label: 'Payment gateway', ok: w.gatewayConnected },
-    { label: 'GST / tax', ok: !!w.gstin },
+    { label: 'GST and tax', ok: !!w.gstin },
     { label: 'Bank account', ok: !!w.bank.accountLast4 },
   ];
 
   return (
     <>
-      <PageHeader title="White Label" sub="A business runs Autozo under its own logo, payment gateway, tax and service area (5 to 50 km)" actions={<button className="btn primary" onClick={() => setEdit(blank())}>+ New white label business</button>} />
+      <PageHeader title="White label" sub="A business runs Autozo under its own logo, payment gateway, tax and service area (5 to 50 km)" actions={<button className="btn primary" onClick={() => setEdit(blank())}>New white label business</button>} />
       <div className="wl-grid">
         {db.whiteLabels.map((w) => {
           const st = steps(w);
@@ -47,7 +48,7 @@ export function WhiteLabelPage() {
                 <span className="wl-logo" style={{ background: w.logoColor }}>{w.logoText || '?'}</span>
                 <div className="grow">
                   <strong>{w.name}</strong>
-                  <div className="small muted">{w.owner} · {w.city}</div>
+                  <div className="small muted">{w.owner}, {w.city}</div>
                 </div>
                 <Badge value={w.status} tone={w.status === 'Live' ? 'green' : w.status === 'Paused' ? 'red' : 'amber'} />
               </div>
@@ -58,7 +59,7 @@ export function WhiteLabelPage() {
                 <div><span className="small muted">Sales</span><strong>{inr(sales)}</strong></div>
               </div>
               <div className="checklist">
-                {st.map((x) => <span key={x.label} className={x.ok ? 'ok' : 'todo'}>{x.ok ? '✓' : '○'} {x.label}</span>)}
+                {st.map((x) => <span key={x.label} className={x.ok ? 'ok' : 'todo'}><Icon name={x.ok ? 'check' : 'open'} size={15} bold={x.ok} />{x.label}</span>)}
               </div>
               <div className="row gap">
                 <button className="btn ghost small" onClick={() => setViewId(w.id)}>Details</button>
@@ -74,20 +75,20 @@ export function WhiteLabelPage() {
       <Drawer open={!!view} title={view?.name ?? ''} onClose={() => setViewId(null)}>
         {view && (
           <>
-            <div className="wl-preview" style={{ borderColor: view.logoColor }}>
+            <div className="wl-preview">
               <span className="wl-logo big" style={{ background: view.logoColor }}>{view.logoText}</span>
               <div><strong>{view.name}</strong><div className="small muted">Customers see this name and logo in the app</div></div>
             </div>
             <KV items={[
-              ['Owner', `${view.owner} · ${view.phone}`],
+              ['Owner', `${view.owner}, ${view.phone}`],
               ['City', view.city],
               ['Categories', view.categories.map(categoryName).join(', ')],
               ['Service area', `${view.serviceRadiusKm} km`],
-              ['Payment gateway', `${view.gateway} · ${view.gatewayConnected ? `connected (${view.gatewayKeyId})` : 'not connected'}`],
+              ['Payment gateway', `${view.gateway}, ${view.gatewayConnected ? `connected (${view.gatewayKeyId})` : 'not connected'}`],
               ['GSTIN', view.gstin || 'Not given'],
               ['Tax on invoice', `${view.taxPercent}%`],
               ['Rider payment', view.riderPayment === 'business' ? 'Business pays its riders' : 'Autozo pays riders, takes from business'],
-              ['Bank', view.bank.accountLast4 ? `${view.bank.holder} · ${view.bank.bank} ····${view.bank.accountLast4} · ${view.bank.ifsc}` : 'Not given'],
+              ['Bank', view.bank.accountLast4 ? `${view.bank.holder}, ${view.bank.bank} ••${view.bank.accountLast4}, ${view.bank.ifsc}` : 'Not given'],
               ['Bank auto update', view.bank.autoUpdate ? 'On' : 'Off'],
               ['Orders', view.orders],
               ['Created', date(view.createdAt)],

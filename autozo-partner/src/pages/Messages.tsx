@@ -5,9 +5,10 @@ import { markAlertRead, markConversationRead, sendMessage } from '../services/pa
 import { categoryName } from '../mocks/data';
 import { dateTime, timeAgo } from '../lib';
 import type { Alert, CategoryId } from '../types';
+import { Icon, IconName } from '../components/Icon';
 import { Card, Empty, PageHeader, Tabs } from '../components/ui';
 
-const ICON: Record<Alert['type'], string> = { request: '✦', order: '▤', payment: '₹', payout: '⇄', complaint: '!', admin: '◎' };
+const ICON: Record<Alert['type'], IconName> = { request: 'requests', order: 'orders', payment: 'payment', payout: 'settle', complaint: 'complaint', admin: 'support' };
 
 export function MessagesPage() {
   const db = useDb();
@@ -44,7 +45,7 @@ export function MessagesPage() {
             {alerts.map((a) => (
               <button key={a.id} className={`inbox-item ${a.read ? '' : 'unread'}`} onClick={() => { markAlertRead(a.id); if (a.link) nav(a.link); }}>
                 <div className="row">
-                  <span className="pill">{ICON[a.type]}</span>
+                  <span className="pill"><Icon name={ICON[a.type]} /></span>
                   <strong className="ellipsis">{a.title}</strong>
                   <span className="small muted">{timeAgo(a.at)}</span>
                 </div>
@@ -55,13 +56,13 @@ export function MessagesPage() {
           </div>
         </Card>
       ) : (
-        <Chats activeId={chatId} onOpen={(id) => setParams({ chat: id })} />
+        <Chats activeId={chatId} onOpen={(id) => setParams({ chat: id })} onBack={() => setParams({})} />
       )}
     </>
   );
 }
 
-function Chats({ activeId, onOpen }: { activeId: string | null; onOpen: (id: string) => void }) {
+function Chats({ activeId, onOpen, onBack }: { activeId: string | null; onOpen: (id: string) => void; onBack: () => void }) {
   const db = useDb();
   const active = db.conversations.find((c) => c.id === activeId);
   const [text, setText] = useState('');
@@ -76,7 +77,7 @@ function Chats({ activeId, onOpen }: { activeId: string | null; onOpen: (id: str
           {db.conversations.map((c) => (
             <button key={c.id} className={`inbox-item ${c.id === activeId ? 'active' : ''} ${c.unread ? 'unread' : ''}`} onClick={() => onOpen(c.id)}>
               <div className="row">
-                <span className="pill">{c.with === 'support' ? '◎' : '☺'}</span>
+                <span className="pill"><Icon name={c.with === 'support' ? 'support' : 'customer'} /></span>
                 <strong className="ellipsis">{c.title}</strong>
                 {c.orderId && <span className="small muted">{c.orderId}</span>}
               </div>
@@ -90,8 +91,9 @@ function Chats({ activeId, onOpen }: { activeId: string | null; onOpen: (id: str
           <>
             <div className="row between">
               <div>
+                <button className="link small show-sm with-icon" onClick={onBack}><Icon name="back" size={14} bold />All chats</button>
                 <h3>{active.title}</h3>
-                <span className="small muted">{active.with === 'support' ? 'Autozo support team' : `Customer · order ${active.orderId}`}</span>
+                <span className="small muted">{active.with === 'support' ? 'Autozo support team' : `Customer, order ${active.orderId}`}</span>
               </div>
               {active.orderId && <Link className="btn ghost small" to={`/orders?open=${active.orderId}`}>Open order</Link>}
             </div>

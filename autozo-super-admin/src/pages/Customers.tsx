@@ -46,7 +46,7 @@ export function CustomersPage() {
             { label: 'Unblock', run: (rows) => rows.forEach((c) => setCustomerStatus(c.id, 'Active')) },
           ]}
           columns={[
-            { key: 'name', label: 'Customer', value: (c) => c.name, render: (c) => <><strong>{c.name}</strong><div className="small muted">{c.id} · {c.phone}</div></> },
+            { key: 'name', label: 'Customer', value: (c) => c.name, render: (c) => <><strong>{c.name}</strong><div className="small muted">{c.id}, {c.phone}</div></> },
             { key: 'city', label: 'Location', value: (c) => `${c.city} ${c.pincode}`, render: (c) => <>{c.city}<div className="small muted">{c.pincode}</div></> },
             { key: 'veh', label: 'Vehicles', value: (c) => c.vehicles.map((v) => `${v.brand} ${v.model} ${v.plateNumber}`).join('; '), render: (c) => c.vehicles.map((v) => <div key={v.plateNumber} className="small">{v.brand} {v.model} <span className="muted">{v.plateNumber}</span></div>) },
             { key: 'orders', label: 'Orders', num: true, value: (c) => c.orders, render: (c) => c.orders },
@@ -76,13 +76,13 @@ export function CustomersPage() {
             {open.vehicles.map((v) => (
               <div key={v.plateNumber} className="mini-card">
                 <strong>{v.brand} {v.model} {v.variant}</strong>
-                <span className="small muted">{v.year} · {v.fuel} · {v.plateNumber}</span>
+                <span className="small muted">{v.year}, {v.fuel}, {v.plateNumber}</span>
               </div>
             ))}
             <h4>Orders ({orders.length})</h4>
             {orders.map((o) => (
               <div key={o.id} className="mini-card row between">
-                <div><strong>{o.id}</strong><div className="small muted">{categoryName(o.categoryId)} · {dateTime(o.createdAt)}</div></div>
+                <div><strong>{o.id}</strong><div className="small muted">{categoryName(o.categoryId)}, {dateTime(o.createdAt)}</div></div>
                 <div className="right"><div>{inr(o.total)}</div><Badge value={o.status} /></div>
               </div>
             ))}

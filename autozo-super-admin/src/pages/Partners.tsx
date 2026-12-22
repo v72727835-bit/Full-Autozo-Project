@@ -34,7 +34,7 @@ export function PartnersPage() {
 
   return (
     <>
-      <PageHeader title="Business Partners" sub="Dealers, distributors, retailers, garages, washing, towing, RTO and insurance partners" actions={<button className="btn primary" onClick={() => { setForm(emptyForm); setAdding(true); }}>+ Add partner</button>} />
+      <PageHeader title="Business partners" sub="Dealers, distributors, retailers, garages, washing, towing, RTO and insurance partners" actions={<button className="btn primary" onClick={() => { setForm(emptyForm); setAdding(true); }}>Add partner</button>} />
       <Card>
         <div className="toolbar">
           <Tabs value={tab} onChange={setTab} options={[
@@ -61,10 +61,10 @@ export function PartnersPage() {
             { label: 'Reject', danger: true, run: (rows) => rows.forEach((x) => setPartnerVerification(x.id, 'Rejected')) },
           ]}
           columns={[
-            { key: 'name', label: 'Business', value: (x) => x.name, render: (x) => <><strong>{x.name}</strong>{x.whiteLabelId && <span className="tag">White label</span>}<div className="small muted">{x.type}{x.specialist ? ` · ${x.specialist}` : ''}</div></> },
+            { key: 'name', label: 'Business', value: (x) => x.name, render: (x) => <><strong>{x.name}</strong>{x.whiteLabelId && <span className="tag">White label</span>}<div className="small muted">{x.type}{x.specialist ? `, ${x.specialist}` : ''}</div></> },
             { key: 'cats', label: 'Categories', value: (x) => x.categories.map(categoryName).join('; '), render: (x) => x.categories.map((c) => <span key={c} className="chip">{categoryName(c)}</span>) },
             { key: 'area', label: 'Area', value: (x) => `${x.city} ${x.pincode}`, render: (x) => <>{x.city} {x.pincode}<div className="small muted">{x.serviceRadiusKm} km radius</div></> },
-            { key: 'rating', label: 'Rating', num: true, value: (x) => x.rating, render: (x) => `★ ${x.rating}` },
+            { key: 'rating', label: 'Rating', num: true, value: (x) => x.rating, render: (x) => `★ ${x.rating}` },
             { key: 'orders', label: 'Orders', num: true, value: (x) => x.orders, render: (x) => x.orders },
             { key: 'ver', label: 'Verification', value: (x) => x.verification, render: (x) => <Badge value={x.verification} /> },
             { key: 'status', label: 'Status', value: (x) => x.status, render: (x) => <Badge value={x.status} /> },
@@ -85,12 +85,12 @@ export function PartnersPage() {
           <>
             <KV items={[
               ['Partner ID', p.id],
-              ['Owner', `${p.owner} · ${p.phone}`],
+              ['Owner', `${p.owner}, ${p.phone}`],
               ['Business type', p.type],
               ['Categories', p.categories.map(categoryName).join(', ')],
               ['Location', `${p.city} ${p.pincode}`],
               ['GSTIN', p.gstin ?? 'Not given'],
-              ['Rating', `★ ${p.rating} · ${p.orders} orders`],
+              ['Rating', `★ ${p.rating}, ${p.orders} orders`],
               ['Verification', <Badge value={p.verification} />],
               ['Joined', date(p.joinedAt)],
               ['White label', wl ? `${wl.name} (${wl.status})` : 'No'],
@@ -117,7 +117,7 @@ export function PartnersPage() {
             <h4>Bank account for payouts</h4>
             <KV items={[
               ['Account holder', p.bank.holder],
-              ['Bank', `${p.bank.bank} ····${p.bank.accountLast4}`],
+              ['Bank', `${p.bank.bank} ••${p.bank.accountLast4}`],
               ['IFSC', p.bank.ifsc],
             ]} />
             <Toggle checked={p.bank.autoUpdate} onChange={(v) => updatePartner(p.id, { bankAutoUpdate: v })} label="Bank auto update (payout goes automatically after settlement)" />

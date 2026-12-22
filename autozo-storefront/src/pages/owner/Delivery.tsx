@@ -33,7 +33,7 @@ export function DeliveryPage() {
               {near.map(({ p, d }) => (
                 <div key={p.pincode} className="row between small">
                   <span>{p.area}, {p.city} <span className="muted">· {p.pincode}</span></span>
-                  <span className={d <= radius ? 'success' : 'muted'}>{d} km · {d <= radius ? 'served' : 'outside'}</span>
+                  <span className={d <= radius ? 'success' : 'muted'}>{d} km, {d <= radius ? 'served' : 'outside'}</span>
                 </div>
               ))}
             </div>
@@ -54,7 +54,7 @@ export function DeliveryPage() {
               <Field label="Plus per km"><input className="input" type="number" min={0} value={perKm} onChange={(e) => touch(setPerKm)(Math.max(0, Number(e.target.value)))} /></Field>
             </div>
             <div className="mini-card small">
-              <span>Customer pays at 3 km: <strong>{inr(deliveryFee(draft, 3))}</strong> · at 10 km: <strong>{inr(deliveryFee(draft, 10))}</strong></span>
+              <span>Customer pays at 3 km: <strong>{inr(deliveryFee(draft, 3))}</strong>, at 10 km: <strong>{inr(deliveryFee(draft, 10))}</strong></span>
               <span className="muted">{rider === 'business' ? 'You pay your rider from this.' : 'Autozo pays its rider from this.'}</span>
             </div>
           </div>

@@ -78,7 +78,7 @@ export function ComplaintsPage() {
               ['Reason', c.reason],
               ['Customer', c.customerName],
               ['Partner', c.partnerName],
-              ['Order', order ? `${order.id} · ${inr(order.total)}` : c.orderId],
+              ['Order', order ? `${order.id}, ${inr(order.total)}` : c.orderId],
               ['Status', <Badge value={c.status} />],
             ]} />
             <h4>What the customer wrote</h4>

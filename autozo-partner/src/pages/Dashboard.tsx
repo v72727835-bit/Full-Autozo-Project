@@ -3,6 +3,7 @@ import { useDb } from '../services/db';
 import { demoApprove, nextStatus, setOnline } from '../services/partner.service';
 import { categoryName } from '../mocks/data';
 import { EXTRA_STEP, inr, NEXT_ACTION, kindOf, statusLabel, timeAgo, timeLeft } from '../lib';
+import { Icon } from '../components/Icon';
 import { Badge, Card, Empty, PageHeader, Stat, VehicleLine } from '../components/ui';
 
 export function DashboardPage() {
@@ -20,7 +21,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={`${greet}, ${p.owner.split(' ')[0]}`} sub={`${p.name} · ${p.categories.map(categoryName).join(', ')} · ${p.serviceRadiusKm} km area`} />
+      <PageHeader title={`${greet}, ${p.owner.split(' ')[0]}`} sub={`${p.name}, ${p.categories.map(categoryName).join(', ')}, ${p.serviceRadiusKm} km area`} />
 
       {p.verification === 'Pending' && (
         <div className="banner warn">
@@ -38,7 +39,7 @@ export function DashboardPage() {
         <Stat label="New requests" value={newLeads.length} hint={newLeads.some((l) => l.urgent) ? 'includes an emergency' : 'waiting for your quote'} tone={newLeads.some((l) => l.urgent) ? 'red' : 'mint'} />
         <Stat label="Active orders" value={active.length} hint={`${toAct.length} need your action`} tone="violet" />
         <Stat label="Payout pending" value={inr(pending)} hint={p.bank.autoUpdate ? `auto to ${p.bank.bank} ••${p.bank.accountLast4}` : 'auto update is off'} tone="amber" />
-        <Stat label="Rating" value={p.ratingCount ? `★ ${p.rating}` : '—'} hint={p.ratingCount ? `${p.ratingCount} reviews` : 'no reviews yet'} tone="blue" />
+        <Stat label="Rating" value={p.ratingCount ? `★ ${p.rating}` : 'New'} hint={p.ratingCount ? `${p.ratingCount} reviews` : 'no reviews yet'} tone="blue" />
       </div>
 
       <div className="grid-2">
@@ -49,9 +50,9 @@ export function DashboardPage() {
               <li key={l.id}>
                 <Link to={`/requests?open=${l.id}`}>
                   <span className="stack" style={{ gap: 4 }}>
-                    <span>{l.urgent && <Badge value="SOS" tone="red" />} <strong>{l.items[0]}</strong>{l.items.length > 1 && <span className="muted"> +{l.items.length - 1}</span>}</span>
+                    <span>{l.urgent && <><Badge value="SOS" tone="red" />{' '}</>}<strong>{l.items[0]}</strong>{l.items.length > 1 && <span className="muted"> +{l.items.length - 1}</span>}</span>
                     <VehicleLine v={l.vehicle} small />
-                    <span className="small muted">{l.area} · {l.distanceKm} km · {timeAgo(l.createdAt)}</span>
+                    <span className="small muted">{l.area}, {l.distanceKm} km, {timeAgo(l.createdAt)}</span>
                   </span>
                   <span className={`countdown ${l.urgent ? 'hot' : ''}`}>{timeLeft(l.expiresAt)}</span>
                 </Link>
@@ -67,12 +68,12 @@ export function DashboardPage() {
               <li key={o.id}>
                 <Link to={`/orders?open=${o.id}`}>
                   <span className="stack" style={{ gap: 4 }}>
-                    <span><strong>{o.id}</strong> · {o.customerName}</span>
-                    <span className="small muted">{o.items[0].name} · {inr(o.total)}</span>
+                    <span><strong>{o.id}</strong> for {o.customerName}</span>
+                    <span className="small muted">{o.items[0].name}, {inr(o.total)}</span>
                   </span>
                   <span className="stack" style={{ gap: 4, alignItems: 'flex-end' }}>
                     <Badge value={o.status} label={statusLabel(o)} />
-                    <span className="small link">{NEXT_ACTION[kindOf(o.categoryId, o)][o.status as never] ?? ''} ›</span>
+                    <span className="small link">{NEXT_ACTION[kindOf(o.categoryId, o)][o.status as never] ?? ''}<Icon name="next" size={14} bold /></span>
                   </span>
                 </Link>
               </li>
@@ -82,9 +83,9 @@ export function DashboardPage() {
                 <Link to="/complaints">
                   <span className="stack" style={{ gap: 4 }}>
                     <span><Badge value="Open" label="Complaint" /> <strong>{c.reason}</strong></span>
-                    <span className="small muted">{c.customerName} · {c.orderId}</span>
+                    <span className="small muted">{c.customerName}, {c.orderId}</span>
                   </span>
-                  <span className="small link">Reply ›</span>
+                  <span className="small link">Reply<Icon name="next" size={14} bold /></span>
                 </Link>
               </li>
             ))}

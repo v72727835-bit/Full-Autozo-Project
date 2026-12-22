@@ -79,7 +79,7 @@ export function NotificationsPage() {
               <Field label={`Message (${body.length}/240)`}><textarea className="input" rows={4} value={body} maxLength={240} onChange={(e) => setBody(e.target.value)} /></Field>
               <div className="preview">
                 <span className="small muted">Phone preview</span>
-                <div className="push"><strong>AUTOZO · {title || 'Title'}</strong><span>{body || 'Message text'}</span></div>
+                <div className="push"><strong>AUTOZO, {title || 'Title'}</strong><span>{body || 'Message text'}</span></div>
               </div>
               <button className="btn primary" disabled={!title.trim() || !body.trim()}>Send now (demo)</button>
               {sent && <div className="success">Added to the sent list. On demo data nothing reaches real phones.</div>}
@@ -90,7 +90,7 @@ export function NotificationsPage() {
               <div key={n.id} className="mini-card">
                 <div className="row between"><strong>{n.title}</strong><Badge value={n.audience} tone="violet" /></div>
                 <span className="small">{n.body}</span>
-                <span className="small muted">{dateTime(n.sentAt)} · reached {n.reach}</span>
+                <span className="small muted">{dateTime(n.sentAt)}, reached {n.reach}</span>
               </div>
             ))}
           </Card>

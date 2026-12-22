@@ -4,6 +4,7 @@ import { useDb } from '../services/db';
 import { logout, removeCategory, requestCategory, updateProfile, uploadDocument } from '../services/partner.service';
 import { CATEGORIES, categoryName } from '../mocks/data';
 import { date } from '../lib';
+import { Icon } from '../components/Icon';
 import { Badge, Card, Field, FilePick, KV, PageHeader } from '../components/ui';
 
 export function ProfilePage() {
@@ -20,12 +21,12 @@ export function ProfilePage() {
   return (
     <>
       <div className="show-sm more-grid">
-        <Link to="/catalog">▦ Products & services</Link>
-        <Link to="/earnings">₹ Earnings & payouts</Link>
-        <Link to="/complaints">! Complaints</Link>
-        <button onClick={() => { logout(); nav('/login'); }}>⎋ Log out</button>
+        <Link to="/catalog"><Icon name="items" />Products & services</Link>
+        <Link to="/earnings"><Icon name="earnings" />Earnings & payouts</Link>
+        <Link to="/complaints"><Icon name="complaint" />Complaints</Link>
+        <button onClick={() => { logout(); nav('/login'); }}><Icon name="logout" />Log out</button>
       </div>
-      <PageHeader title="Business profile" sub={`${p.id} · partner since ${date(p.joinedAt)}`} actions={<Badge value={p.verification} />} />
+      <PageHeader title="Business profile" sub={`${p.id}, partner since ${date(p.joinedAt)}`} actions={<Badge value={p.verification} />} />
 
       <div className="grid-2">
         <Card title="Business">
@@ -34,10 +35,10 @@ export function ProfilePage() {
             ['Owner', p.owner],
             ['Mobile', `+91 ${p.phone}`],
             ['Type', p.type],
-            ['GSTIN', p.gstin ?? '—'],
-            ['PAN', p.pan ?? '—'],
+            ['GSTIN', p.gstin ?? 'Not given'],
+            ['PAN', p.pan ?? 'Not given'],
             ['City', `${p.city} ${p.pincode}`],
-            ['Rating', p.ratingCount ? `★ ${p.rating} (${p.ratingCount})` : '—'],
+            ['Rating', p.ratingCount ? `★ ${p.rating} (${p.ratingCount})` : 'Not given'],
           ]} />
           {p.whiteLabelId && <p className="small muted" style={{ marginTop: 12 }}>You also run your own white-label store ({p.whiteLabelId}); it is set up from the Autozo admin.</p>}
         </Card>

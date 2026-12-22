@@ -34,7 +34,7 @@ export function CatalogPage() {
       <PageHeader
         title="Products & services"
         sub="Your parts with part number and stock, and your services with price. Quotes fill from here, so keep stock correct."
-        actions={<button className="btn primary" onClick={() => setEdit(blank())}>+ Add item</button>}
+        actions={<button className="btn primary" onClick={() => setEdit(blank())}>Add item</button>}
       />
       <div className="toolbar">
         <Tabs<Tab> value={tab} onChange={setTab} options={[
@@ -66,7 +66,7 @@ export function CatalogPage() {
             </div>
             <div>
               <strong>{i.name}</strong>
-              {i.partNumber && <div className="small muted">{i.brand} · <code>{i.partNumber}</code></div>}
+              {i.partNumber && <div className="small muted">{i.brand}, <code>{i.partNumber}</code></div>}
               <div className="small muted">Fits: {i.fits}</div>
             </div>
             <div className="row between">
@@ -79,7 +79,7 @@ export function CatalogPage() {
                   <button className="btn ghost small" aria-label="More stock" onClick={() => setStock(i.id, (i.stockQty ?? 0) + 1)}>+</button>
                 </span>
               ) : (
-                <span className="small muted">{duration(i.durationMins)}{i.warrantyMonths ? ` · ${i.warrantyMonths} mo warranty` : ''}</span>
+                <span className="small muted">{duration(i.durationMins)}{i.warrantyMonths ? `, ${i.warrantyMonths} mo warranty` : ''}</span>
               )}
             </div>
             <button className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => setEdit(i)}>Edit</button>

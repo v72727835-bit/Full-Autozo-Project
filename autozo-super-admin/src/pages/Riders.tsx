@@ -52,7 +52,7 @@ export function RidersPage() {
           onRowClick={(x) => setOpenId(x.id)}
           csvName="riders"
           columns={[
-            { key: 'name', label: 'Rider', value: (x) => x.name, render: (x) => <><strong>{x.name}</strong><div className="small muted">{x.id} · {x.phone}</div></> },
+            { key: 'name', label: 'Rider', value: (x) => x.name, render: (x) => <><strong>{x.name}</strong><div className="small muted">{x.id}, {x.phone}</div></> },
             { key: 'veh', label: 'Vehicle', value: (x) => x.vehicle, render: (x) => <span className="small">{x.vehicle}</span> },
             { key: 'city', label: 'City', value: (x) => x.city, render: (x) => x.city },
             { key: 'del', label: 'Deliveries', num: true, value: (x) => x.deliveries, render: (x) => x.deliveries },
@@ -76,7 +76,7 @@ export function RidersPage() {
               ['Phone', r.phone],
               ['Vehicle', r.vehicle],
               ['City', r.city],
-              ['Rating', `★ ${r.rating}`],
+              ['Rating', `★ ${r.rating}`],
               ['KYC', <Badge value={r.verification} />],
               ['Joined', date(r.joinedAt)],
             ]} />
@@ -84,12 +84,12 @@ export function RidersPage() {
             <KV items={[
               ['Due now', inr(r.earningsDue)],
               ['Paid so far', inr(r.earningsPaid)],
-              ['Bank', `${r.bank.bank} ····${r.bank.accountLast4} · ${r.bank.ifsc}`],
+              ['Bank', `${r.bank.bank} ••${r.bank.accountLast4}, ${r.bank.ifsc}`],
             ]} />
             <h4>Deliveries ({rOrders.length})</h4>
             {rOrders.map((o) => (
               <div key={o.id} className="mini-card row between">
-                <div><strong>{o.id}</strong><div className="small muted">{o.partnerName} → {o.customerName}</div></div>
+                <div><strong>{o.id}</strong><div className="small muted">From {o.partnerName} to {o.customerName}</div></div>
                 <Badge value={o.status} />
               </div>
             ))}

@@ -4,13 +4,14 @@ import { useDb } from '../services/db';
 import { markAlertRead, markConversationRead, sendMessage } from '../services/rider.service';
 import { dateTime, timeAgo } from '../lib';
 import type { Alert, Conversation } from '../types';
+import { Icon, IconName } from '../components/Icon';
 import { Card, Empty, PageHeader, Tabs } from '../components/ui';
 
-const ICON: Record<Alert['type'], string> = { job: '➤', delivery: '▤', payout: '₹', account: '☺', admin: '◎' };
-const WHO: Record<Conversation['with'], { icon: string; label: string }> = {
-  customer: { icon: '☺', label: 'Customer' },
-  partner: { icon: '▦', label: 'Shop' },
-  support: { icon: '◎', label: 'Autozo support' },
+const ICON: Record<Alert['type'], IconName> = { job: 'jobs', delivery: 'parcel', payout: 'earnings', account: 'customer', admin: 'support' };
+const WHO: Record<Conversation['with'], { icon: IconName; label: string }> = {
+  customer: { icon: 'customer', label: 'Customer' },
+  partner: { icon: 'store', label: 'Shop' },
+  support: { icon: 'support', label: 'Autozo support' },
 };
 
 export function MessagesPage() {
@@ -39,7 +40,7 @@ export function MessagesPage() {
             {db.alerts.map((a) => (
               <button key={a.id} className={`inbox-item ${a.read ? '' : 'unread'}`} onClick={() => { markAlertRead(a.id); if (a.link) nav(a.link); }}>
                 <div className="row">
-                  <span className="pill">{ICON[a.type]}</span>
+                  <span className="pill"><Icon name={ICON[a.type]} /></span>
                   <strong className="ellipsis">{a.title}</strong>
                   <span className="small muted">{timeAgo(a.at)}</span>
                 </div>
@@ -74,7 +75,7 @@ function Chats({ activeId, onOpen, onBack }: { activeId: string | null; onOpen: 
           {db.conversations.map((c) => (
             <button key={c.id} className={`inbox-item ${c.id === activeId ? 'active' : ''} ${c.unread ? 'unread' : ''}`} onClick={() => onOpen(c.id)}>
               <div className="row">
-                <span className="pill">{WHO[c.with].icon}</span>
+                <span className="pill"><Icon name={WHO[c.with].icon} /></span>
                 <strong className="ellipsis">{c.title}</strong>
                 {c.jobId && <span className="small muted">{c.jobId}</span>}
               </div>
@@ -88,9 +89,9 @@ function Chats({ activeId, onOpen, onBack }: { activeId: string | null; onOpen: 
           <>
             <div className="row between">
               <div>
-                <button className="link small show-sm" style={{ background: 'none', border: 0, padding: 0, marginBottom: 4 }} onClick={onBack}>‹ All chats</button>
+                <button className="link small show-sm with-icon" onClick={onBack}><Icon name="back" size={14} bold />All chats</button>
                 <h3>{active.title}</h3>
-                <span className="small muted">{WHO[active.with].label}{active.jobId ? ` · job ${active.jobId}` : ''}</span>
+                <span className="small muted">{WHO[active.with].label}{active.jobId ? `, job ${active.jobId}` : ''}</span>
               </div>
               {active.jobId && <Link className="btn ghost small" to={`/jobs/${active.jobId}`}>Open job</Link>}
             </div>

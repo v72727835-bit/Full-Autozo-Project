@@ -15,7 +15,7 @@ export function ProfilePage() {
 
   return (
     <>
-      <PageHeader title="My profile" sub={`${r.id} · joined ${date(r.joinedAt)}`} actions={<button className="btn ghost" onClick={() => { logout(); nav('/login'); }}>Log out</button>} />
+      <PageHeader title="My profile" sub={`${r.id}, joined ${date(r.joinedAt)}`} actions={<button className="btn ghost" onClick={() => { logout(); nav('/login'); }}>Log out</button>} />
 
       <div className="grid-2">
         <Card title="Me">
@@ -23,7 +23,7 @@ export function ProfilePage() {
             ['Name', r.name],
             ['Mobile', `+91 ${r.phone}`],
             ['Status', <Badge key="v" value={r.verification} />],
-            ['Rating', r.ratingCount ? `★ ${r.rating} (${r.ratingCount})` : '—'],
+            ['Rating', r.ratingCount ? `★ ${r.rating} (${r.ratingCount})` : 'New'],
             ['City', `${r.city} ${r.pincode}`],
             ['Start area', r.baseArea],
           ]} />
