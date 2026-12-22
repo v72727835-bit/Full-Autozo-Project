@@ -22,7 +22,7 @@ export function MessagesPage() {
 
   return (
     <>
-      <PageHeader title="Messages & alerts" sub="Alerts for every step in your categories, and two-way chat with customers and Autozo support." />
+      <PageHeader title="Messages & alerts" sub="Alerts for every step in your categories, and two-way chat with customers and our support team." />
       <div className="toolbar">
         <Tabs value={tab} onChange={(t) => { setTab(t); if (t === 'alerts') setParams({}); }} options={[
           { value: 'alerts', label: 'Alerts', count: db.alerts.filter((a) => !a.read).length },
@@ -45,7 +45,7 @@ export function MessagesPage() {
             {alerts.map((a) => (
               <button key={a.id} className={`inbox-item ${a.read ? '' : 'unread'}`} onClick={() => { markAlertRead(a.id); if (a.link) nav(a.link); }}>
                 <div className="row">
-                  <span className="pill"><Icon name={ICON[a.type]} /></span>
+                  <span className="pill"><Icon name={ICON[a.type] ?? 'bell'} /></span>
                   <strong className="ellipsis">{a.title}</strong>
                   <span className="small muted">{timeAgo(a.at)}</span>
                 </div>
@@ -68,7 +68,7 @@ function Chats({ activeId, onOpen, onBack }: { activeId: string | null; onOpen: 
   const [text, setText] = useState('');
   useEffect(() => { if (active?.unread) markConversationRead(active.id); }, [active?.id, active?.unread]);
   const send = (e: FormEvent) => { e.preventDefault(); if (active && text.trim()) { sendMessage(active.id, text); setText(''); } };
-  const quick = active?.with === 'customer' ? ['On the way, will reach in 20 minutes', 'Your part is packed', 'Please share the delivery OTP at hand-over'] : ['Please call me', 'Need help with a payout'];
+  const quick = active?.with === 'customer' ? ['On the way, will reach in 20 minutes', 'Your part is packed', 'Please share the delivery OTP at hand-over'] : active?.with === 'rider' ? ['The parcel is ready', 'Please come to the back gate'] : ['Please call me', 'Need help with a payout'];
 
   return (
     <div className="split">
@@ -93,12 +93,12 @@ function Chats({ activeId, onOpen, onBack }: { activeId: string | null; onOpen: 
               <div>
                 <button className="link small show-sm with-icon" onClick={onBack}><Icon name="back" size={14} bold />All chats</button>
                 <h3>{active.title}</h3>
-                <span className="small muted">{active.with === 'support' ? 'Autozo support team' : `Customer, order ${active.orderId}`}</span>
+                <span className="small muted">{active.with === 'support' ? 'änshpäth support team' : `${active.with === 'rider' ? 'Rider' : 'Customer'}, order ${active.orderId}`}</span>
               </div>
               {active.orderId && <Link className="btn ghost small" to={`/orders?open=${active.orderId}`}>Open order</Link>}
             </div>
             <div className="chat-pane">
-              {!active.messages.length && <Empty text="Say hello. The customer gets your message in the Autozo app." />}
+              {!active.messages.length && <Empty text="Say hello. The customer gets your message in the app." />}
               {active.messages.map((m, i) => (
                 <div key={i} className={`bubble ${m.from === 'me' ? 'me' : 'them'}`}>
                   <span>{m.text}</span>

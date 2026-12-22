@@ -99,11 +99,11 @@ function ItemDrawer({ item, categories, onClose }: { item: CatalogItem; categori
   if (f.name.trim().length < 2) errors.push('Enter a name');
   if (!(f.price > 0)) errors.push('Enter the price');
   if (f.kind === 'product' && !f.partNumber?.trim()) errors.push('Enter the part number');
-  const save = () => {
+  const save = async () => {
     setTried(true);
     if (errors.length) return;
-    saveCatalogItem(f.kind === 'service' ? { ...f, partNumber: undefined, brand: undefined, source: undefined, stockQty: undefined } : { ...f, durationMins: undefined });
-    onClose();
+    const r = await saveCatalogItem(f.kind === 'service' ? { ...f, partNumber: undefined, brand: undefined, source: undefined, stockQty: undefined } : { ...f, durationMins: undefined });
+    if (r.ok) onClose();
   };
   return (
     <Drawer open title={item.id ? 'Edit item' : 'Add item'} onClose={onClose} footer={<div className="row gap"><button className="btn ghost" onClick={onClose}>Cancel</button><div className="grow" /><button className="btn primary" onClick={save}>Save</button></div>}>

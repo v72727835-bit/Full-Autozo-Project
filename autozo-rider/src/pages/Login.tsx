@@ -1,9 +1,9 @@
 import { FormEvent, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { DEMO_RIDERS } from '../mocks/data';
 import { useDb } from '../services/db';
-import { DEMO_OTP, lookupPincode, pincodeFromGps, sendOtp, startSession, verifyOtp } from '../services/rider.service';
-import type { RiderProfile } from '../types';
+import { lookupPincode, placeFromGps, sendOtp, verifyOtp } from '../services/rider.service';
+import { toast } from '../services/live';
+import type { PlaceFound } from '../services/live';
 import { Field } from '../components/ui';
 import logo from '../assets/logo.png';
 
@@ -17,8 +17,7 @@ export function LoginPage() {
   const [otp, setOtp] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [found, setFound] = useState<RiderProfile | null>(null);
-  const [loc, setLoc] = useState<{ pincode: string; city: string; area: string; gps?: boolean } | null>(null);
+  const [loc, setLoc] = useState<PlaceFound | null | undefined>(null);
   const [pin, setPin] = useState('');
 
   if (rider) return <Navigate to="/" replace />;
@@ -33,33 +32,29 @@ export function LoginPage() {
   const onOtp = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
-      const p = await verifyOtp(phone, otp);
-      setFound(p);
+      if (!(await verifyOtp(phone, otp))) return nav('/');
       setStep('location');
-      const g = await pincodeFromGps();
+      const g = await placeFromGps();
       setLoc(g);
-      setPin(g.pincode);
+      if (g) setPin(g.pincode);
     });
   };
   const onLocation = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
       const l = pin === loc?.pincode ? loc : await lookupPincode(pin);
-      if (found) { startSession(found); nav('/'); }
-      else nav('/register', { state: { phone, pincode: l.pincode, city: l.city } });
+      nav('/register', { state: { pincode: l.pincode, city: l.city, at: l === loc ? { lat: l.lat, lng: l.lng } : undefined } });
     });
   };
-
-  const demo = (p: RiderProfile) => { setPhone(p.phone); setOtp(DEMO_OTP); setStep('otp'); setErr(''); };
 
   return (
     <div className="login-page">
       <section className="login-hero">
         <h1><img className="brand-logo big" src={logo} alt="änshpath Rider" /></h1>
         <h2>Rider</h2>
-        <p>Pick up parts from Autozo shops near you, deliver them to vehicle owners with an OTP, and get your delivery fees paid to your bank.</p>
+        <p>Pick up parts from shops near you, deliver them to vehicle owners with an OTP, and get your delivery fees paid to your bank.</p>
         <div className="hero-types">
-          {['Jobs within 5-50 km', 'Delivery OTP', 'Pay on delivery cash', 'Old battery pickup', 'Chat with customer & shop', 'Weekly bank payouts'].map((t) => <span key={t}>{t}</span>)}
+          {['Jobs within 5 to 50 km', 'Delivery OTP', 'Pay on delivery cash', 'Old battery pickup', 'Chat with customer & shop', 'Fees paid to your bank'].map((t) => <span key={t}>{t}</span>)}
         </div>
       </section>
       <form className="login-card" onSubmit={step === 'phone' ? onPhone : step === 'otp' ? onOtp : onLocation}>
@@ -79,18 +74,6 @@ export function LoginPage() {
             </Field>
             {err && <span className="error">{err}</span>}
             <button className="btn primary block" disabled={busy || phone.length !== 10}>{busy ? 'Sending…' : 'Send OTP'}</button>
-            <div className="stack" style={{ gap: 8 }}>
-              <span className="small muted">Demo riders (OTP {DEMO_OTP}):</span>
-              <div className="demo-list">
-                {DEMO_RIDERS.map((p) => (
-                  <button type="button" key={p.id} onClick={() => demo(p)}>
-                    <span><strong className="small">{p.name}</strong><br /><span className="small muted">{p.vehicle.model} · {p.baseArea}{p.verification === 'Pending' ? ' · waiting for approval' : ''}</span></span>
-                    <span className="small muted">{p.phone}</span>
-                  </button>
-                ))}
-              </div>
-              <span className="small muted">Any other number starts a new registration.</span>
-            </div>
           </>
         )}
         {step === 'otp' && (
@@ -102,26 +85,26 @@ export function LoginPage() {
             <input className="input otp-input" inputMode="numeric" maxLength={6} autoFocus value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} placeholder="••••••" />
             {err && <span className="error">{err}</span>}
             <button className="btn primary block" disabled={busy || otp.length !== 6}>{busy ? 'Checking…' : 'Verify'}</button>
-            <span className="small muted">Demo OTP is {DEMO_OTP}. The live app uses Firebase phone OTP.</span>
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => run(async () => { await sendOtp(phone); setOtp(''); toast('A new OTP is on the way.', 'ok'); })}>Send the OTP again</button>
           </>
         )}
         {step === 'location' && (
           <>
             <div>
               <h2>Your location</h2>
-              <p className="muted small">{found ? `Welcome back, ${found.name.split(' ')[0]}.` : 'New rider.'} We take your pincode from GPS; you can change it.</p>
+              <p className="muted small">Your pincode decides which jobs reach you. We read it from GPS and you can change it.</p>
             </div>
-            {!loc ? <span className="muted">Finding your location…</span> : (
-              <div className="banner ok">📍 {loc.area ? `${loc.area}, ` : ''}{loc.city} · {loc.pincode}<span className="small muted">{loc.gps ? 'from GPS' : 'GPS not allowed, demo pincode'}</span></div>
-            )}
+            {loc === null ? <span className="muted">Finding your location…</span> : loc ? (
+              <div className="banner ok">{loc.area ? `${loc.area}, ` : ''}{loc.city} {loc.pincode}</div>
+            ) : <div className="banner warn">GPS is off or not allowed. Type your pincode.</div>}
             <Field label="Pincode">
               <input className="input" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
             </Field>
             {err && <span className="error">{err}</span>}
-            <button className="btn primary block" disabled={busy || pin.length !== 6}>{found ? `Continue as ${found.name}` : 'Register as a rider'}</button>
+            <button className="btn primary block" disabled={busy || pin.length !== 6}>Register as a rider</button>
           </>
         )}
-        <div className="demo-hint">Run a shop or garage? Use the <strong>Autozo Business Partner</strong> panel.</div>
+        <div className="demo-hint">Run a shop or garage? Use the <strong>änshpäth Supplier</strong> panel.</div>
       </form>
     </div>
   );

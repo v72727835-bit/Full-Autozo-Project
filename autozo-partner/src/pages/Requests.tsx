@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useDb } from '../services/db';
-import { declineLead, demoCustomerBooks, sendQuote } from '../services/partner.service';
+import { declineLead, sendQuote } from '../services/partner.service';
 import { categoryName } from '../mocks/data';
 import { dateTime, duration, inr, kindOf, timeAgo, timeLeft } from '../lib';
 import type { CategoryId, Lead, PartSource, QuoteInput, StockStatus } from '../types';
@@ -36,7 +36,7 @@ export function RequestsPage() {
         title="New requests"
         sub={`Customer inquiries in your categories within ${p.serviceRadiusKm} km. Quote fast: the customer compares all quotes side by side.`}
       />
-      {p.verification !== 'Verified' && <div className="banner warn">Requests start after Autozo approves your business.</div>}
+      {p.verification !== 'Verified' && <div className="banner warn">Requests start after we approve your business.</div>}
       <div className="toolbar">
         <Tabs<Tab>
           value={tab}
@@ -134,7 +134,6 @@ function LeadDrawer({ lead: l, onClose }: { lead: Lead; onClose: () => void }) {
     ) : l.status === 'Quoted' ? (
       <div className="row gap">
         <span className="small muted grow">Waiting for the customer to choose.</span>
-        <button className="btn ghost small" onClick={() => demoCustomerBooks(l.id)}>Demo: customer books it</button>
       </div>
     ) : l.status === 'Won' && l.orderId ? (
       <Link className="btn primary block" style={{ textAlign: 'center' }} to={`/orders?open=${l.orderId}`}>Open order {l.orderId}</Link>

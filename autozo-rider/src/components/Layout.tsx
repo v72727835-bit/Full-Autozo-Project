@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDb } from '../services/db';
-import { USE_MOCK } from '../services/api';
-import { isActive, logout, setOnline, visibleOffers } from '../services/rider.service';
+import { isActive, logout, setOnline, useShareLocation, visibleOffers } from '../services/rider.service';
 import { Toggle } from './ui';
 import { Icon, IconName } from './Icon';
 import logo from '../assets/logo.png';
@@ -14,6 +13,7 @@ export function Layout() {
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [pathname]);
   const r = db.rider!;
   const verified = r.verification === 'Verified';
+  const sharing = useShareLocation(verified && (r.online || db.jobs.some(isActive)));
   const counts = {
     jobs: visibleOffers(db).length + db.jobs.filter(isActive).length,
     messages: db.alerts.filter((a) => !a.read).length + db.conversations.reduce((s, c) => s + c.unread, 0),
@@ -50,7 +50,7 @@ export function Layout() {
           <div className="online-pill">
             <Toggle checked={r.online && verified} onChange={(v) => verified && setOnline(v)} label={!verified ? 'Waiting for approval' : r.online ? 'Online' : 'Offline'} />
           </div>
-          {USE_MOCK && <span className="badge badge-amber hide-sm">Demo data</span>}
+          {sharing === 'blocked' && <span className="badge badge-red">Location is off</span>}
           <div className="grow" />
           <button className="icon-btn" onClick={() => nav('/messages')} aria-label="Alerts">
             <Icon name="bell" size={22} />{counts.messages > 0 && <span className="dot-badge">{counts.messages}</span>}

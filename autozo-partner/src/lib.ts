@@ -1,4 +1,3 @@
-import { NOW } from './mocks/data';
 import type { CategoryId, FlowStatus, Order, OrderStatus, ProofFile } from './types';
 
 export const inr = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
@@ -9,9 +8,7 @@ export const dateTime = (iso: string) =>
 export const date = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
-/** Demo clock, so "5 min ago" reads the same on every load. */
-export const now = () => NOW + (Date.now() - START);
-const START = Date.now();
+export const now = () => Date.now();
 
 export function timeAgo(iso: string) {
   const mins = Math.round((now() - new Date(iso).getTime()) / 60000);
@@ -69,6 +66,7 @@ export const LABEL: Record<string, string> = {
   card: 'Card',
   netbanking: 'Net banking',
   cod: 'Pay on delivery',
+  online: 'Online',
 };
 
 export type Kind = 'product' | 'service' | 'towing' | 'document';

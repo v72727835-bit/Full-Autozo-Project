@@ -80,7 +80,7 @@ export interface PartnerProfile {
   photoProofRequired: boolean;
   bank: BankAccount;
   joinedAt: string;
-  /** Categories asked for after joining; Autozo admin approves them. */
+  /** Categories asked for after joining; the team admin approves them. */
   pendingCategories?: CategoryId[];
   /** Set when this business also runs its own white-label store. */
   whiteLabelId?: string;
@@ -154,13 +154,14 @@ export interface OrderEvent {
   by: 'customer' | 'partner' | 'rider' | 'admin' | 'system';
 }
 
-export type PaymentMethod = 'upi' | 'card' | 'netbanking' | 'cod';
+export type PaymentMethod = 'upi' | 'card' | 'netbanking' | 'online' | 'cod';
 
-/** Proof files the category asks for (photo / video / PDF), demo file names only. */
+/** Proof files the category asks for (photo / video / PDF). */
 export interface ProofFile {
   kind: 'before' | 'after' | 'document' | 'receipt' | 'policy' | 'certificate' | 'jobcard' | 'bill';
   name: string;
   at: string;
+  url?: string;
 }
 
 export interface Order {
@@ -179,12 +180,12 @@ export interface Order {
   status: OrderStatus;
   timeline: OrderEvent[];
   paymentMethod: PaymentMethod;
-  /** The customer shares this code at hand-over; the partner or rider enters it. */
-  deliveryOtp: string;
   otpChecked: boolean;
   address: string;
   slot?: string;
   rider?: { name: string; phone: string; vehicle: string };
+  /** The änshpäth rider job for this order, when one was asked for. */
+  job?: { id: string; status: string; fee: number };
   proofs: ProofFile[];
   /** Battery: old battery taken back. */
   oldBatteryPicked?: boolean;
@@ -219,12 +220,13 @@ export interface Complaint {
   reason: string;
   details: string;
   hasPhoto: boolean;
+  photoUrl?: string;
   status: ComplaintStatus;
   createdAt: string;
-  updates: { status: ComplaintStatus; at: string; note: string; by: 'customer' | 'partner' | 'admin' }[];
+  updates: { status: ComplaintStatus; at: string; note: string; by: 'customer' | 'partner' | 'admin'; url?: string }[];
 }
 
-/** One-way alerts from Autozo (new request, payment, payout...). */
+/** One-way alerts from the team (new request, payment, payout...). */
 export interface Alert {
   id: string;
   type: 'request' | 'order' | 'payment' | 'payout' | 'complaint' | 'admin';
@@ -236,13 +238,13 @@ export interface Alert {
   link?: string;
 }
 
-/** Two-way: chat with a customer on an order, or with Autozo support. */
+/** Two-way: chat with a customer on an order, or with the team support. */
 export interface Conversation {
   id: string;
-  with: 'customer' | 'support';
+  with: 'customer' | 'rider' | 'support';
   title: string;
   orderId?: string;
-  messages: { from: 'me' | 'them'; text: string; at: string }[];
+  messages: { from: 'me' | 'them' | 'system'; text: string; at: string }[];
   unread: number;
 }
 
@@ -251,7 +253,7 @@ export type SettlementStatus = 'Pending' | 'Settled';
 export interface Settlement {
   id: string;
   orderIds: string[];
-  /** Order value (items + GST) paid out to the partner; commission is not decided yet. */
+  /** What the bank gets: order value with GST, less commission and cash already collected. */
   amount: number;
   status: SettlementStatus;
   dueOn: string;

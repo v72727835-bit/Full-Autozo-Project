@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useDb } from '../services/db';
 import {
-  addProof, advanceOrder, blockers, cancelOrder, checkDeliveryOtp, demoCustomerPays, nextStatus, openChat, setOldBatteryPicked,
+  addProof, advanceOrder, blockers, cancelOrder, checkDeliveryOtp, nextStatus, openChat, riderJob, setOldBatteryPicked,
 } from '../services/partner.service';
+import { link } from '../services/live';
 import { categoryName } from '../mocks/data';
 import { dateTime, EXTRA_STEP, inr, kindOf, LABEL, needsOtp, NEXT_ACTION, PROOF_RULES, STEP_LABEL, statusLabel, timeAgo } from '../lib';
 import { ORDER_FLOW } from '../types';
@@ -77,11 +78,15 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('Part not available now');
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
   const cgst = Math.round(o.gst / 2);
 
-  const go = (opts?: { selfDelivery?: boolean }) => {
-    setErr('');
-    try { advanceOrder(o.id, opts); } catch (e) { setErr((e as Error).message); }
+  const job = riderJob(o);
+  const go = async (opts?: { selfDelivery?: boolean }) => {
+    setBusy(true); setErr('');
+    const r = await advanceOrder(o.id, opts);
+    setBusy(false);
+    if (!r.ok) setErr(r.error);
   };
 
   return (
@@ -127,7 +132,6 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
           <div className="row gap">
             <button className="btn ghost small" onClick={() => cancelOrder(o.id, 'Cancelled by partner before payment')}>Cancel order</button>
             <div className="grow" />
-            <button className="btn ghost small" onClick={() => demoCustomerPays(o.id)}>Demo: customer pays</button>
           </div>
         </div>
       )}
@@ -135,25 +139,32 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
         <div className="action-box">
           <strong>Next: {STEP_LABEL[kind][next]}</strong>
           {o.categoryId === 'rto' && o.status === 'Paid' && (
-            <FilePick label="Signed forms / documents" accept="image/*,application/pdf" file={o.proofs.find((p) => p.kind === 'document')?.name} onPick={(n) => addProof(o.id, 'document', n)} />
+            <FilePick label="Signed forms / documents" accept="image/*,application/pdf" file={o.proofs.find((p) => p.kind === 'document')?.name} onPick={(f) => addProof(o.id, 'document', f)} />
           )}
           {kind === 'product' && o.status === 'Processing' ? (
             <div className="row gap wrap">
               <button className="btn ghost" onClick={() => go({ selfDelivery: true })}>I'll deliver myself</button>
               <div className="grow" />
-              <button className="btn primary" onClick={() => go()}>Hand to Autozo rider</button>
+              <button className="btn primary" onClick={() => go()}>Hand to änshpäth rider</button>
             </div>
           ) : (
             <button className="btn primary" onClick={() => go()}>{NEXT_ACTION[kind][o.status as never]}</button>
           )}
         </div>
       )}
-      {o.status === 'OutForDelivery' && (
+      {job && ['Processing', 'OutForDelivery'].includes(o.status) && (
+        <div className="action-box">
+          <strong>{job.status === 'Offered' ? 'Finding a rider near you' : `${o.rider?.name ?? 'The rider'} ${o.status === 'OutForDelivery' ? 'is delivering it' : 'is coming to pick it up'}`}</strong>
+          <span className="small muted">{job.status === 'Offered' ? 'Keep the parcel ready. If no rider takes it, you can deliver it yourself.' : 'The rider completes the order with the customer’s OTP.'}</span>
+          {job.status === 'Offered' && <button className="btn ghost" disabled={busy} onClick={() => go({ selfDelivery: true })}>I'll deliver myself</button>}
+        </div>
+      )}
+      {o.status === 'OutForDelivery' && !job && (
         <div className="action-box">
           <strong>Finish: {STEP_LABEL[kind].Completed}</strong>
           {EXTRA_STEP[o.categoryId] && <span className="small muted">{EXTRA_STEP[o.categoryId]}</span>}
           {(PROOF_RULES[o.categoryId] ?? []).map((r) => (
-            <FilePick key={r.kind} label={r.label} accept={r.accept} file={o.proofs.find((p) => p.kind === r.kind)?.name} onPick={(n) => addProof(o.id, r.kind, n)} />
+            <FilePick key={r.kind} label={r.label} accept={r.accept} file={o.proofs.find((p) => p.kind === r.kind)?.name} onPick={(f) => addProof(o.id, r.kind, f)} />
           ))}
           {o.categoryId === 'battery' && kind === 'product' && (
             <Toggle checked={!!o.oldBatteryPicked} onChange={(v) => setOldBatteryPicked(o.id, v)} label="Old battery picked up from the customer" />
@@ -162,8 +173,8 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
             o.otpChecked ? <span className="success"><Icon name="check" size={18} bold />Delivery OTP matched</span> : (
               <div className="row gap wrap">
                 <input className="input otp-input" inputMode="numeric" maxLength={4} placeholder="OTP" value={otp} onChange={(e) => { setOtp(e.target.value.replace(/\D/g, '')); setOtpMsg(''); }} />
-                <button className="btn ghost" disabled={otp.length !== 4} onClick={() => setOtpMsg(checkDeliveryOtp(o.id, otp) ? '' : 'OTP does not match. Ask the customer to read it from the app.')}>Check OTP</button>
-                <span className="small muted">Ask the customer for the 4-digit code in their app (demo: {o.deliveryOtp})</span>
+                <button className="btn ghost" disabled={otp.length !== 4} onClick={async () => setOtpMsg(await checkDeliveryOtp(o.id, otp))}>Check OTP</button>
+                <span className="small muted">Ask the customer for the 4-digit code in their app</span>
               </div>
             )
           )}
@@ -187,7 +198,7 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
           ['Payment', LABEL[o.paymentMethod]],
         ]} />
         {o.status !== 'Cancelled' && o.status !== 'Received' && (
-          <button className="btn mint-outline small" style={{ alignSelf: 'flex-start' }} onClick={() => nav(`/messages?chat=${openChat(o.id)}`)}>Chat with customer</button>
+          <button className="btn mint-outline small" style={{ alignSelf: 'flex-start' }} onClick={async () => { const id = await openChat(o.id); if (id) nav(`/messages?chat=${id}`); }}>Chat with customer</button>
         )}
       </div>
 
@@ -213,7 +224,7 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
       {o.proofs.length > 0 && (
         <>
           <h4>Files shared</h4>
-          {o.proofs.map((p) => <div key={p.kind} className="mini-card row between"><span>{(PROOF_RULES[o.categoryId] ?? []).find((r) => r.kind === p.kind)?.label ?? p.kind}</span><span className="small muted">{p.name}</span></div>)}
+          {o.proofs.map((p) => <div key={p.kind} className="mini-card row between"><span>{(PROOF_RULES[o.categoryId] ?? []).find((r) => r.kind === p.kind)?.label ?? p.kind}</span>{p.url ? <a className="small link" href={link(p.url)} target="_blank" rel="noreferrer">{p.name}</a> : <span className="small muted">{p.name}</span>}</div>)}
         </>
       )}
 

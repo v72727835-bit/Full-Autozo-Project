@@ -1,10 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
-import { restoreSession } from './services/partner.service';
 import './styles.css';
-
-restoreSession();
+import './live.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

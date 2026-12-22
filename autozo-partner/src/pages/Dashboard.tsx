@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useDb } from '../services/db';
-import { demoApprove, nextStatus, setOnline } from '../services/partner.service';
+import { nextStatus, setOnline } from '../services/partner.service';
 import { categoryName } from '../mocks/data';
 import { EXTRA_STEP, inr, NEXT_ACTION, kindOf, statusLabel, timeAgo, timeLeft } from '../lib';
 import { Icon } from '../components/Icon';
@@ -25,8 +25,7 @@ export function DashboardPage() {
 
       {p.verification === 'Pending' && (
         <div className="banner warn">
-          <span className="grow">Autozo is checking your documents. You can set up products and services now; new requests start once you are verified.</span>
-          <button className="btn ghost small" onClick={demoApprove}>Demo: approve as admin</button>
+          <span className="grow">We are checking your documents. You can set up products and services now; new requests start once you are verified.</span>
         </div>
       )}
       {p.verification === 'Rejected' && <div className="banner danger">Your registration was not approved. Check Business profile for the documents to upload again.</div>}

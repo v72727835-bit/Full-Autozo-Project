@@ -105,7 +105,7 @@ export function makeHttp(app: App) {
   }));
 
   /* ---- everything after login ---- */
-  web.get('/api/:panel/state', run((req) => { const p = panelOf(req); quiet(p); const c = auth.whoIs(app, p, token(req)); perUser(c.address); return stateOf(p, c); }));
+  web.get('/api/:panel/state', run((req, res) => { const p = panelOf(req); quiet(p); res.setHeader('Cache-Control', 'private, no-cache'); res.setHeader('Vary', 'Authorization'); const c = auth.whoIs(app, p, token(req)); perUser(c.address); return stateOf(p, c); }));
   web.post('/api/:panel/do/:action', run(async (req) => {
     const p = panelOf(req); quiet(p); const c = auth.whoIs(app, p, token(req)); perUser(c.address); if (auth.isNew(c.id)) throw new AppError('Finish your registration first', 403);
     const name = String(req.params.action); const a = Object.hasOwn(actions[p], name) ? actions[p][name] : undefined; if (!a) throw new AppError('Not found', 404);

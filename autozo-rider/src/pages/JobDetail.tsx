@@ -3,8 +3,9 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useDb } from '../services/db';
 import {
   acceptOffer, advanceJob, blockers, chatFor, checkDeliveryOtp, declineOffer, isActive, releaseJob, returnJob,
-  setCashCollected, setOldBatteryPicked,
+  setCashCollected, setOldBatteryPicked, useShareLocation,
 } from '../services/rider.service';
+import type { Sent } from '../services/live';
 import { CATEGORY_NAME } from '../mocks/data';
 import { dateTime, inr, LABEL, mapLink, NEXT_ACTION, ORDER_SEES, rideMins, STEP_LABEL, timeLeft } from '../lib';
 import { JOB_FLOW } from '../types';
@@ -27,7 +28,7 @@ function JobView({ j, busy }: { j: DeliveryJob; busy: boolean }) {
   const at = JOB_FLOW.indexOf(j.status as never);
   const active = isActive(j);
 
-  const run = (fn: () => void) => { setErr(''); try { fn(); } catch (e) { setErr((e as Error).message); } };
+  const run = async (fn: () => Promise<Sent>) => { setErr(''); const r = await fn(); if (!r.ok) setErr(r.error); };
 
   return (
     <>
@@ -52,9 +53,9 @@ function JobView({ j, busy }: { j: DeliveryJob; busy: boolean }) {
 
       {j.status === 'Offered' ? <OfferBox j={j} busy={busy} onTaken={() => nav(`/jobs/${j.id}`)} /> : (
         <>
-          {active && <MapBox j={j} />}
+          {active && <LiveLine />}
           <div className="grid-2">
-            <StopCard title="Pick up from" s={j.pickup} now={j.status === 'Accepted' || j.status === 'AtPickup'} chatId={active ? chatFor(j.id, 'partner') : undefined} showNav={active} />
+            <StopCard title="Pick up from" s={j.pickup} now={j.status === 'Accepted' || j.status === 'AtPickup'} chatId={active ? chatFor(j.id, 'shop') : undefined} showNav={active} />
             <StopCard title="Deliver to" s={j.drop} now={j.status === 'PickedUp' || j.status === 'AtDrop'} chatId={active ? chatFor(j.id, 'customer') : undefined} showNav={active} />
           </div>
           {active && <ActionBox j={j} run={run} />}
@@ -69,7 +70,8 @@ function JobView({ j, busy }: { j: DeliveryJob; busy: boolean }) {
         </div>
       )}
       {j.status === 'Returned' && <div className="banner danger">Not delivered: {j.returnReason}. The parcel went back to {j.pickup.name}.</div>}
-      {j.status === 'Declined' && <div className="banner warn">You passed on this job; Autozo offered it to the next rider.</div>}
+      {j.status === 'Cancelled' && <div className="banner danger">This delivery was cancelled. {j.timeline[j.timeline.length - 1]?.note}</div>}
+      {j.status === 'Declined' && <div className="banner warn">You passed on this job; it went to the next rider.</div>}
 
       <Card title="Parcel">
         <table className="table compact">
@@ -131,7 +133,7 @@ function OfferBox({ j, busy, onTaken }: { j: DeliveryJob; busy: boolean; onTaken
         <div className="row gap">
           <button className="btn ghost" onClick={() => setDeclining(true)}>Pass</button>
           <div className="grow" />
-          <button className="btn primary big-action" disabled={busy} onClick={() => { setErr(''); try { acceptOffer(j.id); onTaken(); } catch (e) { setErr((e as Error).message); } }}>Accept for {inr(j.fee)}</button>
+          <button className="btn primary big-action" disabled={busy} onClick={async () => { setErr(''); const r = await acceptOffer(j.id); if (r.ok) onTaken(); else setErr(r.error); }}>Accept for {inr(j.fee)}</button>
         </div>
       )}
       {err && <span className="error">{err}</span>}
@@ -156,25 +158,14 @@ function StopCard({ title, s, now, chatId, showNav }: { title: string; s: Stop; 
   );
 }
 
-/** Demo map: the real app shows Google Maps with live rider location, which the customer also tracks. */
-function MapBox({ j }: { j: DeliveryJob }) {
-  const toShop = j.status === 'Accepted' || j.status === 'AtPickup';
-  const me = { Accepted: [18, 70], AtPickup: [32, 55], PickedUp: [60, 35], AtDrop: [80, 18] }[j.status as 'Accepted'] ?? [50, 50];
-  return (
-    <div className="map-box">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-        <polyline points="18,70 32,55 48,48 60,35 80,18" fill="none" stroke="#fff" strokeWidth="9" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-        <polyline points="18,70 32,55 48,48 60,35 80,18" fill="none" stroke="#1d5bb8" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <span className="map-pin pick" style={{ left: '32%', top: '55%' }} />
-      <span className="map-pin drop" style={{ left: '80%', top: '18%' }} />
-      <span className="map-pin me" style={{ left: `${me[0]}%`, top: `${me[1]}%` }}><Icon name="navigate" size={16} bold /></span>
-      <span className="map-note small muted">You are the blue arrow, riding to {toShop ? j.pickup.name : j.drop.area}. The customer sees this too.</span>
-    </div>
-  );
+/** The customer follows the rider with the point this phone sends. */
+function LiveLine() {
+  const sharing = useShareLocation(true);
+  if (sharing === 'blocked') return <div className="banner warn">Your location is off, so the customer cannot see you coming. Allow location for this page in your phone settings.</div>;
+  return <span className="small muted with-icon"><Icon name="navigate" size={16} />{sharing === 'on' ? 'The customer and the shop can see where you are.' : 'Finding your location…'}</span>;
 }
 
-function ActionBox({ j, run }: { j: DeliveryJob; run: (fn: () => void) => void }) {
+function ActionBox({ j, run }: { j: DeliveryJob; run: (fn: () => Promise<Sent>) => void }) {
   const [checked, setChecked] = useState(false);
   const [otp, setOtp] = useState('');
   const [otpMsg, setOtpMsg] = useState('');
@@ -212,12 +203,12 @@ function ActionBox({ j, run }: { j: DeliveryJob; run: (fn: () => void) => void }
           {j.otpChecked ? <span className="success"><Icon name="check" size={18} bold />Delivery OTP matched</span> : (
             <div className="row gap wrap">
               <input className="input otp-input" inputMode="numeric" maxLength={4} placeholder="OTP" value={otp} onChange={(e) => { setOtp(e.target.value.replace(/\D/g, '')); setOtpMsg(''); }} />
-              <button className="btn ghost" disabled={otp.length !== 4} onClick={() => setOtpMsg(checkDeliveryOtp(j.id, otp) ? '' : 'OTP does not match. Ask the customer to read it from the Autozo app.')}>Check OTP</button>
-              <span className="small muted">Ask the customer for the 4-digit code in their app (demo: {j.deliveryOtp})</span>
+              <button className="btn ghost" disabled={otp.length !== 4} onClick={async () => setOtpMsg(await checkDeliveryOtp(j.id, otp))}>Check OTP</button>
+              <span className="small muted">Ask the customer for the 4-digit code in their app</span>
             </div>
           )}
           {otpMsg && <span className="error">{otpMsg}</span>}
-          {j.paymentMethod === 'cod' && (
+          {j.codAmount > 0 && (
             <div className="cash-box">
               <strong>Collect {inr(j.codAmount)} cash</strong>
               <Toggle checked={j.cashCollected} onChange={(v) => setCashCollected(j.id, v)} label="I collected the full amount" />

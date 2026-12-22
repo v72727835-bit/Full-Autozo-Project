@@ -1,4 +1,3 @@
-import { NOW } from './mocks/data';
 import type { FlowStep, JobStatus } from './types';
 
 export const inr = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
@@ -15,9 +14,7 @@ export const date = (iso: string) =>
 export const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', timeZone: TZ });
 
-/** Demo clock, so "5 min ago" reads the same on every load. */
-export const now = () => NOW + (Date.now() - START);
-const START = Date.now();
+export const now = () => Date.now();
 
 export function timeAgo(iso: string) {
   const mins = Math.round((now() - new Date(iso).getTime()) / 60000);
@@ -49,7 +46,7 @@ export const toneFor = (s: string): Tone => {
       return 'green';
     case 'Pending': case 'Uploaded': case 'AtPickup': case 'AtDrop':
       return 'amber';
-    case 'Rejected': case 'Missing': case 'Returned': case 'Missed': case 'Declined':
+    case 'Rejected': case 'Missing': case 'Returned': case 'Missed': case 'Declined': case 'Cancelled':
       return 'red';
     case 'Offered':
       return 'mint';
@@ -73,6 +70,7 @@ export const STEP_LABEL: Record<JobStatus, string> = {
   Returned: 'Returned to shop',
   Missed: 'Missed',
   Declined: 'Declined',
+  Cancelled: 'Cancelled',
 };
 
 /** Button text for the rider's next step. */
@@ -97,12 +95,13 @@ export const LABEL: Record<string, string> = {
   upi: 'UPI (paid)',
   card: 'Card (paid)',
   netbanking: 'Net banking (paid)',
+  online: 'Online (paid)',
   cod: 'Pay on delivery',
   AtPickup: 'At shop',
   AtDrop: 'At customer',
   PickedUp: 'On the way',
 };
 
-/** Map link for the rider's phone; the real app opens Google Maps navigation. */
+/** Opens Google Maps navigation on the rider's phone. */
 export const mapLink = (address: string, area: string, pincode: string) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${address}, ${area}, Varanasi ${pincode}`)}`;
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${address}, ${area} ${pincode}`)}`;
