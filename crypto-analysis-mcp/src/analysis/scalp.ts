@@ -231,7 +231,7 @@ export async function scalpSignal(symbol: string, opts: ScalpSignalOptions = {})
     why.push(`High-impact US event "${eventSoon.title}" ${eventSoon.hoursFromNow! >= 0 ? `in ${Math.round(eventSoon.hoursFromNow! * 60)} min` : "just released"}: scalps get stopped by the spike.`);
   } else if (!tradable.length) {
     action = "WAIT";
-    if (!model.edge && !model.setups.some((x) => x.testedEdge)) why.push(`Nothing tested made money after fees on ${s.base} ${tf} in the last test period (model and all setups), so there is no proven scalp edge right now.`);
+    if (!model.edge && !model.setups.some((x) => x.testedEdge)) why.push(`Nothing tested made money after fees on ${s.base} ${tf} in the last test period (model and all setups), so there is no proven scalp edge right now. get_trend_signal gives the swing trend (tested over ~2 years on 5 major coins).`);
     else if (!modelSide) why.push(`Model chance of higher price in 1h is ${round((p1 ?? 0.5) * 100, 1)}%, short of its tested level, and no tested setup is firing.`);
     if (firing.length) why.push(`Firing now but not profitable in testing: ${firing.map((f) => `${f.setup} ${f.side}`).join(", ")}.`);
   } else if (sides.size > 1) {
@@ -352,11 +352,16 @@ function readOut(model: Awaited<ReturnType<typeof scalpModel>>) {
   const out: string[] = [];
   const d1 = model.wf.direction[`next${model.h1}Bars`] as { accuracyPct: number; alwaysMajorityPct: number; auc: number | null } | null;
   if (d1) out.push(`1h direction: ${d1.accuracyPct}% right out of sample vs ${d1.alwaysMajorityPct}% for always guessing the more common side (AUC ${d1.auc}; 0.5 = no skill).`);
+  const dd = d1 as { roundTripCostPct?: number; whenConfident?: { threshold: number; calls: number; hitRatePct: number | null; avgMoveInCallDirectionPct?: number }[] } | null;
+  const conf = dd?.whenConfident?.find((w) => w.calls >= 50 && w.avgMoveInCallDirectionPct !== undefined);
+  if (conf && dd?.roundTripCostPct !== undefined) {
+    out.push(`When confident (${conf.threshold}+, ${conf.calls} calls, ${conf.hitRatePct}% right) price moved on average ${conf.avgMoveInCallDirectionPct}% the called way in 1h, vs ${dd.roundTripCostPct}% round-trip fees and slippage: ${conf.avgMoveInCallDirectionPct! > dd.roundTripCostPct ? "bigger than the costs" : "being right this often does not cover the costs"}.`);
+  }
   const best = [...model.wf.brackets.byThreshold].sort((a, b) => (b.all.avgNetR ?? -9) - (a.all.avgNetR ?? -9))[0];
   if (best) out.push(`Model, best confidence level ${best.threshold}: ${best.all.trades} trades, ${best.all.winRatePct}% hit target, ${best.all.lossRatePct}% hit stop, ${best.all.timeoutRatePct}% closed on time, ${best.all.avgNetR}R per trade after costs (${best.all.avgGrossR}R before costs).`);
   out.push(`Costs eat about ${model.wf.brackets.baselineEveryBarLong.costPerTradeR}R per trade with this stop size; taking the bracket on every bar gave ${model.wf.brackets.baselineEveryBarLong.avgNetR}R (long) and ${model.wf.brackets.baselineEveryBarShort.avgNetR}R (short).`);
   for (const x of model.setups) out.push(`${x.setup}: ${x.all.trades} trades, ${x.all.winRatePct}% target / ${x.all.lossRatePct}% stop, ${x.all.avgNetR}R after costs (${x.all.avgGrossR}R before)${x.testedEdge ? " - tested edge" : ""}.`);
   const tradables = [model.edge ? `model at ${model.edge.threshold}+` : null, ...model.setups.filter((x) => x.testedEdge).map((x) => x.setup)].filter(Boolean);
-  out.push(tradables.length ? `Live signal trades only: ${tradables.join(", ")}.` : "Nothing was net positive after costs: the live tool will say WAIT and show the levels only.");
+  out.push(tradables.length ? `Live signal trades only: ${tradables.join(", ")}.` : "Nothing was net positive after costs: the live tool will say WAIT and show the levels only. For a direction that has paid after fees, see get_trend_signal (swing trend, holds for days).");
   return out;
 }

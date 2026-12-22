@@ -35,6 +35,7 @@ Analysis is reported as scores, leans and if/then scenarios, never as guarantees
 | `get_etf_flows` | Daily net flows of the US spot Bitcoin ETFs (US$ m): latest day, last 5 days, streak, biggest fund mover |
 | `get_inr_premium` | CoinDCX INR price vs the global price at the market USD/INR rate, the USDT/INR premium, the part beyond USDT, and CoinDCX futures vs the global perp |
 | `get_onchain_liquidity` | Stablecoin supply and its 1/7/30-day change, Bitcoin fees, mempool, hashrate trend, difficulty adjustment, large BTC transfers |
+| `get_trend_signal` | **Swing trend (holds for days):** LONG while EMA 50 > EMA 200 on 4h, SHORT while below, plus a 20-day breakout check. Fixed rule, nothing fitted. Current side, since when, entry, move since the flip, and a ~2-year backtest after fees: win rate, average win vs loss, profit factor, return vs buy-and-hold, worst drawdown, last trades |
 | `get_trade_plan` | Mechanical long **and** short plan from levels + ATR: entry, stop beyond structure, 2-3 targets, R:R, liquidation estimate, position size, higher-timeframe agreement, how the same stop/target did on past candles, and which side the checklist favors |
 | `backtest_setup` | Finds past bars with the same setup as now and shows how often price was higher after N bars (median move, typical dip/rally); optional ATR stop/target simulation with win rate and average R |
 | `get_market_structure` | HH/HL/LH/LL swings, break of structure (BOS) and change of character (CHoCH), invalidation levels, volume profile (POC, value area, HVN/LVN), volatility regime (historical vol, ATR & Bollinger-width percentiles) |
@@ -59,6 +60,13 @@ Analysis is reported as scores, leans and if/then scenarios, never as guarantees
 | `server_status` | What is configured, and the read-only guarantee |
 
 Symbols can be written `BTC`, `btcusdt`, `BTC/USDT` or `B-BTC_USDT`.
+
+## How accurate is it? (tested Dec 2026)
+
+Tested on public CoinDCX futures candles for BTC, ETH, SOL, DOGE and XRP, out of sample, after 0.069% fee + slippage per side:
+
+- **Scalp model (15m / 1h direction):** right about 51-53% of the time against ~50-52% for always guessing the more common side. Boosted trees, pooled coins and extra features did not change that. The moves it gets right average about 0.01%, far below the 0.138% round-trip cost, so `get_scalp_signal` says WAIT unless a test shows profit after costs. `backtest_scalp` now shows this "average move vs cost" line.
+- **Swing trend (`get_trend_signal`), Sep 2024 - Dec 2026, 1x:** it beat buy-and-hold on all 5 coins both before 1 Jul 2026 and after it (the later part was not looked at while choosing the rule). Win rate is only ~30-40%, but the average win was about 3-4x the average loss. Worst drawdowns were 30-84% at 1x, so leverage is dangerous. Funding is not included. Past results only.
 
 ## Data sources (all free, public)
 
