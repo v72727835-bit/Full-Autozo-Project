@@ -289,17 +289,22 @@ function QuoteCard({
             )}
           </View>
         </View>
-        <View style={styles.priceCol}>
-          <AppText variant="h2">{formatINR(total(quote))}</AppText>
-          <AppText variant="small" color={colors.textSecondary}>
-            {quote.deliveryFee
-              ? t('with {fee} delivery, GST extra', {
-                  fee: formatINR(quote.deliveryFee),
-                })
-              : 'GST extra'}
-          </AppText>
-        </View>
+        <AppText variant="h2" style={cheapest && styles.underBest}>
+          {formatINR(total(quote))}
+        </AppText>
       </View>
+      <AppText
+        variant="small"
+        color={colors.textSecondary}
+        align="right"
+        style={styles.extra}
+      >
+        {quote.deliveryFee
+          ? t('with {fee} delivery, GST extra', {
+              fee: formatINR(quote.deliveryFee),
+            })
+          : 'GST extra'}
+      </AppText>
       {quote.partSource ? (
         <View style={styles.partRow}>
           <View
@@ -438,7 +443,8 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  priceCol: { alignItems: 'flex-end', marginTop: spacing.lg },
+  underBest: { marginTop: spacing.lg },
+  extra: { marginTop: spacing.xs },
   partRow: {
     flexDirection: 'row',
     alignItems: 'center',

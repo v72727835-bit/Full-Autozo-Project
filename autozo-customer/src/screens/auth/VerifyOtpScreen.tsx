@@ -57,6 +57,7 @@ export function VerifyOtpScreen({
   return (
     <Screen
       header={<Header />}
+      bar={false}
       footer={
         <Button
           title="Verify and continue"

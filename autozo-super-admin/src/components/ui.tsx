@@ -1,4 +1,6 @@
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import { STATUS_LABEL, toneFor, Tone } from '../lib';
 import { Icon } from './Icon';
 import { link } from '../services/live';
@@ -12,15 +14,29 @@ export function Badge({ value, tone, text }: { value: string; tone?: Tone; /** O
   return <span className={`badge badge-${tone ?? toneFor(value)}`}>{label}</span>;
 }
 
-export function PageHeader({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {
+/** The page name goes into the bar that stays on top while the page scrolls. A store's public pages have no such bar and keep it here. */
+export function PageHeader({ title, sub, actions, back }: { title: string; sub?: string; actions?: ReactNode; back?: { to: string; label: string } }) {
+  const [bar, setBar] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => setBar(document.getElementById('bar-title')), []);
+  const name = (
+    <>
+      {back && <Link className="icon-btn bar-back" to={back.to} aria-label={`Back to ${back.label}`}><Icon name="back" size={20} bold /></Link>}
+      <h1>{title}</h1>
+    </>
+  );
   return (
-    <div className="page-header">
-      <div>
-        <h1>{title}</h1>
-        {sub && <p className="muted">{sub}</p>}
-      </div>
-      {actions && <div className="row gap">{actions}</div>}
-    </div>
+    <>
+      {bar && createPortal(name, bar)}
+      {(!bar || sub || actions) && (
+        <div className="page-header">
+          <div>
+            {!bar && name}
+            {sub && <p className="muted">{sub}</p>}
+          </div>
+          {actions && <div className="row gap wrap">{actions}</div>}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -40,7 +56,7 @@ export function Card({ title, children, actions, className }: { title?: string; 
 
 export function Stat({ label, value, hint, tone = 'violet' }: { label: string; value: string | number; hint?: string; tone?: Tone }) {
   return (
-    <div className={`stat stat-${tone}`}>
+    <div className={`stat stat-${value === 0 || value === '₹0' ? 'none' : tone}`}>
       <span className="muted small">{label}</span>
       <strong>{value}</strong>
       {hint && <span className="small muted">{hint}</span>}
@@ -178,4 +194,14 @@ export function AskButton({ label, ask, go, min = 5, optional, danger, primary, 
       <div className="row gap"><button className={look} disabled={!ok || busy}>{busy ? 'One moment…' : go ?? label}</button><button type="button" className="btn ghost small" onClick={() => setOpen(false)}>Go back</button></div>
     </form>
   );
+}
+
+/** A small table. On a phone each row becomes a block, and every value carries its column name. */
+export function TableWrap({ children }: { children: ReactNode }) {
+  const el = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const names = [...el.current!.querySelectorAll('thead th')].map((th) => th.textContent ?? '');
+    el.current!.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (names[i]) td.setAttribute('data-label', names[i]); }));
+  });
+  return <div className="datatable simple" ref={el}><div className="table-wrap">{children}</div></div>;
 }

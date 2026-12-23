@@ -11,6 +11,7 @@
   --ink-lift: var(--brand-text);
   --on-ink2: color-mix(in srgb, #fff 74%, var(--ink));
   --go: var(--brand-text);
+  --go2: var(--brand-text);
   --path: linear-gradient(var(--brand), var(--brand));
   min-height: 100dvh;
 }
@@ -106,8 +107,8 @@
 .invoice .num { text-align: right; }
 
 /* List of demo stores */
-.dir-top { background: #07021f; color: #fff; }
-.dir-top > div { max-width: 1208px; margin: 0 auto; padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.dir-top { position: sticky; top: 0; z-index: 8; background: #07021f; color: #fff; }
+.dir-top > div { max-width: 1208px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .dir-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 18px; }
 .dir-card { border-radius: var(--r-lg); background: var(--surface); overflow: hidden; display: flex; flex-direction: column; }
 .dir-card .band { background: var(--brand); color: var(--on-brand); padding: 18px 20px; gap: 14px; }
@@ -152,7 +153,6 @@
   .toolbar .check-chip { min-height: 44px; }
   .sf .login-hero { padding: 24px 20px; }
   .sf .login-hero h1 { margin: 0; font-size: 26px; }
-  .sf .topbar .badge { margin-right: auto; }
 }
 @media print {
   body * { visibility: hidden; }

@@ -44,3 +44,6 @@ export const toneFor = (s: string): Tone => {
 export const PAY: Record<string, string> = { upi: 'UPI', card: 'Card', netbanking: 'Net banking', cod: 'Pay on delivery', online: 'Online' };
 export const rated = (r: { rating: number; ratingCount?: number }) => (r.rating ? `${r.rating} of 5` : 'Not rated yet');
 export const vehicleLine = (v: { brand: string; model: string; variant?: string; year?: number; plateNumber?: string }) => [`${v.brand} ${v.model} ${v.variant ?? ''}`.trim(), v.year, v.plateNumber].filter(Boolean).join(', ');
+
+/** "1 order", "2 orders". */
+export const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;

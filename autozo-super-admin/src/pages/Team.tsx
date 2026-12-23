@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Card, Drawer, Field, PageHeader, Stat, Toggle } from '../components/ui';
+import { Badge, Card, Drawer, Field, PageHeader, Stat, TableWrap, Toggle } from '../components/ui';
 import { DataTable } from '../components/DataTable';
 import { save, useDb } from '../services/admin';
 import { dateTime } from '../lib';
@@ -19,10 +19,10 @@ export function TeamPage() {
     <>
       <PageHeader title="Team & activity" sub="Who can log in here, what they may do, and what they did" actions={<button className="btn primary" onClick={() => setF({ id: '', name: '', email: '', role: 'support', active: true, password: '' })}>Add person</button>} />
       <Card title="People">
-        <div className="table-wrap"><table className="table">
+        <TableWrap><table className="table">
           <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Login</th><th /></tr></thead>
           <tbody>{db.admins.map((a) => <tr key={a.id}><td><strong>{a.name}</strong>{a.id === db.me.id && <span className="tag">You</span>}</td><td>{a.email}</td><td>{db.roles.find((r) => r.id === a.role)?.name}</td><td><Badge value={a.active ? 'On' : 'Off'} /></td><td><button className="btn ghost small" onClick={() => setF({ ...a, password: '' })}>Edit</button></td></tr>)}</tbody>
-        </table></div>
+        </table></TableWrap>
       </Card>
       <Card title="Activity">
         <DataTable rows={db.audit} rowKey={(x) => x.id} csvName="activity" empty="Nothing yet." columns={[
