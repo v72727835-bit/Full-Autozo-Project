@@ -359,7 +359,7 @@ button.choice:hover { border-color: var(--text); }
 
 /* Login: the logo's path runs off the page */
 .login-page { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); background: var(--surface); }
-.login-hero { padding: 48px 56px; display: flex; flex-direction: column; gap: 14px; color: var(--on-ink); overflow: hidden; background: var(--ink) url(./path.svg) no-repeat left -9% bottom 9% / 118% auto; }
+.login-hero { --edge: 56px; padding: 48px var(--edge) 24vh; display: flex; flex-direction: column; gap: 14px; color: var(--on-ink); overflow: hidden; background: var(--ink) url(./path.svg) no-repeat left var(--edge) bottom 8vh / calc(100% - 2 * var(--edge)) auto; }
 .login-hero h1 { margin-bottom: 9vh; }
 .login-hero h2 { font-size: clamp(34px, 4vw, 54px); line-height: 1.04; font-weight: 750; font-stretch: 118%; letter-spacing: -.025em; max-width: 13ch; }
 .login-hero p { color: var(--on-ink2); max-width: 40ch; font-size: 20px; line-height: 1.45; text-wrap: pretty; }
@@ -436,7 +436,7 @@ button.choice:hover { border-color: var(--text); }
   .show-sm { display: grid; }
   .show-sm.with-icon { display: inline-flex; }
   .login-page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .login-hero { padding: 22px 20px 74px; background-size: 112% auto; background-position: left -14px bottom -6px; }
+  .login-hero { --edge: 20px; --run: min(100vw - 2 * var(--edge), 420px); padding: 22px var(--edge) calc(var(--run) * .2 + 32px); background-position: left var(--edge) bottom 20px; background-size: var(--run) auto; }
   .login-hero h1 { margin: 0; }
   .login-hero h2, .login-hero p { display: none; }
   .brand-logo.big { width: 150px; }
