@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { AskButton, Badge, Card, Drawer, Field, KV, PageHeader, Search, Tabs, Toggle } from '../components/ui';
 import { canEdit, categoryName, save, useDb } from '../services/admin';
 import { BankCheck, Papers } from '../components/Review';
-import { date, inr, rated } from '../lib';
+import { date, inr, many, rated } from '../lib';
 import type { CategoryId, Partner, Verification } from '../types';
 
 export function PartnersPage() {
@@ -85,7 +85,7 @@ export function PartnersPage() {
               ['Address', [p.address, p.city, p.pincode].filter(Boolean).join(', ')],
               ['GSTIN', p.gstin || 'Not given'],
               ['PAN', p.pan || 'Not given'],
-              ['Rating', `${rated(p)}, ${p.orders} orders`],
+              ['Rating', `${rated(p)}, ${many(p.orders, 'order')}`],
               ['Verification', <Badge value={p.verification} />],
               ['Joined', date(p.joinedAt)],
               ['White label', wl ? `${wl.name} (${wl.status})` : 'No'],

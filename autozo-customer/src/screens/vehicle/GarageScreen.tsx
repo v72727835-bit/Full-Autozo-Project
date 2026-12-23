@@ -12,6 +12,7 @@ import {
   PlateBadge,
   Screen,
   VehicleHero,
+  TabHeader,
 } from '../../components';
 import { colors, spacing } from '../../theme';
 import { RootStackParamList } from '../../navigation/types';
@@ -39,18 +40,23 @@ export function GarageScreen() {
     );
 
   return (
-    <Screen>
-      <View style={styles.top}>
-        <AppText variant="h1">My vehicles</AppText>
-        <IconButton
-          icon="add"
-          label="Add vehicle"
-          variant="light"
-          onPress={() =>
-            navigation.navigate('VehicleSearch', { mode: 'plate' })
+    <Screen
+      header={
+        <TabHeader
+          title="My vehicles"
+          right={
+            <IconButton
+              icon="add"
+              label="Add vehicle"
+              variant="light"
+              onPress={() =>
+                navigation.navigate('VehicleSearch', { mode: 'plate' })
+              }
+            />
           }
         />
-      </View>
+      }
+    >
       {!vehicles.length ? (
         <EmptyState
           icon="car-sport-outline"
@@ -137,13 +143,6 @@ export function GarageScreen() {
 }
 
 const styles = StyleSheet.create({
-  top: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: spacing.md,
-    marginBottom: spacing.xl,
-  },
   section: { marginTop: spacing.xxl, marginBottom: spacing.md },
   row: {
     flexDirection: 'row',

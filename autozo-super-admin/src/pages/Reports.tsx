@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Card, Empty, PageHeader, Stat } from '../components/ui';
 import { canSee, categoryName, useDb } from '../services/admin';
-import { inr } from '../lib';
+import { inr, many } from '../lib';
 
 type Range = '7' | '30' | '90' | 'all';
 /** Counted from real orders. Nothing here is an estimate. */
@@ -22,7 +22,7 @@ export function ReportsPage() {
       <PageHeader title="Reports" sub="Sales, demand and earnings of the marketplace" actions={<select className="input" aria-label="Period" value={range} onChange={(e) => setRange(e.target.value as Range)}><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all">All time</option></select>} />
       <div className="stats">
         <Stat label="Orders" value={sold.length} hint={`${all.length - sold.length} cancelled`} /><Stat label="Sales" value={inr(sum((o) => o.total))} tone="green" /><Stat label="Our commission" value={inr(sum((o) => o.commission))} tone="green" /><Stat label="GST in bills" value={inr(sum((o) => o.gst))} />
-        <Stat label="Requests" value={asks.length} hint={`${pct(booked, asks.length)} became an order`} tone="blue" /><Stat label="Average rating" value={rated.length ? (rated.reduce((s, o) => s + o.rating!, 0) / rated.length).toFixed(1) : 'None yet'} hint={`${rated.length} ratings`} />
+        <Stat label="Requests" value={asks.length} hint={`${pct(booked, asks.length)} became an order`} tone="blue" /><Stat label="Average rating" value={rated.length ? (rated.reduce((s, o) => s + o.rating!, 0) / rated.length).toFixed(1) : 'None yet'} hint={many(rated.length, 'rating')} />
       </div>
       {!all.length && !asks.length ? <Card><Empty text="No orders or requests in this period." /></Card> : (
         <div className="grid-2">

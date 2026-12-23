@@ -87,7 +87,7 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="login-page">
+    <div className="login-page join">
       <section className="login-hero">
         <h1><img className="brand-logo big" src={logo} alt="änshpäth Supplier" /></h1>
         <h2>Join as a Business Partner</h2>

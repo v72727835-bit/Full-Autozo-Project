@@ -19,7 +19,10 @@ type Props = {
   padded?: boolean;
   edges?: Edge[];
   footer?: React.ReactNode;
+  /** Stays on top while the page scrolls. */
   header?: React.ReactNode;
+  /** The area behind the clock takes the colour of the header. Off when the header is only a back button. */
+  bar?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
   contentStyle?: StyleProp<ViewStyle>;
@@ -35,6 +38,7 @@ export function Screen({
   edges = ['top'],
   footer,
   header,
+  bar = !!header,
   refreshing,
   onRefresh,
   contentStyle,
@@ -46,18 +50,23 @@ export function Screen({
   }, [step]);
   const pad = padded ? { paddingHorizontal: layout.screenPadding } : null;
   return (
-    <SafeAreaView style={styles.root} edges={edges}>
+    <SafeAreaView style={[styles.root, bar && styles.rootBar]} edges={edges}>
       <StatusBar barStyle="dark-content" />
       {header}
       <KeyboardAvoidingView
-        style={styles.flex}
+        style={styles.body}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {scroll ? (
           <ScrollView
             ref={list}
             style={styles.flex}
-            contentContainerStyle={[pad, styles.scrollContent, contentStyle]}
+            contentContainerStyle={[
+              pad,
+              bar && styles.underBar,
+              styles.scrollContent,
+              contentStyle,
+            ]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             refreshControl={
@@ -85,7 +94,10 @@ export function Screen({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
+  rootBar: { backgroundColor: colors.surface },
+  body: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
+  underBar: { paddingTop: spacing.lg },
   scrollContent: { paddingBottom: spacing.xxxl },
   footer: {
     paddingHorizontal: layout.screenPadding,
