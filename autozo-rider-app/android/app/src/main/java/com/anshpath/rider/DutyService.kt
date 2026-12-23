@@ -221,17 +221,19 @@ class DutyService : Service(), LocationListener {
         ))
   }
 
-  private fun builder(channel: String, title: String, text: String, link: String) =
+  private fun builder(channel: String, group: String, title: String, text: String, link: String) =
       NotificationCompat.Builder(this, channel)
           .setSmallIcon(R.drawable.ic_arrow)
           .setColor(0xFFD43A06.toInt())
           .setContentTitle(title)
           .setContentText(text)
           .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+          // On its own. In a bundle with the others a tap would open the app, not the job.
+          .setGroup(group)
           .setContentIntent(opens(link))
 
   private fun dutyNotification(): Notification =
-      builder(DUTY, words.getString(R.string.duty_title), words.getString(R.string.duty_text), "/")
+      builder(DUTY, DUTY, words.getString(R.string.duty_title), words.getString(R.string.duty_text), "/")
           .setOngoing(true)
           .setPriority(NotificationCompat.PRIORITY_LOW)
           .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
@@ -241,6 +243,7 @@ class DutyService : Service(), LocationListener {
     val b =
         builder(
                 if (job) JOBS else ALERTS,
+                a.getString("id"),
                 a.optString("title"),
                 a.optString("body"),
                 a.optString("link", "/"))
