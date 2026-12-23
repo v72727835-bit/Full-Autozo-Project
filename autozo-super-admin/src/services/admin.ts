@@ -5,7 +5,7 @@ import type { AdminDb, Section } from '../types';
 const EMPTY: AdminDb = {
   me: { id: '', name: '', role: '', perms: {} }, roles: [], categories: [], vehicleMaster: [], customers: [], partners: [], riders: [], orders: [], payments: [], settlements: [], refunds: [], dues: [], inquiries: [], complaints: [], sent: [], inbox: [], alerts: [], whiteLabels: [], storeData: {}, plans: [],
   settings: { defaultGst: 18, minRadiusKm: 5, maxRadiusKm: 50, quoteExpiryHours: 24, riderPayPerDelivery: 0, riderPayPerKm: 0, deliveryFee: 0, commissionPercent: 0, commissionByCategory: {}, settleAfterDays: 2, supportPhone: '', supportEmail: '', maintenanceMode: false },
-  integrations: { gatewayReady: false, smsReady: false, whatsappReady: false, vehicleReady: false, testNumbers: [] }, admins: [], audit: [], system: { startedAt: '', requests: 0, errors: 0, averageMs: 0, slowestMs: 0 },
+  integrations: { gatewayReady: false, firebaseReady: false, whatsappReady: false, vehicleReady: false, testNumbers: [] }, admins: [], audit: [], system: { startedAt: '', requests: 0, errors: 0, averageMs: 0, slowestMs: 0 },
 };
 const live = createLive<AdminDb>('admin', EMPTY, 'anshpath_admin_token');
 export const { useDb, useStatus, refresh, logout, token } = live;

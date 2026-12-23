@@ -8,6 +8,11 @@ name: Build new customer app APK
 
 on:
   workflow_dispatch:
+  # A pull request only builds, to prove that the app still compiles. Nothing is published.
+  pull_request:
+    paths:
+      - autozo-customer/**
+      - .github/workflows/build-customer-new-apk.yml
   push:
     branches: [main]
     paths:
@@ -52,7 +57,9 @@ jobs:
           path: autozo-customer-new.apk
           retention-days: 30
 
+      # Only from main: the download page takes the newest one of these releases.
       - uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
         with:
           tag_name: customer-app-preview-${{ github.run_number }}
           name: New customer app (preview ${{ github.run_number }})

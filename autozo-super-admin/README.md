@@ -15,7 +15,7 @@ npm run build      # static files in dist/
 ```
 
 All data comes from the common server, `anshpath-api`. While developing, start it first; the dev
-server here sends `/api` to it. There are no demo logins. Without an SMS account, add test numbers
+server here sends `/api` to it. There are no demo logins. Until Firebase is connected, add test numbers
 with a fixed OTP in the admin panel under Connections.
 
 First visit: the page asks for the setup code (GitHub secret `ANSHPATH_SETUP_CODE`) and creates the
@@ -47,4 +47,4 @@ Every list has search, sort (click a column), pages and CSV export.
 - A settlement can be marked paid only for a verified bank account and with the bank's UTR.
 - A white label store's private data opens only with a written reason, for 60 minutes. It is logged and
   the store owner is told.
-- SMS, WhatsApp, payment and vehicle data accounts are entered on the Connections page.
+- Firebase (login OTP), WhatsApp, payment and vehicle data accounts are entered on the Connections page.

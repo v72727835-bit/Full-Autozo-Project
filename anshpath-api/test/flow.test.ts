@@ -6,16 +6,23 @@ import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { App } from '../src/app';
+import { verifyOtp } from '../src/auth';
 import { makeHttp } from '../src/http';
 
-/* A whole server on a throwaway database. Only the outside services (gateway, SMS) are replaced. */
+/* A whole server on a throwaway database. Only the outside services (gateway, Firebase) are replaced. */
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'anshpath-')); fs.mkdirSync(path.join(dir, 'files'));
-const sms: Record<string, string> = {}; const links = new Map<string, { amount: number; paid: boolean; auth: string }>(); const refunds: { auth: string; amount: number }[] = [];
+const FIREBASE = { apiKey: 'AIza-test-key-for-the-project', authDomain: 'demo.firebaseapp.com', projectId: 'demo-project', appId: '1:1:web:abc' }; const authorizedDomains = ['localhost'];
+const links = new Map<string, { amount: number; paid: boolean; auth: string }>(); const refunds: { auth: string; amount: number }[] = [];
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const outside = (async (url: string, init: RequestInit = {}) => {
   const auth = String((init.headers as Record<string, string>)?.Authorization ?? ''); const body = init.body && String(init.body).startsWith('{') ? JSON.parse(String(init.body)) : {};
-  if (url.includes('msg91.com/api/v5/otp')) { const q = new URL(url).searchParams; sms[q.get('mobile')!.slice(2)] = q.get('otp')!; return reply({ type: 'success' }); }
-  if (url.includes('msg91.com')) return reply({ type: 'success' });
+  if (url.includes('identitytoolkit.googleapis.com')) {
+    const q = new URL(url); if (q.searchParams.get('key') !== FIREBASE.apiKey) return reply({ error: { message: 'API key not valid. Please pass a valid API key.' } }, 400);
+    if (q.pathname.endsWith('/projects')) return reply({ projectId: '1', authorizedDomains });
+    // A session is "s-<number>" here, and the right code is 482913.
+    if (body.code !== '482913') return reply({ error: { message: 'INVALID_CODE' } }, 400);
+    return reply({ idToken: 't', phoneNumber: `+91${body.sessionInfo.slice(2)}` });
+  }
   if (url.includes('razorpay.com')) {
     if (atob(auth.slice(6)).endsWith(':wrong-secret')) return reply({}, 401);
     if (url.endsWith('/payments?count=1')) return reply({ items: [] });
@@ -38,7 +45,7 @@ async function call(url: string, token = '', body?: unknown) {
 }
 async function ok(url: string, token = '', body?: unknown) { const r = await call(url, token, body); assert.equal(r.status, 200, `${url}: ${JSON.stringify(r.json).slice(0, 300)}`); return r.json; }
 const no = async (url: string, token: string, body: unknown, match: RegExp, status?: number) => { const r = await call(url, token, body); assert.ok(r.status >= 400, `${url} should fail`); assert.match(r.json.message, match); if (status) assert.equal(r.status, status); };
-async function login(panel: string, phone: string, extra: object = {}) { await ok(`/${panel}/auth/otp`, '', { phone, ...extra }); return (await ok(`/${panel}/auth/verify`, '', { phone, code: sms[phone], ...extra })).token as string; }
+async function login(panel: string, phone: string, extra: object = {}) { await ok(`/${panel}/auth/otp`, '', { phone, ...extra }); return (await ok(`/${panel}/auth/verify`, '', { phone, code: '482913', session: `s-${phone}`, ...extra })).token as string; }
 const PDF = Buffer.from('%PDF-1.4 test'); const PNG = Buffer.from('\x89PNG\r\n\x1a\n test', 'latin1'); const MP4 = Buffer.from('\0\0\0\x18ftypisom', 'latin1');
 async function upload(panel: string, token: string, data = PDF) { const r = await fetch(`${base}/files?panel=${panel}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'x-file-name': 'a%20file.pdf' }, body: data }); return (await r.json()) as any; }
 const BANK = { holder: 'Test Owner', bank: 'SBI', account: '123456789012', ifsc: 'SBIN0001234' };
@@ -56,16 +63,41 @@ test('admin: first login needs the server code, then never again', async () => {
   assert.equal((await call('/admin/state')).status, 401);
 });
 
-test('login is closed until SMS is connected, except for chosen test numbers', async () => {
+test('login is closed until Firebase is connected, except for chosen test numbers', async () => {
   await no('/customer/auth/otp', '', { phone: '9811111111' }, /not open yet/, 503);
   await no('/admin/do/saveTestNumbers', admin, { list: [{ phone: '9811111111', otp: '123456' }] }, /hard to guess/);
   await ok('/admin/do/saveTestNumbers', admin, { list: [{ phone: '9811111111', otp: '804217' }] });
-  await ok('/customer/auth/otp', '', { phone: '9811111111' });
+  assert.deepEqual(await ok('/customer/auth/otp', '', { phone: '9811111111' }), { sent: true });
   await no('/customer/auth/verify', '', { phone: '9811111111', code: '123456' }, /Wrong OTP/);
   await ok('/customer/auth/verify', '', { phone: '9811111111', code: '804217' });
   await no('/customer/auth/verify', '', { phone: '9811111111', code: '804217' }, /expired/);
-  await ok('/admin/do/saveSms', admin, { provider: 'msg91', otpTemplate: 't1', secret: 'sms-key' });
-  const s = await ok('/admin/state', admin); assert.ok(!JSON.stringify(s).includes('sms-key')); assert.equal(s.integrations.smsReady, true);
+});
+
+test('Firebase: values are checked before saving, and only the right code for the right number logs in', async () => {
+  await no('/admin/do/saveFirebase', admin, { ...FIREBASE, apiKey: 'AIza-some-other-key-here' }, /did not accept the API key/);
+  await no('/admin/do/saveFirebase', admin, FIREBASE, /Add example\.test in Firebase/);
+  authorizedDomains.push('example.test'); await ok('/admin/do/saveFirebase', admin, FIREBASE);
+  const s = await ok('/admin/state', admin); assert.equal(s.integrations.firebaseReady, true); assert.equal(s.integrations.firebase.projectId, 'demo-project');
+
+  const phone = '9812121212'; const mine = `s-${phone}`;
+  assert.deepEqual(await ok('/customer/auth/otp', '', { phone }), { sent: false, check: 'https://example.test/api/otp/frame' });
+  await no('/customer/auth/verify', '', { phone, code: '482913' }, /Update the app/);
+  await no('/customer/auth/verify', '', { phone, code: '000000', session: mine }, /Wrong OTP/);
+  await no('/customer/auth/verify', '', { phone, code: '482913', session: 's-9899999999' }, /Wrong OTP/);
+  assert.ok((await ok('/customer/auth/verify', '', { phone, code: '482913', session: mine })).token);
+  await no('/customer/auth/verify', '', { phone, code: '482913', session: mine }, /expired/);
+  await ok('/customer/auth/otp', '', { phone });
+  const many = await Promise.all(Array.from({ length: 9 }, () => verifyOtp(app, 'customer', phone, '111111', mine).catch((e) => e.message as string)));
+  assert.equal(many.filter((m) => /Too many wrong/.test(String(m))).length, 4, 'only five guesses for one OTP');
+
+  await ok('/admin/do/testFirebase', admin, { phone, session: `${mine}`, code: '482913' });
+  await no('/admin/do/testFirebase', admin, { phone, session: 's-9899999999', code: '482913' }, /another number/);
+});
+
+test('the OTP page opens only inside our own panels and stores', async () => {
+  const r = await fetch(`${base}/otp/frame`); const html = await r.text();
+  assert.equal(r.headers.get('content-security-policy'), 'frame-ancestors https://example.test https://*.example.test');
+  assert.ok(html.includes(FIREBASE.apiKey)); assert.equal((await fetch(`${base}/otp/app.js`)).status, 200);
 });
 
 test('partner and rider register, and work only after the papers are approved', async () => {

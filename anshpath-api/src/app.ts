@@ -6,7 +6,7 @@ import { AppError, Coll, inMins, nowIso, Sql } from './db';
 import { Geo, km, Place, Point } from './geo';
 import { Box, digits } from './secure';
 import { createLink, Fetch, Keys, linkState, refund as gatewayRefund } from './gateways';
-import { sendAlertSms, sendWhatsapp } from './messages';
+import { sendWhatsapp } from './messages';
 import { CATEGORIES, MODELS } from './master';
 import type * as T from './types';
 import { ORDER_FLOW } from './types';
@@ -22,7 +22,7 @@ const DEFAULT_SETTINGS: T.Settings = {
   commissionPercent: 0, commissionByCategory: {}, settleAfterDays: 2, supportPhone: '', supportEmail: '', hindiDefault: false, maintenanceMode: false,
 };
 const NO_INTEGRATIONS: T.Integrations = {
-  gateway: '', gatewayKeyId: '', gatewaySealed: '', smsProvider: '', smsId: '', smsSender: '', smsOtpTemplate: '', smsAlertTemplate: '', smsSealed: '',
+  gateway: '', gatewayKeyId: '', gatewaySealed: '', firebase: null,
   waPhoneId: '', waTemplate: '', waLang: 'en', waSealed: '', vehicleUrl: '', vehicleSealed: '', testNumbers: [],
 };
 
@@ -61,7 +61,7 @@ export class App {
   readonly box: Box;
   readonly stats = { startedAt: nowIso(), requests: 0, errors: 0, totalMs: 0, slowMs: 0 };
 
-  constructor(readonly cfg: Config, dataFiles: string, readonly fetch: Fetch = globalThis.fetch) {
+  constructor(readonly cfg: Config, private dataFiles: string, readonly fetch: Fetch = globalThis.fetch) {
     this.sql = new Sql(path.join(cfg.dataDir, 'anshpath.db'));
     this.geo = new Geo(dataFiles);
     this.box = new Box(cfg.secret);
@@ -77,10 +77,16 @@ export class App {
     this.messages = c('messages', 'chatId'); this.files = c('files', 'owner'); this.audit = c('audit', 'target', 'actor'); this.plans = c('plans');
     this.sent = c('sent'); this.categories = c('categories'); this.models = c('models'); this.access = c('access', 'adminId', 'storeId');
     if (!this.categories.count()) this.sql.tx(() => { CATEGORIES.forEach((x) => this.categories.insert(x)); MODELS.forEach((x) => this.models.insert(x)); });
+    // Drops saved values of services that are no longer offered, such as the old SMS keys.
+    const saved = this.integrations as unknown as Record<string, unknown>;
+    if (Object.keys(saved).some((k) => !(k in NO_INTEGRATIONS))) this.sql.setKv('integrations', Object.fromEntries(Object.entries(saved).filter(([k]) => k in NO_INTEGRATIONS)));
   }
 
   get settings() { return this.sql.getKv('settings', DEFAULT_SETTINGS); }
   get integrations() { return this.sql.getKv('integrations', NO_INTEGRATIONS); }
+  private otpJs = '';
+  /** Firebase's own code for the OTP page, made by "npm run page". */
+  otpScript() { return (this.otpJs ||= fs.readFileSync(path.join(this.dataFiles, 'otp.js'), 'utf8')); }
 
   id(prefix: string) { return `${prefix}${crypto.randomBytes(9).toString('base64url')}`; }
 
@@ -99,13 +105,13 @@ export class App {
 
   /* ------------------------------ alerts ------------------------------ */
 
-  /** Shows in the person's panel at once; `phone` also sends WhatsApp or SMS when those are set up. */
+  /** Shows in the person's panel at once; `phone` also sends WhatsApp when that is set up. */
   notify(to: string, a: Omit<T.Alert, 'id' | 'to' | 'at' | 'read'>, phone?: string) {
     this.alerts.insert({ ...a, id: this.id('AL'), to, at: nowIso(), read: false });
     const quiet = to.startsWith('customer:') && this.customers.get(to.slice(9))?.quiet;
     if (phone && !quiet) this.outbox.push({ phone, text: `${a.title}. ${a.body}` });
   }
-  /** Sent after the database change is saved, so a slow SMS provider never blocks or undoes an order. */
+  /** Sent after the database change is saved, so a slow provider never blocks or undoes an order. */
   private outbox: { phone: string; text: string }[] = [];
   flush() {
     const list = this.outbox.splice(0);
@@ -114,12 +120,7 @@ export class App {
   dropOutbox() { this.outbox.length = 0; }
   private async sendOut(phone: string, text: string) {
     const i = this.integrations;
-    if (i.waPhoneId && i.waTemplate && i.waSealed && (await sendWhatsapp(this.fetch, { phoneId: i.waPhoneId, template: i.waTemplate, lang: i.waLang, secret: this.box.open(i.waSealed) }, phone, text))) return;
-    if (i.smsProvider && i.smsSealed) await sendAlertSms(this.fetch, this.smsKeys(), phone, text);
-  }
-  smsKeys() {
-    const i = this.integrations;
-    return { provider: i.smsProvider, id: i.smsId, sender: i.smsSender, otpTemplate: i.smsOtpTemplate, alertTemplate: i.smsAlertTemplate, secret: i.smsSealed ? this.box.open(i.smsSealed) : '' };
+    if (i.waPhoneId && i.waTemplate && i.waSealed) await sendWhatsapp(this.fetch, { phoneId: i.waPhoneId, template: i.waTemplate, lang: i.waLang, secret: this.box.open(i.waSealed) }, phone, text);
   }
 
   notifyStore(s: T.Store, a: Omit<T.Alert, 'id' | 'to' | 'at' | 'read'>) { this.notify(`store:${s.id}`, a, s.ownerPhone); }

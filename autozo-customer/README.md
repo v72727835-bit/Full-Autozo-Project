@@ -46,8 +46,8 @@ npm run android      # needs Android SDK + emulator/device
 cd ios && bundle install && bundle exec pod install && cd .. && npm run ios   # macOS only
 ```
 
-The app talks to `https://anshpath.com/api` (`src/config/env.ts`). There is no demo login: without an SMS
-account, add test numbers with a fixed OTP in the admin panel under Connections.
+The app talks to `https://anshpath.com/api` (`src/config/env.ts`). There is no demo login: until Firebase
+is connected, add test numbers with a fixed OTP in the admin panel under Connections.
 
 Checks:
 
@@ -61,7 +61,7 @@ npm test             # validators, vehicle lookup and the full inquiry → payme
 
 | Area | Source |
 | --- | --- |
-| Login | OTP from `anshpath-api`, by SMS once an SMS account is connected |
+| Login | OTP by Firebase. The app opens our page in a web view, so Firebase can be changed in the admin panel without a new app |
 | GPS to pincode | Phone GPS, matched with the pincode list on the server |
 | Brand, model, year | The admin's vehicle list |
 | Number plate and VIN | The licensed provider connected by the admin. Until then the customer picks brand and model |

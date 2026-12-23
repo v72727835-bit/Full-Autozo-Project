@@ -454,3 +454,9 @@ button.choice:hover { border-color: var(--text); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* The small window in which Firebase sends the login OTP (phone-check.ts). */
+.phone-check { width: min(420px, 100vw - 24px); padding: 12px; border: 0; border-radius: 12px; background: #fff; color: var(--text); }
+.phone-check::backdrop { background: rgb(7 2 31 / 0.55); }
+.phone-check iframe { display: block; width: 100%; height: min(600px, 100dvh - 120px); border: 0; }
+.phone-check .btn { width: 100%; margin-top: 8px; }

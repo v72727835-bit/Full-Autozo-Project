@@ -16,7 +16,7 @@ npm run build      # type check + production build in dist/
 ```
 
 All data comes from the common server, `anshpath-api`. While developing, start it first; the dev
-server here sends `/api` to it. There are no demo logins. Without an SMS account, add test numbers
+server here sends `/api` to it. There are no demo logins. Until Firebase is connected, add test numbers
 with a fixed OTP in the admin panel under Connections.
 
 ## Screens

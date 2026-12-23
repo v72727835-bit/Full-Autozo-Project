@@ -75,8 +75,10 @@ export interface Settings {
   defaultGst: number; minRadiusKm: number; maxRadiusKm: number; quoteExpiryHours: number; riderPayPerDelivery: number; riderPayPerKm: number; deliveryFee: number; commissionPercent: number; commissionByCategory: Record<string, number>; settleAfterDays: number;
   supportPhone: string; supportEmail: string; maintenanceMode: boolean;
 }
+/** What Firebase shows for a web app. */
+export interface FirebaseKeys { apiKey: string; authDomain: string; projectId: string; appId: string }
 export interface Integrations {
-  gatewayReady: boolean; smsReady: boolean; whatsappReady: boolean; vehicleReady: boolean; gateway?: string; gatewayKeyId?: string; smsProvider?: '' | 'msg91' | 'twilio'; smsId?: string; smsSender?: string; smsOtpTemplate?: string; smsAlertTemplate?: string;
+  gatewayReady: boolean; firebaseReady: boolean; whatsappReady: boolean; vehicleReady: boolean; gateway?: string; gatewayKeyId?: string; firebase?: FirebaseKeys | null; otpPage?: string;
   waPhoneId?: string; waTemplate?: string; waLang?: string; vehicleUrl?: string; testNumbers: { phone: string; otp: string }[];
 }
 export type Section = 'people' | 'orders' | 'support' | 'money' | 'stores' | 'master' | 'settings' | 'staff';

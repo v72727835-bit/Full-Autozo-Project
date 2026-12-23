@@ -4,18 +4,27 @@
   "private": true,
   "type": "module",
   "description": "Common backend for the änshpäth panels: super admin, business partner, rider, white label store and customer app",
-  "engines": { "node": ">=22.13" },
-  "scripts": {
-    "dev": "tsx watch src/server.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test test/*.test.ts",
-    "build": "esbuild src/server.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist/server.cjs && cp -r data dist/data"
+  "engines": {
+    "node": ">=22.13"
   },
-  "dependencies": { "express": "^4.21.2", "zod": "^3.24.1" },
+  "scripts": {
+    "page": "esbuild web/otp.ts --bundle --minify --target=es2020 --outfile=data/otp.js",
+    "predev": "npm run page",
+    "dev": "tsx watch src/server.ts",
+    "typecheck": "tsc --noEmit && tsc -p web",
+    "pretest": "npm run page",
+    "test": "node --import tsx --test test/*.test.ts",
+    "build": "npm run page && esbuild src/server.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist/server.cjs && cp -r data dist/data"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "zod": "^3.24.1"
+  },
   "devDependencies": {
     "@types/express": "^4.17.21",
     "@types/node": "^22.10.0",
     "esbuild": "^0.25.0",
+    "firebase": "^13.5.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   }

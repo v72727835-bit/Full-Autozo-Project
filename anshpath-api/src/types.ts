@@ -1,3 +1,4 @@
+import type { FirebaseKeys } from './firebase';
 /** Shapes stored in the database. Panels get trimmed copies of these (see state.ts), never the raw record. */
 export type Role = 'admin' | 'partner' | 'rider' | 'store' | 'customer';
 export type Verification = 'Pending' | 'Verified' | 'Rejected';
@@ -14,7 +15,7 @@ export interface AdminUser { id: string; email: string; name: string; role: stri
 
 /** kind says what the login may do; storeId is set for store staff and for a store's own customers. */
 export interface Session { id: string; role: Role; subject: string; storeId?: string; expiresAt: string }
-export interface Otp { id: string; hash: string; expiresAt: string; tries: number; sentAt: string; sends: number; dayStart: string }
+export interface Otp { id: string; hash: string; expiresAt: string; tries: number; sentAt: string; sends: number; dayStart: string; via?: 'firebase' }
 
 export interface Customer { id: string; tenant: string; phone: string; name: string; email?: string; address: string; pincode: string; city: string; vehicles: Vehicle[]; status: 'Active' | 'Blocked'; joinedAt: string; quiet?: boolean }
 
@@ -138,7 +139,7 @@ export interface Settings {
 }
 export interface Integrations {
   gateway: string; gatewayKeyId: string; gatewaySealed: string;
-  smsProvider: '' | 'msg91' | 'twilio'; smsId: string; smsSender: string; smsOtpTemplate: string; smsAlertTemplate: string; smsSealed: string;
+  firebase: FirebaseKeys | null;
   waPhoneId: string; waTemplate: string; waLang: string; waSealed: string;
   vehicleUrl: string; vehicleSealed: string;
   testNumbers: { phone: string; otp: string }[];

@@ -28,7 +28,7 @@ export function DashboardPage() {
   ];
   const i = db.integrations;
   const setup = [
-    { label: 'Login OTP by SMS', ok: i.smsReady, to: '/integrations' }, { label: 'Online payments', ok: i.gatewayReady, to: '/integrations' }, { label: 'WhatsApp updates', ok: i.whatsappReady, to: '/integrations' },
+    { label: 'Login OTP (Firebase)', ok: i.firebaseReady, to: '/integrations' }, { label: 'Online payments', ok: i.gatewayReady, to: '/integrations' }, { label: 'WhatsApp updates', ok: i.whatsappReady, to: '/integrations' },
     { label: 'Number plate search', ok: i.vehicleReady, to: '/integrations' }, { label: 'Support phone and email', ok: !!(db.settings.supportPhone && db.settings.supportEmail), to: '/settings' }, { label: 'Commission', ok: db.settings.commissionPercent > 0, to: '/settings' }, { label: 'White label plans', ok: db.plans.some((p) => p.active), to: '/plans' },
   ];
   return (
