@@ -13,7 +13,7 @@ import { colors, radius, spacing } from '../theme';
 import { ENV } from '../config/env';
 import { useT } from '../i18n';
 import { formatPhone } from '../utils/format';
-import { setPhoneCheck } from '../services/phoneCheck';
+import { isOurs, setPhoneCheck } from '../services/phoneCheck';
 import { AppText } from './AppText';
 import { Button } from './Button';
 
@@ -110,10 +110,7 @@ export function PhoneCheck() {
       source={{ uri: ask.url }}
       injectedJavaScript={WATCH}
       // Other pages must not be able to answer in the name of ours.
-      onMessage={e =>
-        e.nativeEvent.url.startsWith(`${ENV.ORIGIN}/`) &&
-        heard(e.nativeEvent.data)
-      }
+      onMessage={e => isOurs(e.nativeEvent.url) && heard(e.nativeEvent.data)}
       onError={() => end(undefined, NO_NET)}
       onHttpError={e =>
         e.nativeEvent.url.startsWith(`${ENV.API_BASE_URL}/otp/`) && end()
@@ -201,7 +198,8 @@ const styles = StyleSheet.create({
   },
   solid: { backgroundColor: colors.surface },
   web: { flex: 1 },
-  hidden: { ...StyleSheet.absoluteFill, opacity: 0 },
+  // Not 0: Android stops drawing the page then, and parts of it stop working.
+  hidden: { ...StyleSheet.absoluteFill, opacity: 0.01 },
   shown: { flex: 1 },
   head: { padding: spacing.lg, alignItems: 'center' },
   foot: { padding: spacing.lg },

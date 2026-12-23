@@ -105,7 +105,8 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: sleep 20 && python3 autozo-rider-app/e2e/phone.py rider-for-emulator.apk
+          # Google's services restart in the first minutes and take apps with a web page down with them.
+          script: sleep 120 && adb shell settings put global hide_error_dialogs 1 && python3 autozo-rider-app/e2e/phone.py rider-for-emulator.apk
       # Small copies in the log, for whoever reads a run without access to its files.
       - if: always()
         run: |

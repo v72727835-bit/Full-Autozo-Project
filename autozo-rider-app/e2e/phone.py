@@ -133,6 +133,8 @@ def real_number():
     see('The OTP was not sent.')
     shot('otp-cancelled')
     tap('Get OTP')
+    time.sleep(15)
+    shot('otp-after-15s')
     see('Answer this to get your OTP', 40)
     time.sleep(1)
     shot('otp-question')

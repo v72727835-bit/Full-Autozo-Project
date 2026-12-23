@@ -1,3 +1,4 @@
+import { isOurs } from '../src/services/phoneCheck';
 import {
   isValidPhone,
   isValidPincode,
@@ -72,4 +73,11 @@ describe('hindi', () => {
       expect([en, ph(h)]).toEqual([en, ph(en)]);
     }
   });
+});
+
+test('the OTP page is heard, other sites are not', () => {
+  expect(isOurs('https://anshpath.com')).toBe(true);
+  expect(isOurs('https://anshpath.com/api/otp/frame#phone=1')).toBe(true);
+  expect(isOurs('https://anshpath.com.evil.test')).toBe(false);
+  expect(isOurs('https://www.google.com')).toBe(false);
 });

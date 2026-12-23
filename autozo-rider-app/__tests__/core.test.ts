@@ -1,3 +1,4 @@
+import { isOurs } from '../src/services/phoneCheck';
 import fs from 'fs';
 import path from 'path';
 import { translate } from '../src/i18n';
@@ -147,4 +148,11 @@ test('money, plates and addresses read well', () => {
   expect(formatAddress({ ...a, area: 'Lanka' })).toBe(
     'Shop 12, Varanasi, Lanka 221010',
   );
+});
+
+test('the OTP page is heard, other sites are not', () => {
+  expect(isOurs('https://anshpath.com')).toBe(true);
+  expect(isOurs('https://anshpath.com/api/otp/frame#phone=1')).toBe(true);
+  expect(isOurs('https://anshpath.com.evil.test')).toBe(false);
+  expect(isOurs('https://www.google.com')).toBe(false);
 });
