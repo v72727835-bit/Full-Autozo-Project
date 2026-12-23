@@ -21,7 +21,7 @@ export function Gradient({
       : { x2: '1', y2: '1' };
   return (
     <Svg
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill]}
       width="100%"
       height="100%"
       preserveAspectRatio="none"

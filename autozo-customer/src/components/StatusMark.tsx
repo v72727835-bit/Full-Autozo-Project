@@ -19,7 +19,7 @@ export function Arrowhead({
       width={size}
       height={size}
       viewBox="0 0 10 10"
-      style={down ? styles.down : undefined}
+      style={down ? [styles.down] : undefined}
     >
       <Path d="M0 0H4.5L10 5 4.5 10H0L5 5Z" fill={color} />
     </Svg>

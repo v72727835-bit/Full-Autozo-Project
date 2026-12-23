@@ -11,7 +11,7 @@ const cut = (
 ): Pick<TextStyle, 'fontFamily' | 'fontWeight'> =>
   Platform.OS === 'ios'
     ? { fontFamily: 'System', fontWeight: weight }
-    : { fontFamily: file };
+    : { fontFamily: Platform.OS === 'web' ? `${file}, sans-serif` : file };
 
 const regular = cut('Anek-Regular', '400');
 const strong = cut('Anek-SemiBold', '600');

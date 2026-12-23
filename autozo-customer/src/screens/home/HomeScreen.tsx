@@ -23,6 +23,7 @@ import { Category, SearchMode } from '../../types/models';
 import { refresh, useCategories, useLive } from '../../services/live';
 import { openCategory as goToCategory } from '../../navigation/openCategory';
 import { formatINR } from '../../utils/format';
+import { useWide } from '../../utils/useWide';
 import { useT } from '../../i18n';
 
 type Props = CompositeScreenProps<
@@ -53,6 +54,7 @@ const SEARCH_MODES: {
 
 export function HomeScreen({ navigation }: Props) {
   const t = useT();
+  const wide = useWide();
   const user = useAppStore(s => s.user);
   const location = useAppStore(s => s.location);
   const vehicle = useDefaultVehicle();
@@ -95,6 +97,7 @@ export function HomeScreen({ navigation }: Props) {
 
   return (
     <Screen
+      wide={wide}
       header={
         <TabHeader
           title={`${t('Hello')} ${firstName || t('there')}`}
@@ -136,73 +139,88 @@ export function HomeScreen({ navigation }: Props) {
         </AppText>
       </Pressable>
 
-      <VehicleHero
-        vehicle={vehicle}
-        onPress={() =>
-          vehicle
-            ? navigation.navigate('VehicleDetail', { vehicle })
-            : navigation.navigate('VehicleSearch', { mode: 'plate' })
-        }
-        onAction={vehicle ? () => navigation.navigate('Garage') : undefined}
-      />
-
-      <SectionHeader title="Find what fits your vehicle" />
-      <Card style={styles.searchCol}>
-        {SEARCH_MODES.map((m, i) => (
-          <Pressable
-            key={m.mode}
-            accessibilityRole="button"
+      <View style={wide && styles.columns}>
+        <View style={wide && styles.flex}>
+          <VehicleHero
+            vehicle={vehicle}
             onPress={() =>
-              navigation.navigate('VehicleSearch', { mode: m.mode })
+              vehicle
+                ? navigation.navigate('VehicleDetail', { vehicle })
+                : navigation.navigate('VehicleSearch', { mode: 'plate' })
             }
+            onAction={vehicle ? () => navigation.navigate('Garage') : undefined}
+          />
+
+          <SectionHeader title="Find what fits your vehicle" />
+          <Card style={styles.searchCol}>
+            {SEARCH_MODES.map((m, i) => (
+              <Pressable
+                key={m.mode}
+                accessibilityRole="button"
+                onPress={() =>
+                  navigation.navigate('VehicleSearch', { mode: m.mode })
+                }
+                style={({ pressed }) => [
+                  styles.searchRow,
+                  i > 0 && styles.searchLine,
+                  pressed && styles.rowPressed,
+                ]}
+                accessibilityLabel={`Search by ${m.title}`}
+              >
+                <Icon name={m.icon} size={24} color={colors.text} />
+                <View style={styles.flex}>
+                  <AppText variant="bodyStrong">
+                    {t('Search by {x}', { x: t(m.title) })}
+                  </AppText>
+                  <AppText variant="small" color={colors.textSecondary}>
+                    {m.hint}
+                  </AppText>
+                </View>
+                <Icon
+                  name="chevron-forward"
+                  size={18}
+                  color={colors.textMuted}
+                />
+              </Pressable>
+            ))}
+          </Card>
+        </View>
+        <View style={wide && styles.flex}>
+          <Pressable
+            onPress={() => navigation.navigate('Roadside')}
+            accessibilityRole="button"
             style={({ pressed }) => [
-              styles.searchRow,
-              i > 0 && styles.searchLine,
-              pressed && styles.rowPressed,
+              styles.sos,
+              wide && styles.sosWide,
+              { opacity: pressed ? 0.85 : 1 },
             ]}
-            accessibilityLabel={`Search by ${m.title}`}
           >
-            <Icon name={m.icon} size={24} color={colors.text} />
+            <View style={styles.sosIcon}>
+              <Icon name="warning" size={22} color={colors.onPrimary} />
+            </View>
             <View style={styles.flex}>
               <AppText variant="bodyStrong">
-                {t('Search by {x}', { x: t(m.title) })}
+                Vehicle stopped on the road?
               </AppText>
               <AppText variant="small" color={colors.textSecondary}>
-                {m.hint}
+                Towing, jump start, flat tyre, fuel. Help near you.
               </AppText>
             </View>
-            <Icon name="chevron-forward" size={18} color={colors.textMuted} />
+            <Icon name="chevron-forward" size={20} color={colors.danger} />
           </Pressable>
-        ))}
-      </Card>
 
-      <Pressable
-        onPress={() => navigation.navigate('Roadside')}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.sos, { opacity: pressed ? 0.85 : 1 }]}
-      >
-        <View style={styles.sosIcon}>
-          <Icon name="warning" size={22} color={colors.onPrimary} />
+          <SectionHeader title="All services" />
+          <Card style={styles.grid}>
+            {categories.map(c => (
+              <CategoryTile
+                key={c.id}
+                category={c}
+                onPress={() => openCategory(c)}
+              />
+            ))}
+          </Card>
         </View>
-        <View style={styles.flex}>
-          <AppText variant="bodyStrong">Vehicle stopped on the road?</AppText>
-          <AppText variant="small" color={colors.textSecondary}>
-            Towing, jump start, flat tyre, fuel. Help near you.
-          </AppText>
-        </View>
-        <Icon name="chevron-forward" size={20} color={colors.danger} />
-      </Pressable>
-
-      <SectionHeader title="All services" />
-      <Card style={styles.grid}>
-        {categories.map(c => (
-          <CategoryTile
-            key={c.id}
-            category={c}
-            onPress={() => openCategory(c)}
-          />
-        ))}
-      </Card>
+      </View>
 
       {active.length ? (
         <>
@@ -249,6 +267,11 @@ export function HomeScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  columns: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.xxl,
+  },
   loc: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -293,6 +316,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.dangerSoft,
   },
+  sosWide: { marginTop: 0 },
   sosIcon: {
     width: 44,
     height: 44,

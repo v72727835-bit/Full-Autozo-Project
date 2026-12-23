@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { colors, layout, spacing } from '../theme';
 import { AppText } from './AppText';
 import { IconButton } from './IconButton';
+import { PageWidth } from './Screen';
 
 type Props = {
   title?: string;
@@ -15,32 +16,39 @@ type Props = {
 /** The bar on top of an inner page. Pass it to Screen as `header`, so it stays while the page scrolls. */
 export function Header({ title, subtitle, right, onBack }: Props) {
   const nav = useNavigation();
+  const maxWidth = useContext(PageWidth);
   return (
-    <View style={[styles.bar, styles.row, title ? styles.line : null]}>
-      <IconButton
-        icon="chevron-back"
-        label="Go back"
-        size={44}
-        onPress={onBack ?? (() => nav.goBack())}
-      />
-      <View style={styles.flex}>
-        {title ? (
-          <AppText variant="h3" numberOfLines={1} align="center">
-            {title}
-          </AppText>
-        ) : null}
-        {subtitle ? (
-          <AppText
-            variant="small"
-            color={colors.textSecondary}
-            numberOfLines={1}
-            align="center"
-          >
-            {subtitle}
-          </AppText>
-        ) : null}
+    <View style={title ? styles.line : null}>
+      <View style={[styles.bar, styles.row, { maxWidth }]}>
+        {onBack || nav.canGoBack() ? (
+          <IconButton
+            icon="chevron-back"
+            label="Go back"
+            size={44}
+            onPress={onBack ?? (() => nav.goBack())}
+          />
+        ) : (
+          <View style={styles.spacer} />
+        )}
+        <View style={styles.flex}>
+          {title ? (
+            <AppText variant="h3" numberOfLines={1} align="center">
+              {title}
+            </AppText>
+          ) : null}
+          {subtitle ? (
+            <AppText
+              variant="small"
+              color={colors.textSecondary}
+              numberOfLines={1}
+              align="center"
+            >
+              {subtitle}
+            </AppText>
+          ) : null}
+        </View>
+        {right ?? <View style={styles.spacer} />}
       </View>
-      {right ?? <View style={styles.spacer} />}
     </View>
   );
 }
@@ -56,24 +64,29 @@ type TabProps = {
 
 /** The same bar for the five main tabs: a large name on the left and no way back. */
 export function TabHeader({ title, below, right, children }: TabProps) {
+  const maxWidth = useContext(PageWidth);
   return (
-    <View style={[styles.bar, styles.line]}>
-      <View style={[styles.row, styles.tabRow]}>
-        <View style={styles.flex}>
-          <AppText variant="h2" numberOfLines={1} accessibilityRole="header">
-            {title}
-          </AppText>
-          {below}
+    <View style={styles.line}>
+      <View style={[styles.bar, { maxWidth }]}>
+        <View style={[styles.row, styles.tabRow]}>
+          <View style={styles.flex}>
+            <AppText variant="h2" numberOfLines={1} accessibilityRole="header">
+              {title}
+            </AppText>
+            {below}
+          </View>
+          {right}
         </View>
-        {right}
+        {children ? <View style={styles.extra}>{children}</View> : null}
       </View>
-      {children ? <View style={styles.extra}>{children}</View> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   bar: {
+    width: '100%',
+    alignSelf: 'center',
     paddingHorizontal: layout.screenPadding,
     paddingVertical: spacing.sm,
   },

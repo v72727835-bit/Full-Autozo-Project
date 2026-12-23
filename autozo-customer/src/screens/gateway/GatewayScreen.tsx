@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Icon, PlateBadge, Screen } from '../../components';
 import { colors, palette, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
+import { useWide } from '../../utils/useWide';
 import { useAppStore } from '../../store/useAppStore';
 
 /** Shop, workshop, rider, RTO, insurance. */
@@ -20,11 +21,13 @@ const TRADES = [
  */
 export function GatewayScreen({ navigation }: ScreenProps<'Gateway'>) {
   const location = useAppStore(s => s.location);
+  const wide = useWide();
   return (
     <Screen
+      wide
       scroll={false}
       edges={['top', 'bottom']}
-      contentStyle={styles.content}
+      contentStyle={[styles.content, wide && styles.contentWide]}
     >
       <Pressable
         onPress={() => navigation.navigate('LocationSetup', { mode: 'change' })}
@@ -42,28 +45,30 @@ export function GatewayScreen({ navigation }: ScreenProps<'Gateway'>) {
         <Icon name="chevron-down" size={16} color={colors.textSecondary} />
       </Pressable>
 
-      <Half
-        label="Business Partner"
-        title="I sell or serve vehicles"
-        body="Seller, supplier, garage, mechanic, rider, RTO and insurance partners"
-        art={
-          <View style={styles.trades}>
-            {TRADES.map(name => (
-              <Icon key={name} name={name} size={30} color={palette.navy} />
-            ))}
-          </View>
-        }
-        onPress={() => navigation.navigate('BusinessPartner')}
-      />
+      <View style={[styles.halves, wide && styles.halvesWide]}>
+        <Half
+          label="Business Partner"
+          title="I sell or serve vehicles"
+          body="Seller, supplier, garage, mechanic, rider, RTO and insurance partners"
+          art={
+            <View style={styles.trades}>
+              {TRADES.map(name => (
+                <Icon key={name} name={name} size={30} color={palette.navy} />
+              ))}
+            </View>
+          }
+          onPress={() => navigation.navigate('BusinessPartner')}
+        />
 
-      <Half
-        dark
-        label="Customer"
-        title="I own a vehicle"
-        body="Search by number plate, VIN or model. Get parts, service and help near you."
-        art={<PlateBadge plate="MH12AB1234" size="lg" />}
-        onPress={() => navigation.replace('Main', { screen: 'Home' })}
-      />
+        <Half
+          dark
+          label="Customer"
+          title="I own a vehicle"
+          body="Search by number plate, VIN or model. Get parts, service and help near you."
+          art={<PlateBadge plate="MH12AB1234" size="lg" />}
+          onPress={() => navigation.replace('Main', { screen: 'Home' })}
+        />
+      </View>
     </Screen>
   );
 }
@@ -130,6 +135,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     minHeight: 48,
   },
+  contentWide: { justifyContent: 'center' },
+  halves: { flex: 1, gap: spacing.md },
+  halvesWide: { flexDirection: 'row', flexGrow: 0, flexBasis: 420 },
   trades: {
     flexDirection: 'row',
     justifyContent: 'space-between',

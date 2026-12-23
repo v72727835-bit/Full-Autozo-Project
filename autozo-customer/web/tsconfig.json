@@ -1,0 +1,10 @@
+{
+  "extends": "@react-native/typescript-config",
+  "compilerOptions": {
+    "lib": ["es2022", "dom"],
+    "types": ["vite/client"],
+    "moduleSuffixes": [".web", ""],
+    "noEmit": true
+  },
+  "include": ["**/*.ts", "**/*.tsx", "../src/**/*.web.ts", "../src/**/*.web.tsx"]
+}

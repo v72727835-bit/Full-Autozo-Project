@@ -2,7 +2,7 @@
 # anshpath.com (same VPS as autozo.org).
 # Separate from deploy.yml: it never builds, stops or restarts the Autozo apps, and only adds its
 # own nginx file (anshpath-panels/server-deploy.sh).
-# The customer app is an Android app, so app.anshpath.com offers its newest preview APK.
+# app.anshpath.com is the customer app on the web (autozo-customer/web), next to its newest preview APK.
 name: Deploy panels to anshpath.com
 
 on:
@@ -14,6 +14,7 @@ on:
       - 'autozo-storefront/**'
       - 'autozo-partner/**'
       - 'autozo-rider/**'
+      - 'autozo-customer/**'
       - 'anshpath-panels/**'
       - '.github/workflows/deploy-anshpath-panels.yml'
   workflow_dispatch:
@@ -42,6 +43,9 @@ jobs:
           build autozo-super-admin admin
           build autozo-partner partner
           build autozo-rider rider
+      - name: Build the customer app for the web
+        working-directory: autozo-customer
+        run: npm ci --no-audit --no-fund && npm run build:web && cp -r dist-web /tmp/site/app
       - name: Test and build the API
         working-directory: anshpath-api
         run: |
@@ -51,13 +55,10 @@ jobs:
           # The server runs this exact Node, so it does not matter which one is installed there.
           cp "$(node -p process.execPath)" /tmp/site/api/node
           cp ../anshpath-panels/store-domains.sh /tmp/site/
-      - name: Customer app download page
+      - name: Customer app for Android
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p /tmp/site/app
-          cp anshpath-panels/app-download/index.html /tmp/site/app/
-          cp autozo-customer/src/assets/logo.png /tmp/site/app/logo.png || echo "no customer logo on this commit"
           tag="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             --jq '[.[] | select(.tag_name | startswith("customer-app-preview-"))] | sort_by(.created_at) | last | .tag_name')"
           test -n "$tag" && test "$tag" != null || { echo 'no customer app release found'; exit 1; }

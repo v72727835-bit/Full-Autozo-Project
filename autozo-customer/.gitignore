@@ -35,6 +35,9 @@ local.properties
 !debug.keystore
 .kotlin/
 
+# Website build
+/dist-web/
+
 # node.js
 #
 node_modules/

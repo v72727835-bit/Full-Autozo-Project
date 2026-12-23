@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Image, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -9,7 +9,9 @@ import {
   PlateBadge,
   Screen,
 } from '../../components';
+import { logo } from '../../assets/images';
 import { colors, palette, radius, spacing } from '../../theme';
+import { useWide } from '../../utils/useWide';
 import { ScreenProps } from '../../navigation/types';
 
 const POINTS = [
@@ -19,6 +21,11 @@ const POINTS = [
 ];
 
 export function WelcomeScreen({ navigation }: ScreenProps<'Welcome'>) {
+  // In a wide window this text stands next to the login form (LoginSide).
+  const wide = useWide();
+  useEffect(() => {
+    if (wide) navigation.replace('PhoneLogin');
+  }, [wide, navigation]);
   return (
     <Screen
       edges={['bottom']}
@@ -34,7 +41,7 @@ export function WelcomeScreen({ navigation }: ScreenProps<'Welcome'>) {
       <SafeAreaView edges={['top']} style={styles.top}>
         <LanguageToggle />
         <Image
-          source={require('../../assets/logo.png')}
+          source={logo}
           style={styles.logo}
           resizeMode="contain"
           accessibilityLabel="änshpäth User Portal"

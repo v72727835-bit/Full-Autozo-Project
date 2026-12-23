@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import {
   AppText,
   Button,
@@ -21,6 +21,7 @@ import {
 import { useLive } from '../../services/live';
 import { categoryById } from '../../data/catalog';
 import { useAsync } from '../../utils/useAsync';
+import { preparePage } from '../../utils/openPage';
 import { formatINR } from '../../utils/format';
 import { useT } from '../../i18n';
 
@@ -119,15 +120,17 @@ export function PaymentScreen({ route, navigation }: ScreenProps<'Payment'>) {
   const pay = async () => {
     setBusy(true);
     setPayError(null);
+    const page = way === 'online' ? preparePage() : null;
     try {
-      if (way === 'cod') {
+      if (!page) {
         await payOnDelivery(orderId);
         return done();
       }
       const url = await startPayment(orderId);
       setWaiting(true);
-      await Linking.openURL(url);
+      await page.open(url);
     } catch (e: any) {
+      page?.cancel();
       setPayError(e?.message ?? 'The payment page did not open. Try again.');
     } finally {
       setBusy(false);

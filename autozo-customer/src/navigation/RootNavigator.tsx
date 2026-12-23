@@ -1,15 +1,21 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import {
   DefaultTheme,
   NavigationContainer,
+  useNavigationContainerRef,
   Theme,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { colors } from '../theme';
 import { RootStackParamList } from './types';
 import { useAppStore } from '../store/useAppStore';
-import { LoadingState, OfflineBar } from '../components';
+import { FormPane, LoadingState, OfflineBar } from '../components';
 import { startSession } from '../services/session';
+import { useWide } from '../utils/useWide';
+import { LoginSide } from './LoginSide';
+import { TopBar } from './TopBar';
+import { useWebAddress } from './webAddress';
 import { MainTabs } from './MainTabs';
 import { WelcomeScreen } from '../screens/auth/WelcomeScreen';
 import { PhoneLoginScreen } from '../screens/auth/PhoneLoginScreen';
@@ -66,105 +72,152 @@ export function RootNavigator() {
   const user = useAppStore(s => s.user);
   const location = useAppStore(s => s.location);
 
+  const wide = useWide();
+  const { remember, ...address } = useWebAddress();
+  const nav = useNavigationContainerRef<RootStackParamList>();
+  const [current, setCurrent] = useState<string>();
+  const showPage = () => setCurrent(nav.getCurrentRoute()?.name);
+  const inside = !!user?.name && !!location;
+
   useEffect(() => (hydrated ? startSession() : undefined), [hydrated]);
 
   if (!hydrated) return <LoadingState label="" />;
 
   return (
-    <NavigationContainer theme={navTheme}>
-      <Stack.Navigator
-        screenOptions={{
-          headerShown: false,
-          animation: 'slide_from_right',
-          contentStyle: { backgroundColor: colors.bg },
-        }}
-      >
-        {!user ? (
-          <Stack.Group>
-            <Stack.Screen name="Welcome" component={WelcomeScreen} />
-            <Stack.Screen name="PhoneLogin" component={PhoneLoginScreen} />
-            <Stack.Screen name="VerifyOtp" component={VerifyOtpScreen} />
-          </Stack.Group>
-        ) : !user.name ? (
-          <Stack.Screen name="YourName" component={YourNameScreen} />
-        ) : !location ? (
-          <Stack.Screen name="SetupLocation" component={LocationSetupScreen} />
-        ) : (
-          <Stack.Group>
-            <Stack.Screen
-              name="Gateway"
-              component={GatewayScreen}
-              options={{ animation: 'fade' }}
-            />
-            <Stack.Screen
-              name="BusinessPartner"
-              component={BusinessPartnerScreen}
-            />
-            <Stack.Screen
-              name="Main"
-              component={MainTabs}
-              options={{ animation: 'fade' }}
-            />
-            <Stack.Screen
-              name="LocationSetup"
-              component={LocationSetupScreen}
-            />
-            <Stack.Screen
-              name="VehicleSearch"
-              component={VehicleSearchScreen}
-            />
-            <Stack.Screen
-              name="VehicleDetail"
-              component={VehicleDetailScreen}
-            />
-            <Stack.Screen name="PartSearch" component={PartSearchScreen} />
-            <Stack.Screen name="Category" component={CategoryScreen} />
-            <Stack.Screen
-              name="CreateInquiry"
-              component={CreateInquiryScreen}
-            />
-            <Stack.Screen name="Quotes" component={QuotesScreen} />
-            <Stack.Screen name="Roadside" component={RoadsideScreen} />
-            <Stack.Screen
-              name="DocumentService"
-              component={DocumentServiceScreen}
-            />
-            <Stack.Screen name="Checkout" component={CheckoutScreen} />
-            <Stack.Screen name="Payment" component={PaymentScreen} />
-            <Stack.Screen
-              name="PaymentSuccess"
-              component={PaymentSuccessScreen}
-              options={{ gestureEnabled: false, animation: 'fade' }}
-            />
-            <Stack.Screen
-              name="OrderTracking"
-              component={OrderTrackingScreen}
-            />
-            <Stack.Screen name="Chat" component={ChatScreen} />
-            <Stack.Screen name="Invoice" component={InvoiceScreen} />
-            <Stack.Screen
-              name="Rate"
-              component={RateScreen}
-              options={{ presentation: 'modal' }}
-            />
-            <Stack.Screen
-              name="RaiseComplaint"
-              component={RaiseComplaintScreen}
-            />
-            <Stack.Screen name="Complaints" component={ComplaintsScreen} />
-            <Stack.Screen
-              name="ComplaintDetail"
-              component={ComplaintDetailScreen}
-            />
-            <Stack.Screen name="Addresses" component={AddressesScreen} />
-            <Stack.Screen name="AddAddress" component={AddAddressScreen} />
-            <Stack.Screen name="EditProfile" component={EditProfileScreen} />
-            <Stack.Screen name="Settings" component={SettingsScreen} />
-            <Stack.Screen name="Help" component={HelpScreen} />
-          </Stack.Group>
-        )}
-      </Stack.Navigator>
+    <NavigationContainer
+      ref={nav}
+      theme={navTheme}
+      {...address}
+      onReady={showPage}
+      onStateChange={s => {
+        showPage();
+        remember?.(s);
+      }}
+    >
+      {wide && inside ? <TopBar nav={nav} current={current} /> : null}
+      <View style={styles.page}>
+        {wide && !inside ? <LoginSide /> : null}
+        <View style={styles.flex}>
+          <FormPane.Provider value={wide && !inside}>
+            <Stack.Navigator
+              screenOptions={{
+                headerShown: false,
+                animation: 'slide_from_right',
+                contentStyle: { backgroundColor: colors.bg },
+              }}
+            >
+              {!user ? (
+                <Stack.Group>
+                  <Stack.Screen name="Welcome" component={WelcomeScreen} />
+                  <Stack.Screen
+                    name="PhoneLogin"
+                    component={PhoneLoginScreen}
+                  />
+                  <Stack.Screen name="VerifyOtp" component={VerifyOtpScreen} />
+                </Stack.Group>
+              ) : !user.name ? (
+                <Stack.Screen name="YourName" component={YourNameScreen} />
+              ) : !location ? (
+                <Stack.Screen
+                  name="SetupLocation"
+                  component={LocationSetupScreen}
+                />
+              ) : (
+                <Stack.Group>
+                  <Stack.Screen
+                    name="Gateway"
+                    component={GatewayScreen}
+                    options={{ animation: 'fade' }}
+                  />
+                  <Stack.Screen
+                    name="BusinessPartner"
+                    component={BusinessPartnerScreen}
+                  />
+                  <Stack.Screen
+                    name="Main"
+                    component={MainTabs}
+                    options={{ animation: 'fade' }}
+                  />
+                  <Stack.Screen
+                    name="LocationSetup"
+                    component={LocationSetupScreen}
+                  />
+                  <Stack.Screen
+                    name="VehicleSearch"
+                    component={VehicleSearchScreen}
+                  />
+                  <Stack.Screen
+                    name="VehicleDetail"
+                    component={VehicleDetailScreen}
+                  />
+                  <Stack.Screen
+                    name="PartSearch"
+                    component={PartSearchScreen}
+                  />
+                  <Stack.Screen name="Category" component={CategoryScreen} />
+                  <Stack.Screen
+                    name="CreateInquiry"
+                    component={CreateInquiryScreen}
+                  />
+                  <Stack.Screen name="Quotes" component={QuotesScreen} />
+                  <Stack.Screen name="Roadside" component={RoadsideScreen} />
+                  <Stack.Screen
+                    name="DocumentService"
+                    component={DocumentServiceScreen}
+                  />
+                  <Stack.Screen name="Checkout" component={CheckoutScreen} />
+                  <Stack.Screen name="Payment" component={PaymentScreen} />
+                  <Stack.Screen
+                    name="PaymentSuccess"
+                    component={PaymentSuccessScreen}
+                    options={{ gestureEnabled: false, animation: 'fade' }}
+                  />
+                  <Stack.Screen
+                    name="OrderTracking"
+                    component={OrderTrackingScreen}
+                  />
+                  <Stack.Screen name="Chat" component={ChatScreen} />
+                  <Stack.Screen name="Invoice" component={InvoiceScreen} />
+                  <Stack.Screen
+                    name="Rate"
+                    component={RateScreen}
+                    options={{ presentation: 'modal' }}
+                  />
+                  <Stack.Screen
+                    name="RaiseComplaint"
+                    component={RaiseComplaintScreen}
+                  />
+                  <Stack.Screen
+                    name="Complaints"
+                    component={ComplaintsScreen}
+                  />
+                  <Stack.Screen
+                    name="ComplaintDetail"
+                    component={ComplaintDetailScreen}
+                  />
+                  <Stack.Screen name="Addresses" component={AddressesScreen} />
+                  <Stack.Screen
+                    name="AddAddress"
+                    component={AddAddressScreen}
+                  />
+                  <Stack.Screen
+                    name="EditProfile"
+                    component={EditProfileScreen}
+                  />
+                  <Stack.Screen name="Settings" component={SettingsScreen} />
+                  <Stack.Screen name="Help" component={HelpScreen} />
+                </Stack.Group>
+              )}
+            </Stack.Navigator>
+          </FormPane.Provider>
+        </View>
+      </View>
       <OfflineBar />
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  page: { flex: 1, flexDirection: 'row' },
+  flex: { flex: 1 },
+});

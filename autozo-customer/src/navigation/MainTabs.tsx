@@ -5,6 +5,7 @@ import { Icon } from '../components';
 import { colors, typography } from '../theme';
 import { TabParamList } from './types';
 import { useLive } from '../services/live';
+import { useWide } from '../utils/useWide';
 import { useT } from '../i18n';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { GarageScreen } from '../screens/vehicle/GarageScreen';
@@ -32,6 +33,7 @@ const LABELS: Record<keyof TabParamList, string> = {
 
 export function MainTabs() {
   const t = useT();
+  const wide = useWide();
   const insets = useSafeAreaInsets();
   const unread = useLive(
     s => s.state?.notifications.filter(n => !n.read).length ?? 0,
@@ -49,6 +51,7 @@ export function MainTabs() {
           lineHeight: 16,
         },
         tabBarStyle: {
+          display: wide ? 'none' : 'flex',
           backgroundColor: colors.surface,
           borderTopColor: colors.divider,
           height: 70 + insets.bottom,
