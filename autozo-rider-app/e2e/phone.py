@@ -144,6 +144,8 @@ def flow():
     time.sleep(2)
     shot('notification')
     d(textContains='New delivery').click()
+    time.sleep(3)
+    shot('from-notification')
     see('New job', 40)
     see('Pass')
     shot('job-offer')
@@ -222,6 +224,8 @@ try:
     print('all good')
 except Exception:
     shot('FAILED')
+    print('On screen:', d.xpath('//*[@text!=""]').all() and [e.text for e in d.xpath('//*[@text!=""]').all()])
+    print(shell('dumpsys activity activities | grep -m3 -E "ResumedActivity|intent=.*VIEW"'))
     with open(f'{OUT}/failed.xml', 'w') as f:
         f.write(d.dump_hierarchy())
     raise

@@ -105,6 +105,18 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: sleep 20 && python3 autozo-rider-app/e2e/phone.py rider-for-emulator.apk
+      # Small copies in the log, for whoever reads a run without access to its files.
+      - if: always()
+        run: |
+          pip install --quiet pillow
+          python3 - <<'PY'
+          import base64, glob, io, os
+          from PIL import Image
+          for f in sorted(glob.glob('e2e-out/*.png')):
+              im = Image.open(f).convert('RGB'); im.thumbnail((390, 900)); out = io.BytesIO()
+              im.save(out, 'JPEG', quality=50)
+              print('SHOT', os.path.basename(f)[:-4], base64.b64encode(out.getvalue()).decode())
+          PY
       - if: always()
         uses: actions/upload-artifact@v4
         with:
