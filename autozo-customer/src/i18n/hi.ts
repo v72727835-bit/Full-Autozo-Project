@@ -54,6 +54,12 @@ export const hi: Record<string, string> = {
   'Enter OTP': 'OTP डालें',
   'Sent to {phone}': '{phone} पर भेजा गया',
   'Resend OTP': 'OTP दोबारा भेजें',
+  Cancel: 'रद्द करें',
+  'Wrong OTP. Please check and try again.': 'OTP गलत है। देखकर फिर डालें।',
+  'This OTP has expired. Ask for a new one.':
+    'यह OTP पुराना हो गया। नया OTP मँगाएँ।',
+  'Too many OTPs for this number. Try again after some time.':
+    'इस नंबर पर बहुत ज़्यादा OTP भेजे गए। थोड़ी देर बाद कोशिश करें।',
   'Resend OTP in {time}': '{time} में OTP दोबारा भेजें',
   'Verify and continue': 'वेरिफाई करके आगे बढ़ें',
   'Enter OTP code': 'OTP डालें',

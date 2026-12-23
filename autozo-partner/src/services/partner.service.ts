@@ -1,4 +1,5 @@
 /** Everything the screens can do. Each call goes to the server, which checks it again and sends back the saved state. */
+import { otpSession, phoneCheck } from '../../../anshpath-panels/ui/phone-check';
 import { kindOf, needsOtp, PROOF_RULES } from '../lib';
 import type { BankAccount, CatalogItem, CategoryId, Order, PartnerProfile, ProofFile, QuoteInput } from '../types';
 import { ORDER_FLOW } from '../types';
@@ -9,12 +10,12 @@ import { call, gps, placeByPincode, placeByPoint, PlaceFound, toast } from './li
 
 export async function sendOtp(phone: string) {
   if (!/^[6-9]\d{9}$/.test(phone)) throw new Error('Enter a 10-digit mobile number');
-  await call('/partner/auth/otp', { body: { phone } });
+  await phoneCheck(await call('/partner/auth/otp', { body: { phone } }), phone);
 }
 
 /** Returns true when this number has no business yet. */
 export async function verifyOtp(phone: string, code: string): Promise<boolean> {
-  const r = await call<{ token: string; isNew: boolean }>('/partner/auth/verify', { body: { phone, code } });
+  const r = await call<{ token: string; isNew: boolean }>('/partner/auth/verify', { body: { phone, code, session: otpSession() } });
   await live.begin(r.token);
   return r.isNew;
 }

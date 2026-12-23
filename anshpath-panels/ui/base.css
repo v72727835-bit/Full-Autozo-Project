@@ -372,12 +372,8 @@ button.choice:hover { border-color: var(--text); }
 .login-hero p { color: var(--on-ink2); max-width: 40ch; font-size: 20px; line-height: 1.45; text-wrap: pretty; }
 .login-card { align-self: center; justify-self: center; width: min(400px, 100%); padding: 28px 20px; display: flex; flex-direction: column; gap: 18px; }
 .login-card h2 { font-size: 28px; }
-.demo-hint { line-height: 1.7; font-size: 14px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 16px; }
-.demo-hint code { margin-left: 8px; color: var(--text); }
-.demo-hint .btn { display: flex; margin-top: 8px; }
-.demo-list { display: flex; flex-direction: column; border-top: 1px solid var(--border); }
-.demo-list button { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border); padding: 9px 0; line-height: 1.3; }
-.demo-list button:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.login-hint { line-height: 1.7; font-size: 14px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 16px; }
+.login-hint .btn { display: flex; margin-top: 8px; }
 .hero-types { display: none; }
 
 .bottom-nav { display: none; }
@@ -468,3 +464,9 @@ button.choice:hover { border-color: var(--text); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* The small window in which Firebase sends the login OTP (phone-check.ts). */
+.phone-check { width: min(420px, 100vw - 24px); padding: 12px; border: 0; border-radius: 12px; background: #fff; color: var(--text); }
+.phone-check::backdrop { background: rgb(7 2 31 / 0.55); }
+.phone-check iframe { display: block; width: 100%; height: min(600px, 100dvh - 120px); border: 0; }
+.phone-check .btn { width: 100%; margin-top: 8px; }

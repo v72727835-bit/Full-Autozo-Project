@@ -4,7 +4,8 @@ import { ADMIN, App, AUTOZO, Ctx } from './app';
 import { readAlerts, showAlerts, showBank, showDocs } from './common';
 import { AppError, inMins, nowIso } from './db';
 import { checkKeys, GATEWAYS } from './gateways';
-import { sendAlertSms, sendWhatsapp } from './messages';
+import { sendWhatsapp } from './messages';
+import { checkFirebase, confirmCode } from './firebase';
 import { addPartnerByAdmin, partnerByAdmin, showPartner } from './partner';
 import { acceptJob, isActiveJob, showRider } from './rider';
 import { hashPassword } from './secure';
@@ -47,7 +48,7 @@ export function adminState(app: App, c: Ctx) {
     sent: see('support') ? app.sent.find({}, { limit: 200 }) : [], inbox: see('support') ? inbox(app) : [], alerts: showAlerts(app, ADMIN),
     whiteLabels: see('stores') ? app.stores.find().map((s) => storeForAdmin(app, s, c, storeCount.get(s.id) ?? 0, storeSales.get(s.id) ?? 0)) : [],
     storeData: Object.fromEntries(grants.map((g) => [g.storeId, privateData(app, g)])), plans: app.plans.find({}, { order: 'asc' }), settings: app.settings,
-    integrations: see('settings') ? { ...i, gatewaySealed: undefined, smsSealed: undefined, waSealed: undefined, vehicleSealed: undefined, gatewayReady: !!i.gatewaySealed, smsReady: !!i.smsSealed, whatsappReady: !!i.waSealed, vehicleReady: !!i.vehicleSealed } : { gatewayReady: !!i.gatewaySealed, smsReady: !!i.smsSealed, whatsappReady: !!i.waSealed, vehicleReady: !!i.vehicleSealed, testNumbers: [] },
+    integrations: see('settings') ? { ...i, otpPage: `${app.cfg.publicUrl}/api/otp/frame`, gatewaySealed: undefined, waSealed: undefined, vehicleSealed: undefined, gatewayReady: !!i.gatewaySealed, firebaseReady: !!i.firebase, whatsappReady: !!i.waSealed, vehicleReady: !!i.vehicleSealed } : { gatewayReady: !!i.gatewaySealed, firebaseReady: !!i.firebase, whatsappReady: !!i.waSealed, vehicleReady: !!i.vehicleSealed, testNumbers: [] },
     admins: see('staff') ? app.admins.find({}, { order: 'asc' }).map(({ pass: _p, ...a }) => a) : [], audit: see('staff') ? app.audit.find({}, { limit: 500 }) : [],
     system: { startedAt: app.stats.startedAt, requests: app.stats.requests, errors: app.stats.errors, averageMs: app.stats.requests ? Math.round(app.stats.totalMs / app.stats.requests) : 0, slowestMs: Math.round(app.stats.slowMs) },
   };
@@ -195,19 +196,20 @@ export function adminActions(app: App): Actions {
 
     saveSettings: act(z.object({ defaultGst: z.number().min(0).max(40), minRadiusKm: z.number().min(1).max(100), maxRadiusKm: z.number().min(1).max(200), quoteExpiryHours: z.number().min(1).max(168), riderPayPerDelivery: money, riderPayPerKm: money, deliveryFee: money, commissionPercent: z.number().min(0).max(100), commissionByCategory: z.record(z.number().min(0).max(100)).default({}), settleAfterDays: z.number().int().min(0).max(60), supportPhone: z.string().trim().max(20), supportEmail: z.string().trim().max(100), maintenanceMode: z.boolean() }), (c, i) => { if (i.minRadiusKm > i.maxRadiusKm) throw new AppError('Smallest area cannot be more than the largest'); app.sql.setKv('settings', { ...app.settings, ...i }); app.log(c, 'settings.save', 'settings'); }, 'settings'),
     saveGateway: actAsync(z.object({ gateway: z.enum(GATEWAYS), keyId: text(100, 8), secret: text(200, 8) }), async (c, i) => { await checkKeys(app.fetch, i); app.sql.tx(() => setInt(c, { gateway: i.gateway, gatewayKeyId: i.keyId, gatewaySealed: app.box.seal(i.secret) }, 'payment gateway')); }, 'settings'),
-    saveSms: act(z.object({ provider: z.enum(['msg91', 'twilio']), smsId: z.string().trim().max(100).default(''), sender: z.string().trim().max(30).default(''), otpTemplate: z.string().trim().max(100).default(''), alertTemplate: z.string().trim().max(100).default(''), secret }), (c, i) => {
-      const old = app.integrations; if (!i.secret && !old.smsSealed) throw new AppError('Enter the key'); if (i.provider === 'msg91' && !i.otpTemplate) throw new AppError('Enter the OTP template id'); if (i.provider === 'twilio' && (!i.smsId || !i.sender)) throw new AppError('Enter the account id and the sender number');
-      setInt(c, { smsProvider: i.provider, smsId: i.smsId, smsSender: i.sender, smsOtpTemplate: i.otpTemplate, smsAlertTemplate: i.alertTemplate, smsSealed: i.secret ? app.box.seal(i.secret) : old.smsSealed }, 'SMS');
+    saveFirebase: actAsync(z.object({ apiKey: text(200, 20), authDomain: text(200, 4), projectId: text(100, 4), appId: text(200, 8) }), async (c, i) => { await checkFirebase(app.fetch, i, app.cfg.publicUrl); app.sql.tx(() => setInt(c, { firebase: i }, 'Firebase')); }, 'settings'),
+    /** The admin asks for an OTP on the Connections page and types it, which proves the whole way works. */
+    testFirebase: actAsync(z.object({ phone, session: text(4000, 10), code: z.string().trim().regex(/^\d{6}$/, 'The code has 6 digits') }), async (_c, i) => {
+      const k = app.integrations.firebase; if (!k) throw new AppError('Connect Firebase first');
+      if ((await confirmCode(app.fetch, k.apiKey, app.cfg.publicUrl, i.session, i.code)) !== `+91${i.phone}`) throw new AppError('This OTP is for another number');
     }, 'settings'),
     saveWhatsapp: act(z.object({ phoneId: text(60), template: text(100), lang: z.string().trim().max(10).default('en'), secret }), (c, i) => { const old = app.integrations; if (!i.secret && !old.waSealed) throw new AppError('Enter the access token'); setInt(c, { waPhoneId: i.phoneId, waTemplate: i.template, waLang: i.lang, waSealed: i.secret ? app.box.seal(i.secret) : old.waSealed }, 'WhatsApp'); }, 'settings'),
     saveVehicleProvider: act(z.object({ url: z.string().trim().url().max(400).refine((u) => u.startsWith('https://') && /\{(plate|vin)\}/.test(u), 'The address starts with https:// and has {plate} or {vin} in it'), secret }), (c, i) => { const old = app.integrations; if (!i.secret && !old.vehicleSealed) throw new AppError('Enter the key'); setInt(c, { vehicleUrl: i.url, vehicleSealed: i.secret ? app.box.seal(i.secret) : old.vehicleSealed }, 'vehicle data'); }, 'settings'),
-    /** Lets a few known numbers log in with a fixed code until SMS is connected. */
+    /** Lets a few known numbers log in with a fixed code until Firebase is connected. */
     saveTestNumbers: act(z.object({ list: z.array(z.object({ phone, otp: z.string().regex(/^\d{6}$/, 'The code has 6 digits') })).max(20) }), (c, i) => { if (i.list.some((x) => /^(\d)\1{5}$|^123456$/.test(x.otp))) throw new AppError('Pick a code that is hard to guess'); setInt(c, { testNumbers: i.list }, 'test numbers'); }, 'settings'),
-    removeIntegration: act(z.object({ which: z.enum(['gateway', 'sms', 'whatsapp', 'vehicle']) }), (c, i) => { setInt(c, { gateway: { gateway: '', gatewayKeyId: '', gatewaySealed: '' }, sms: { smsProvider: '' as const, smsSealed: '' }, whatsapp: { waSealed: '', waPhoneId: '' }, vehicle: { vehicleSealed: '', vehicleUrl: '' } }[i.which], `${i.which} removed`); }, 'settings'),
-    sendTest: actAsync(z.object({ which: z.enum(['sms', 'whatsapp']), phone }), async (_c, i) => {
-      const n = app.integrations; const msg = 'Test message from your admin panel.';
-      const ok = i.which === 'sms' ? !!n.smsSealed && (await sendAlertSms(app.fetch, app.smsKeys(), i.phone, msg)) : !!n.waSealed && (await sendWhatsapp(app.fetch, { phoneId: n.waPhoneId, template: n.waTemplate, lang: n.waLang, secret: app.box.open(n.waSealed) }, i.phone, msg));
-      if (!ok) throw new AppError('The provider did not accept the message. Check the keys and the template.');
+    removeIntegration: act(z.object({ which: z.enum(['gateway', 'firebase', 'whatsapp', 'vehicle']) }), (c, i) => { setInt(c, { gateway: { gateway: '', gatewayKeyId: '', gatewaySealed: '' }, firebase: { firebase: null }, whatsapp: { waSealed: '', waPhoneId: '' }, vehicle: { vehicleSealed: '', vehicleUrl: '' } }[i.which], `${i.which} removed`); }, 'settings'),
+    testWhatsapp: actAsync(z.object({ phone }), async (_c, i) => {
+      const n = app.integrations;
+      if (!n.waSealed || !(await sendWhatsapp(app.fetch, { phoneId: n.waPhoneId, template: n.waTemplate, lang: n.waLang, secret: app.box.open(n.waSealed) }, i.phone, 'Test message from your admin panel.'))) throw new AppError('Meta did not accept the message. Check the values and the template.');
     }, 'settings'),
 
     saveAdmin: act(z.object({ id: z.string().max(80).default(''), name: text(80, 2), email: z.string().trim().toLowerCase().email(), role: z.string().refine((r) => r in ROLES, 'Pick a role'), active: z.boolean().default(true), password: z.string().max(200).default('') }), (c, i) => {

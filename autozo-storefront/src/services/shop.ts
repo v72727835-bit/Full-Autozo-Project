@@ -2,6 +2,7 @@
  * Customer side of one store. The store and its items are public; orders, chats and complaints come after the OTP login.
  * The cart, the place and the vehicle stay on this device until an order is placed. The server works out every price again.
  */
+import { otpSession, phoneCheck } from '../../../anshpath-panels/ui/phone-check';
 import { useSyncExternalStore } from 'react';
 import { useParams } from 'react-router-dom';
 import { deliveryFee, km, normPlate } from '../lib';
@@ -110,10 +111,10 @@ export function cartBill(store: Store, catalog: CatalogItem[], v: Visit) {
 
 /* ---------- Login ---------- */
 
-export const sendOtp = (shop: Shop, phone: string) => call('/shop/auth/otp', { body: { phone, slug: shop.slug } });
+export const sendOtp = async (shop: Shop, phone: string) => phoneCheck(await call('/shop/auth/otp', { body: { phone, slug: shop.slug } }), phone);
 /** Says true when the customer still has to give a name. */
 export async function verifyOtp(shop: Shop, phone: string, code: string) {
-  const r = await call<{ token: string; name?: string }>('/shop/auth/verify', { body: { phone, code, slug: shop.slug } });
+  const r = await call<{ token: string; name?: string }>('/shop/auth/verify', { body: { phone, code, session: otpSession(), slug: shop.slug } });
   await shop.live.begin(r.token);
   const c = shop.live.getDb().customer;
   if (c?.pincode && !shop.visit().place) await setPincode(shop, c.pincode).catch(() => undefined);

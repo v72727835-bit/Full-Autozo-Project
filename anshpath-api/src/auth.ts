@@ -2,8 +2,8 @@ import { AppError, inMins, nowIso } from './db';
 import { App, AUTOZO, Ctx } from './app';
 import { ROLES } from './admin';
 import { STAFF_PERMS } from './store';
-import { sendOtpSms } from './messages';
-import { checkPassword, digits, hashPassword, randomToken, sameText, sha256 } from './secure';
+import { confirmCode } from './firebase';
+import { checkPassword, hashPassword, randomToken, sameText, sha256 } from './secure';
 import type * as T from './types';
 
 export type Panel = 'admin' | 'partner' | 'rider' | 'store' | 'customer' | 'shop';
@@ -26,27 +26,34 @@ const otpKey = (panel: Panel, storeId: string, phone: string) => `${panel}:${sto
 
 function storeOf(app: App, slug?: string) { const s = slug ? app.stores.one({ slug }) : undefined; if (!s) throw new AppError('Store not found', 404); return s; }
 
-export async function sendOtp(app: App, panel: Panel, phone: string, slug?: string) {
+/** Test numbers have a fixed code. For everyone else the answer holds the page on which Firebase sends the SMS. */
+export function sendOtp(app: App, panel: Panel, phone: string, slug?: string): { sent: boolean; check?: string } {
   const store = panel === 'shop' || (panel === 'store' && slug) ? storeOf(app, slug) : undefined;
   if (panel === 'store' && store && !app.staff.one({ storeId: store.id, phone, active: true })) throw new AppError('This number does not have a login for this store');
   const key = otpKey(panel, store?.id ?? '', phone);
   const i = app.integrations; const test = i.testNumbers.find((t) => t.phone === phone);
-  if (!test && !i.smsSealed) throw new AppError('Login by SMS is not open yet. Please contact support.', 503);
+  if (!test && !i.firebase) throw new AppError('Login by OTP is not open yet. Please contact support.', 503);
   const old = app.otps.get(key); const day = nowIso().slice(0, 10); const sends = old?.dayStart === day ? old.sends : 0;
-  if (old && old.sentAt > inMins(-0.5)) throw new AppError('Wait 30 seconds before asking again', 429);
-  if (sends >= 8) throw new AppError('Too many OTPs today. Try again tomorrow or contact support.', 429);
-  const code = test?.otp ?? digits(6);
-  const rec: T.Otp = { id: key, hash: sha256(`${key}.${code}`), expiresAt: inMins(OTP_MINUTES), tries: 0, sentAt: nowIso(), sends: sends + 1, dayStart: day };
+  // Firebase has its own waiting time. Ours would also stop someone who only closed the robot check.
+  if (test && old && old.sentAt > inMins(-0.5)) throw new AppError('Wait 30 seconds before asking again', 429);
+  if (sends >= 10) throw new AppError('Too many OTPs today. Try again tomorrow or contact support.', 429);
+  const rec: T.Otp = { id: key, hash: test ? sha256(`${key}.${test.otp}`) : '', expiresAt: inMins(OTP_MINUTES), tries: 0, sentAt: nowIso(), sends: sends + 1, dayStart: day, via: test ? undefined : 'firebase' };
   if (old) app.otps.save(rec); else app.otps.insert(rec);
-  if (!test && !(await sendOtpSms(app.fetch, app.smsKeys(), phone, code, OTP_MINUTES))) throw new AppError('The SMS could not be sent. Try again in a minute.', 502);
+  return test ? { sent: true } : { sent: false, check: `${app.cfg.publicUrl}/api/otp/frame${store ? `?store=${store.slug}` : ''}` };
 }
 
-export function verifyOtp(app: App, panel: Panel, phone: string, code: string, slug?: string, name?: string) {
+export async function verifyOtp(app: App, panel: Panel, phone: string, code: string, session?: string, slug?: string, name?: string) {
   const store = panel === 'shop' || (panel === 'store' && slug) ? storeOf(app, slug) : undefined;
   const key = otpKey(panel, store?.id ?? '', phone); const o = app.otps.get(key);
   if (!o || o.expiresAt <= nowIso()) throw new AppError('This OTP has expired. Ask for a new one.');
   if (o.tries >= 5) throw new AppError('Too many wrong tries. Ask for a new OTP.', 429);
-  if (!sameText(o.hash, sha256(`${key}.${code.trim()}`))) { o.tries++; app.otps.save(o); throw new AppError('Wrong OTP. Please check and try again.'); }
+  // Counted before asking Firebase, so many guesses at once do not slip through.
+  o.tries++; app.otps.save(o);
+  if (o.via === 'firebase') {
+    const keys = app.integrations.firebase; if (!keys) throw new AppError('Login by OTP is not open yet. Please contact support.', 503);
+    if (!session) throw new AppError('Update the app to log in.');
+    if ((await confirmCode(app.fetch, keys.apiKey, app.cfg.publicUrl, session, code.trim())) !== `+91${phone}`) throw new AppError('Wrong OTP. Please check and try again.');
+  } else if (!sameText(o.hash, sha256(`${key}.${code.trim()}`))) throw new AppError('Wrong OTP. Please check and try again.');
   return app.sql.tx(() => {
     o.expiresAt = nowIso(); app.otps.save(o);
     if (panel === 'partner') { const p = app.partners.one({ phone }); return { token: open(app, panel, 'partner', p?.id ?? `new-${phone}`), isNew: !p }; }

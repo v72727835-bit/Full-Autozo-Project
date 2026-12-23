@@ -1,4 +1,5 @@
 /** Owner side: the business and its staff. One login works for one store at a time. */
+import { otpSession, phoneCheck } from '../../../anshpath-panels/ui/phone-check';
 import { FLOW_STEPS } from '../lib';
 import { call, createLive, toast } from './live';
 import type { AccessEntry, Alert, Branch, CatalogItem, Category, Complaint, Conversation, Due, Order, OwnStore, Payment, Plan, Refund, Rider, Section, Settlement, Staff, StaffRole } from '../types';
@@ -22,9 +23,9 @@ export const useOwnerMaybe = owner.useDb;
 export const canEdit = (db: OwnerDb, s: Section) => db.me?.perms[s] === 'edit';
 export const canSee = (db: OwnerDb, s: Section) => !!db.me?.perms[s];
 
-export const sendOtp = (phone: string, slug?: string) => call('/store/auth/otp', { body: { phone, slug } });
+export const sendOtp = async (phone: string, slug?: string) => phoneCheck(await call('/store/auth/otp', { body: { phone, slug } }), phone);
 export async function verifyOtp(phone: string, code: string, slug?: string) {
-  const r = await call<{ token: string; isNew: boolean; stores?: { slug: string; name: string }[] }>('/store/auth/verify', { body: { phone, code, slug } });
+  const r = await call<{ token: string; isNew: boolean; stores?: { slug: string; name: string }[] }>('/store/auth/verify', { body: { phone, code, session: otpSession(), slug } });
   await owner.begin(r.token);
   return r;
 }

@@ -146,7 +146,16 @@ EOF
 }
 
 api_body() {
+  # The OTP page may open inside the other panels and stores. The API itself says which ones, so the
+  # X-Frame-Options line of the site must not be added to it.
   cat <<EOF
+    location = /api/otp/frame {
+        proxy_pass http://127.0.0.1:$PORT;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-For \$remote_addr;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        add_header X-Robots-Tag "noindex" always;
+    }
     location /api/ {
         proxy_pass http://127.0.0.1:$PORT;
         proxy_http_version 1.1;

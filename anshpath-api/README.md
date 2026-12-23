@@ -24,8 +24,18 @@ npm run build       # dist/server.cjs and dist/data; start it from inside dist/
 | `ANSHPATH_BASE_DOMAIN` | Stores open at `<store>.<this domain>` |
 | `PORT` | Default 4600, on this machine only |
 
-SMS, WhatsApp, payment and vehicle data accounts are not settings here. The admin enters them on the
-Connections page and they are saved encrypted. Until SMS is connected, only the test numbers entered there can log in.
+Firebase, WhatsApp, payment and vehicle data accounts are not settings here. The admin enters them on the
+Connections page and they are saved encrypted. Until Firebase is connected, only the test numbers entered there can log in.
+
+## Login OTP
+
+Firebase sends the SMS. It needs a browser page for its robot check, so `/api/otp/frame` (`web/otp.ts`) does that one
+step: the web panels open it in a frame (`anshpath-panels/ui/phone-check.ts`), the customer app in a web view. The page
+gives back a session, the panel sends it with the code, and this server asks Firebase whether the code is right and for
+which number. Only our own addresses and the store's own domain may open the page.
+
+In Firebase: Blaze plan, Phone sign-in on, India allowed under SMS region policy, `anshpath.com` under Authorized domains.
+Firebase sends login codes only. Order updates go to WhatsApp and to the updates list in each panel.
 
 ## On the server
 

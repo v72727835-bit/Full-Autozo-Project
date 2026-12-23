@@ -6,9 +6,9 @@ import type { Category, MasterModel, StoreCard } from '../types';
 export interface Master {
   categories: Category[];
   models: MasterModel[];
-  settings: { gst: number; minRadiusKm: number; maxRadiusKm: number; supportPhone: string; supportEmail: string; sms: boolean };
+  settings: { gst: number; minRadiusKm: number; maxRadiusKm: number; supportPhone: string; supportEmail: string; otp: boolean };
 }
-const EMPTY: Master = { categories: [], models: [], settings: { gst: 18, minRadiusKm: 5, maxRadiusKm: 50, supportPhone: '', supportEmail: '', sms: false } };
+const EMPTY: Master = { categories: [], models: [], settings: { gst: 18, minRadiusKm: 5, maxRadiusKm: 50, supportPhone: '', supportEmail: '', otp: false } };
 
 /** One value from the server, loaded when a screen first needs it and tried again after a failure. */
 function loader<T>(empty: T, load: () => Promise<T>) {

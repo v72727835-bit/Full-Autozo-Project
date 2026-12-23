@@ -1,13 +1,13 @@
 import { ReactNode, useState } from 'react';
 import { AskButton, Badge, Card, Field, PageHeader } from '../components/ui';
 import { save, useDb } from '../services/admin';
+import { FirebaseCard } from './FirebaseCard';
 
 const secretHint = (ready: boolean) => (ready ? 'Saved. Type only to change it.' : '');
 /** Keys go straight to the server, are stored encrypted, and are never shown again. */
 export function IntegrationsPage() {
   const i = useDb().integrations;
   const [pay, setPay] = useState({ gateway: i.gateway || 'Razorpay', keyId: i.gatewayKeyId ?? '', secret: '' });
-  const [sms, setSms] = useState({ provider: i.smsProvider || 'msg91', smsId: i.smsId ?? '', sender: i.smsSender ?? '', otpTemplate: i.smsOtpTemplate ?? '', alertTemplate: i.smsAlertTemplate ?? '', secret: '' });
   const [wa, setWa] = useState({ phoneId: i.waPhoneId ?? '', template: i.waTemplate ?? '', lang: i.waLang || 'en', secret: '' });
   const [veh, setVeh] = useState({ url: i.vehicleUrl ?? '', secret: '' });
   const [nums, setNums] = useState(i.testNumbers);
@@ -18,20 +18,11 @@ export function IntegrationsPage() {
     <div className="row gap wrap"><button className="btn primary" disabled={busy === key} onClick={action}>{busy === key ? 'Checking…' : ready ? 'Save changes' : 'Connect'}</button>{extra}{ready && <button className="btn ghost" onClick={() => { if (window.confirm('Disconnect this? It stops working at once.')) void save('removeIntegration', { which }, 'Disconnected'); }}>Disconnect</button>}</div>
   );
   const state = (ok: boolean) => <Badge value={ok ? 'Connected' : 'Not connected'} tone={ok ? 'green' : 'amber'} />;
-  const tester = (which: 'sms' | 'whatsapp') => <AskButton label="Send a test" numeric ask="Mobile number, 10 digits" go="Send" onGo={(phone) => save('sendTest', { which, phone }, 'The provider accepted the message')} />;
   return (
     <>
-      <PageHeader title="Connections" sub="Services the platform uses. Keys are stored encrypted and never shown again." />
+      <PageHeader title="Connections" sub="Services the platform uses. Secret keys are stored encrypted and never shown again." />
       <div className="grid-2">
-        <Card title="Login OTP and SMS" actions={state(i.smsReady)}>
-          <div className="stack">
-            <p className="small muted">Until this is connected, only the test numbers below can log in.</p>
-            <Field label="Provider"><select className="input" value={sms.provider} onChange={(e) => setSms({ ...sms, provider: e.target.value as 'msg91' })}><option value="msg91">MSG91</option><option value="twilio">Twilio</option></select></Field>
-            {sms.provider === 'twilio' ? <div className="row gap"><Field label="Account SID">{input(sms.smsId, (v) => setSms({ ...sms, smsId: v }))}</Field><Field label="Sender number">{input(sms.sender, (v) => setSms({ ...sms, sender: v }))}</Field></div> : <div className="row gap"><Field label="OTP template id">{input(sms.otpTemplate, (v) => setSms({ ...sms, otpTemplate: v }))}</Field><Field label="Order update template id (optional)">{input(sms.alertTemplate, (v) => setSms({ ...sms, alertTemplate: v }))}</Field></div>}
-            <Field label={sms.provider === 'twilio' ? 'Auth token' : 'Auth key'}>{input(sms.secret, (v) => setSms({ ...sms, secret: v }), { type: 'password', placeholder: secretHint(i.smsReady) })}</Field>
-            {buttons('sms', i.smsReady, () => void go('sms', 'saveSms', sms, 'SMS is connected', () => setSms({ ...sms, secret: '' })), 'sms', i.smsReady && tester('sms'))}
-          </div>
-        </Card>
+        <FirebaseCard />
         <Card title="Online payments" actions={state(i.gatewayReady)}>
           <div className="stack">
             <p className="small muted">For the marketplace, and for stores you allow to use your account. We test the keys before saving.</p>
@@ -47,7 +38,7 @@ export function IntegrationsPage() {
             <Field label="Phone number ID">{input(wa.phoneId, (v) => setWa({ ...wa, phoneId: v }))}</Field>
             <div className="row gap"><Field label="Template name">{input(wa.template, (v) => setWa({ ...wa, template: v }))}</Field><Field label="Language code">{input(wa.lang, (v) => setWa({ ...wa, lang: v }))}</Field></div>
             <Field label="Access token">{input(wa.secret, (v) => setWa({ ...wa, secret: v }), { type: 'password', placeholder: secretHint(i.whatsappReady) })}</Field>
-            {buttons('wa', i.whatsappReady, () => void go('wa', 'saveWhatsapp', wa, 'WhatsApp is connected', () => setWa({ ...wa, secret: '' })), 'whatsapp', i.whatsappReady && tester('whatsapp'))}
+            {buttons('wa', i.whatsappReady, () => void go('wa', 'saveWhatsapp', wa, 'WhatsApp is connected', () => setWa({ ...wa, secret: '' })), 'whatsapp', i.whatsappReady && <AskButton label="Send a test" numeric ask="Mobile number, 10 digits" go="Send" onGo={(phone) => save('testWhatsapp', { phone }, 'Meta accepted the message')} />)}
           </div>
         </Card>
         <Card title="Number plate and VIN search" actions={state(i.vehicleReady)}>
@@ -60,7 +51,7 @@ export function IntegrationsPage() {
         </Card>
         <Card title="Test numbers">
           <div className="stack">
-            <p className="small muted">These mobile numbers log in with a fixed code and get no SMS. Use them to try the apps, and remove them after SMS is connected.</p>
+            <p className="small muted">These mobile numbers log in with a fixed code and get no SMS. Use them to try the apps, and remove them after Firebase is connected.</p>
             {nums.map((n, k) => (
               <div key={k} className="row gap">
                 <input className="input" aria-label="Mobile number" inputMode="numeric" placeholder="Mobile, 10 digits" value={n.phone} onChange={(e) => setNums(nums.map((x, j) => (j === k ? { ...x, phone: e.target.value.replace(/\D/g, '').slice(0, 10) } : x)))} />

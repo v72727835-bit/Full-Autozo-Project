@@ -8,6 +8,8 @@ import {
 import { getItems, searchCatalog } from '../src/services/catalog.service';
 import { buildVehicle, getBrands } from '../src/services/vehicle.service';
 import { clearLive, refresh, run, useLive } from '../src/services/live';
+import { sendOtp, verifyOtp } from '../src/services/auth.service';
+import { setPhoneCheck } from '../src/services/phoneCheck';
 import { startSession } from '../src/services/session';
 import { setAuthToken } from '../src/services/api/client';
 import { useAppStore } from '../src/store/useAppStore';
@@ -298,5 +300,40 @@ describe('parts and vehicles', () => {
       id: 'veh_UP65AB1234',
       plateNumber: 'UP65AB1234',
     });
+  });
+});
+
+describe('login OTP', () => {
+  it('sends the Firebase session with the code', async () => {
+    const opened: string[] = [];
+    setPhoneCheck(async (url, phone) => {
+      opened.push(`${url} ${phone}`);
+      return 'session-1';
+    });
+    answer = c => ({
+      body: c.path.endsWith('/otp')
+        ? { sent: false, check: 'https://anshpath.com/api/otp/frame' }
+        : { token: 't', isNew: true },
+    });
+    await sendOtp('9811111111');
+    await verifyOtp('9811111111', '482913');
+    expect(opened).toEqual(['https://anshpath.com/api/otp/frame 9811111111']);
+    expect(calls[calls.length - 1].body).toEqual({
+      phone: '9811111111',
+      code: '482913',
+      session: 'session-1',
+    });
+  });
+
+  it('opens nothing for a test number', async () => {
+    setPhoneCheck(() => Promise.reject(new Error('should not open')));
+    answer = c => ({
+      body: c.path.endsWith('/otp')
+        ? { sent: true }
+        : { token: 't', isNew: true },
+    });
+    await sendOtp('9811111111');
+    await verifyOtp('9811111111', '482913');
+    expect(calls[calls.length - 1].body.session).toBeUndefined();
   });
 });
