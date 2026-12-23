@@ -5,7 +5,7 @@ import { link, toast } from '../../services/live';
 import { save, saveWithFile, useOwner } from '../../services/owner';
 import { Icon } from '../../components/Icon';
 import { STORE_STATUS } from '../../components/OwnerLayout';
-import { Badge, Card, Field, FilePick, PageHeader } from '../../components/ui';
+import { Badge, Card, Field, FilePick, PageHeader, TableWrap } from '../../components/ui';
 
 const WHERE: Record<string, string> = { profile: 'branding', items: 'catalogue', tax: 'payments', bank: 'bank', payment: 'payments' };
 const ACTION: Record<string, string> = {
@@ -66,9 +66,9 @@ export function SetupPage() {
       <Card title="Who opened or changed what">
         <p className="muted small">Every important change on your store, and every time our team opens your private data with a reason.</p>
         {!accessLog.length ? <div className="empty">Nothing yet.</div> : (
-          <div className="table-wrap"><table className="table"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Reason or detail</th></tr></thead><tbody>
+          <TableWrap><table className="table"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Reason or detail</th></tr></thead><tbody>
             {accessLog.map((a) => <tr key={a.id}><td>{dateTime(a.at)}</td><td>{a.actorName}</td><td>{ACTION[a.action] ?? a.action.replace(/[._]/g, ' ')}</td><td>{a.note}</td></tr>)}
-          </tbody></table></div>
+          </tbody></table></TableWrap>
         )}
       </Card>
     </>

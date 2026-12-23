@@ -13,6 +13,7 @@ import {
   SectionHeader,
   StatusBadge,
   VehicleHero,
+  TabHeader,
 } from '../../components';
 import { colors, radius, spacing } from '../../theme';
 import { RootStackParamList, TabParamList } from '../../navigation/types';
@@ -69,8 +70,45 @@ export function HomeScreen({ navigation }: Props) {
 
   const firstName = user?.name?.split(' ')[0];
 
+  const place = (
+    <Pressable
+      onPress={() => navigation.navigate('LocationSetup', { mode: 'change' })}
+      style={styles.loc}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel="Change location"
+    >
+      <Icon name="location" size={15} color={colors.text} />
+      <AppText
+        variant="smallStrong"
+        color={colors.textSecondary}
+        numberOfLines={1}
+        style={styles.locText}
+      >
+        {location
+          ? `${location.area || location.city}, ${location.pincode}`
+          : 'Set your location'}
+      </AppText>
+      <Icon name="chevron-down" size={14} color={colors.textSecondary} />
+    </Pressable>
+  );
+
   return (
     <Screen
+      header={
+        <TabHeader
+          title={`${t('Hello')} ${firstName || t('there')}`}
+          below={place}
+          right={
+            <IconButton
+              icon="notifications-outline"
+              label="Notifications"
+              badge={unread}
+              onPress={() => navigation.navigate('Alerts')}
+            />
+          }
+        />
+      }
       refreshing={refreshing}
       onRefresh={async () => {
         setRefreshing(true);
@@ -78,41 +116,6 @@ export function HomeScreen({ navigation }: Props) {
         setRefreshing(false);
       }}
     >
-      <View style={styles.top}>
-        <View style={styles.flex}>
-          <AppText variant="h1">
-            {t('Hello')} {firstName || t('there')}
-          </AppText>
-          <Pressable
-            onPress={() =>
-              navigation.navigate('LocationSetup', { mode: 'change' })
-            }
-            style={styles.loc}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Change location"
-          >
-            <Icon name="location" size={15} color={colors.text} />
-            <AppText
-              variant="smallStrong"
-              color={colors.textSecondary}
-              numberOfLines={1}
-            >
-              {location
-                ? `${location.area || location.city}, ${location.pincode}`
-                : 'Set your location'}
-            </AppText>
-            <Icon name="chevron-down" size={14} color={colors.textSecondary} />
-          </Pressable>
-        </View>
-        <IconButton
-          icon="notifications-outline"
-          label="Notifications"
-          badge={unread}
-          onPress={() => navigation.navigate('Alerts')}
-        />
-      </View>
-
       <Pressable
         onPress={() => navigation.navigate('PartSearch')}
         accessibilityRole="search"
@@ -245,22 +248,16 @@ export function HomeScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  top: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingTop: spacing.md,
-    marginBottom: spacing.xl,
-  },
   flex: { flex: 1 },
   loc: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    marginTop: 4,
+    marginTop: 2,
     alignSelf: 'flex-start',
     maxWidth: '100%',
   },
+  locText: { flexShrink: 1 },
   searchCol: { padding: 0 },
   searchLine: {
     borderTopWidth: StyleSheet.hairlineWidth,

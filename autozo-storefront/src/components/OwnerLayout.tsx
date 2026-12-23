@@ -92,11 +92,10 @@ export function OwnerLayout() {
       {more && <button className="menu-shade" aria-label="Close menu" onClick={() => setMore(false)} />}
       <div className="main">
         <header className="topbar">
-          <span className="show-sm"><Logo store={store} size="sm" /></span>
-          <Badge value={store.status} label={STORE_STATUS[store.status]} />
+          <div className="bar-title" id="bar-title" />
+          <span className="hide-sm"><Badge value={store.status} label={STORE_STATUS[store.status]} /></span>
           <span className="hide-sm">{switcher}</span>
-          <div className="grow" />
-          <a className="btn ghost small" href={`#/s/${store.slug}`} target="_blank" rel="noreferrer">View my store<Icon name="open" size={16} /></a>
+          <a className="btn ghost small" href={`#/s/${store.slug}`} target="_blank" rel="noreferrer">View<span className="hide-sm"> my store</span><Icon name="open" size={16} /></a>
           <div className="admin-chip">
             <span className="avatar">{db.me!.name.slice(0, 1)}</span>
             <div>

@@ -67,7 +67,7 @@ export function CatalogPage() {
             <div>
               <strong>{i.name}</strong>
               {i.partNumber && <div className="small muted">{i.brand}, <code>{i.partNumber}</code></div>}
-              <div className="small muted">Fits: {i.fits}</div>
+              {i.fits && <div className="small muted">Fits: {i.fits}</div>}
             </div>
             <div className="row between">
               <span className="price">{inr(i.price)}</span>

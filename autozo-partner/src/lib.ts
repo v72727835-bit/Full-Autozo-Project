@@ -130,3 +130,6 @@ export const EXTRA_STEP: Partial<Record<CategoryId, string>> = {
 
 /** Document jobs finish without a hand-over OTP; every other job needs it. */
 export const needsOtp = (o: Order) => kindOf(o.categoryId, o) !== 'document';
+
+/** "1 order", "2 orders". */
+export const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;

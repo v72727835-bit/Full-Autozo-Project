@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { branchName, ROLE_NAME, save, useOwner } from '../../services/owner';
 import { gps, toast } from '../../services/live';
-import { Badge, Card, Drawer, Field, PageHeader, Toggle } from '../../components/ui';
+import { Badge, Card, Drawer, Field, PageHeader, TableWrap, Toggle } from '../../components/ui';
 import type { Branch, Staff, StaffRole } from '../../types';
 
 const ROLES: { id: Exclude<StaffRole, 'owner'>; can: string }[] = [
@@ -20,19 +20,19 @@ export function TeamPage() {
     <>
       <PageHeader title="Branches & staff" sub="Orders go to the branch nearest to the customer. Each person logs in with their own mobile number." />
       <Card title="Branches" actions={<button className="btn primary small" onClick={() => setBranch({ kind: 'Shop', active: true })}>Add branch</button>}>
-        <div className="table-wrap"><table className="table">
+        <TableWrap><table className="table">
           <thead><tr><th>Place</th><th>Address</th><th>Phone</th><th className="num">Orders</th><th>Status</th><th /></tr></thead>
           <tbody>
             <tr><td><strong>Main shop</strong></td><td>{store.address}, {store.city} {store.pincode}</td><td>{store.carePhone}</td><td className="num">{orders.filter((o) => !o.branchId).length}</td><td><Badge value="Active" label="Open" /></td><td /></tr>
             {store.branches.map((b) => <tr key={b.id}><td><strong>{b.name}</strong><div className="small muted">{b.kind}</div></td><td>{b.address}, {b.city} {b.pincode}</td><td>{b.phone}</td><td className="num">{orders.filter((o) => o.branchId === b.id).length}</td><td><Badge value={b.active ? 'Active' : 'Paused'} label={b.active ? 'Open' : 'Closed'} /></td><td><button className="btn ghost small" onClick={() => setBranch(b)}>Edit</button></td></tr>)}
           </tbody>
-        </table></div>
+        </table></TableWrap>
       </Card>
       <Card title="Staff" actions={<button className="btn primary small" onClick={() => setPerson({ role: 'orders', active: true })}>Add person</button>}>
-        <div className="table-wrap"><table className="table">
+        <TableWrap><table className="table">
           <thead><tr><th>Name</th><th>Mobile</th><th>Work</th><th>Branch</th><th>Login</th><th /></tr></thead>
           <tbody>{staff.map((s) => <tr key={s.id}><td><strong>{s.name}</strong></td><td>{s.phone}</td><td>{ROLE_NAME[s.role]}</td><td>{s.branchId ? branchName(store, s.branchId) : 'All'}</td><td><Badge value={s.active ? 'Active' : 'Blocked'} label={s.active ? 'On' : 'Off'} /></td><td>{s.role !== 'owner' && <button className="btn ghost small" onClick={() => setPerson(s)}>Edit</button>}</td></tr>)}</tbody>
-        </table></div>
+        </table></TableWrap>
       </Card>
       {branch && <BranchDrawer branch={branch} onClose={() => setBranch(null)} />}
       {person && <StaffDrawer person={person} branches={store.branches} onClose={() => setPerson(null)} />}

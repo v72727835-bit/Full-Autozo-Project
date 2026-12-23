@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDb } from '../services/db';
 import { setBankAutoUpdate, updateBank } from '../services/rider.service';
-import { date, inr, isToday, shortDate } from '../lib';
+import { date, inr, isToday, many, shortDate } from '../lib';
 import type { Settlement } from '../types';
-import { Badge, Card, Drawer, Empty, Field, KV, PageHeader, Stat, Toggle } from '../components/ui';
+import { Badge, Card, Drawer, Empty, Field, KV, PageHeader, Stat, TableWrap, Toggle } from '../components/ui';
 
 const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
@@ -24,10 +24,10 @@ export function EarningsPage() {
     <>
       <PageHeader title="Earnings & payouts" sub="You earn a fee for every delivered job. Fees are paid to your bank in the next payout." />
       <div className="stats">
-        <Stat label="Earned today" value={inr(today.reduce((s, j) => s + j.fee, 0))} hint={`${today.length} deliveries`} tone="mint" />
+        <Stat label="Earned today" value={inr(today.reduce((s, j) => s + j.fee, 0))} hint={many(today.length, 'delivery', 'deliveries')} tone="mint" />
         <Stat label="Pending payout" value={inr(sum(pending))} hint={pending[0] ? `due ${date(pending[0].dueOn)}` : 'nothing pending'} tone="amber" />
-        <Stat label="Paid to bank" value={inr(sum(settled))} hint={`${settled.length} payouts`} tone="violet" />
-        <Stat label="Cash to hand in" value={inr(p.cashInHand)} hint={`${inr(cod.reduce((s, j) => s + j.codAmount, 0))} collected on ${cod.length} orders`} tone="blue" />
+        <Stat label="Paid to bank" value={inr(sum(settled))} hint={many(settled.length, 'payout')} tone="violet" />
+        <Stat label="Cash to hand in" value={inr(p.cashInHand)} hint={`${inr(cod.reduce((s, j) => s + j.codAmount, 0))} collected on ${many(cod.length, 'order')}`} tone="blue" />
       </div>
 
       <Card title="Bank account" actions={<button className="btn ghost small" onClick={() => setEditBank(true)}>Change</button>}>
@@ -41,13 +41,13 @@ export function EarningsPage() {
 
       <Card title="Payouts">
         {!db.settlements.length && <Empty text="No payouts yet. They start after your first delivery." />}
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <thead><tr><th>Payout</th><th>Date</th><th>Status</th><th className="num">Amount</th></tr></thead>
             <tbody>
               {db.settlements.map((s) => (
                 <tr key={s.id} className="clickable" onClick={() => setOpen(s)}>
-                  <td><strong>{s.id}</strong><div className="small muted">{`${s.jobIds.length} jobs`}</div></td>
+                  <td><strong>{s.id}</strong><div className="small muted">{many(s.jobIds.length, 'job')}</div></td>
                   <td className="small">{s.status === 'Settled' ? `Paid ${shortDate(s.settledAt!)}` : `Due ${shortDate(s.dueOn)}`}</td>
                   <td><Badge value={s.status} /></td>
                   <td className="num"><strong>{inr(s.amount)}</strong></td>
@@ -55,7 +55,7 @@ export function EarningsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
         <p className="small muted">Amount is your delivery fees. Cash you collect on pay-on-delivery orders belongs to the shop, not to your fee. Hand it in and we take it off your cash in hand.</p>
       </Card>
 

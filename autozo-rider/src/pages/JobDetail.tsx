@@ -11,7 +11,7 @@ import { dateTime, inr, LABEL, mapLink, NEXT_ACTION, ORDER_SEES, rideMins, STEP_
 import { JOB_FLOW } from '../types';
 import type { DeliveryJob, Stop } from '../types';
 import { Icon } from '../components/Icon';
-import { Badge, Card, KV, Timeline, Toggle } from '../components/ui';
+import { Badge, Card, KV, PageHeader, Timeline, Toggle } from '../components/ui';
 import { Route } from '../components/JobCard';
 
 export function JobDetailPage() {
@@ -32,17 +32,12 @@ function JobView({ j, busy }: { j: DeliveryJob; busy: boolean }) {
 
   return (
     <>
-      <div className="page-header">
-        <div>
-          <Link className="small link" to={j.status === 'Offered' ? '/jobs' : `/jobs?tab=${active ? 'active' : j.status === 'Delivered' ? 'done' : 'failed'}`}><Icon name="back" size={14} bold />Delivery jobs</Link>
-          <h1>{j.status === 'Offered' ? 'New delivery job' : `Job ${j.id}`}</h1>
-          <p className="muted">{CATEGORY_NAME[j.categoryId]}, order {j.orderId}</p>
-        </div>
-        <div className="row gap-sm">
-          <Badge value={j.status} label={STEP_LABEL[j.status]} />
-          <span className="fee">{inr(j.fee)}</span>
-        </div>
-      </div>
+      <PageHeader
+        title={j.status === 'Offered' ? 'New delivery job' : `Job ${j.id}`}
+        sub={`${CATEGORY_NAME[j.categoryId]}, order ${j.orderId}`}
+        back={{ to: j.status === 'Offered' ? '/jobs' : `/jobs?tab=${active ? 'active' : j.status === 'Delivered' ? 'done' : 'failed'}`, label: 'delivery jobs' }}
+        actions={<><Badge value={j.status} label={STEP_LABEL[j.status]} /><span className="fee">{inr(j.fee)}</span></>}
+      />
 
       {at >= 0 && (
         <div className="stepper">

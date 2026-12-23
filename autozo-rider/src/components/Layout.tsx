@@ -47,11 +47,11 @@ export function Layout() {
       </aside>
       <div className="main">
         <header className="topbar">
+          <div className="bar-title" id="bar-title" />
           <div className="online-pill">
             <Toggle checked={r.online && verified} onChange={(v) => verified && setOnline(v)} label={!verified ? 'Waiting for approval' : r.online ? 'Online' : 'Offline'} />
           </div>
-          {sharing === 'blocked' && <span className="badge badge-red">Location is off</span>}
-          <div className="grow" />
+          {sharing === 'blocked' && <span className="badge badge-red hide-sm">Location is off</span>}
           <button className="icon-btn" onClick={() => nav('/messages')} aria-label="Alerts">
             <Icon name="bell" size={22} />{counts.messages > 0 && <span className="dot-badge">{counts.messages}</span>}
           </button>
@@ -65,6 +65,7 @@ export function Layout() {
           <button className="btn ghost small hide-sm" onClick={() => { logout(); nav('/login'); }}>Log out</button>
         </header>
         <main className="content">
+          {sharing === 'blocked' && <div className="banner warn show-sm">Location is off. Turn it on for this site in your browser, so shops and customers can see where you are.</div>}
           <Outlet />
         </main>
       </div>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { date, FLOW_STEPS, inr } from '../../lib';
 import { branchName, canEdit, moneySummary, save, useOwner } from '../../services/owner';
-import { Badge, Card, Empty, PageHeader, Stat, Tabs } from '../../components/ui';
+import { Badge, Card, Empty, PageHeader, Stat, TableWrap, Tabs } from '../../components/ui';
 import type { Order } from '../../types';
 
 type Range = '7' | '30' | '90' | 'all';
@@ -47,9 +47,9 @@ export function ReportsPage() {
       {view === 'payouts' && (
         <Card title="Money we collected for you">
           {!settlements.length ? <Empty text={store.gatewayMode === 'own' ? 'Your customers pay into your own gateway, so there is nothing for us to pay out. Cash collected by änshpäth riders will show here.' : 'Payouts show here after your first online order closes.'} /> : (
-            <div className="table-wrap"><table className="table"><thead><tr><th>Orders</th><th>Pay date</th><th className="num">Fee</th><th className="num">You get</th><th>Status</th></tr></thead><tbody>
+            <TableWrap><table className="table"><thead><tr><th>Orders</th><th>Pay date</th><th className="num">Fee</th><th className="num">You get</th><th>Status</th></tr></thead><tbody>
               {settlements.map((s) => <tr key={s.id}><td>{s.orderIds.map((x) => `#${x}`).join(', ')}</td><td>{date(s.settledAt ?? s.dueOn)}</td><td className="num">{inr(s.commission)}</td><td className="num"><strong>{inr(s.amount)}</strong></td><td><Badge value={s.status} label={s.status === 'Settled' ? 'In your bank' : 'Waiting'} />{s.reference && <div className="small muted">Bank reference {s.reference}</div>}</td></tr>)}
-            </tbody></table></div>
+            </tbody></table></TableWrap>
           )}
         </Card>
       )}
@@ -69,9 +69,9 @@ export function ReportsPage() {
           </Card>
           <Card title={owed ? `You owe ${inr(owed)}` : 'You owe nothing'}>
             {!dues.length ? <Empty text="Fees show here when an order closes." /> : (
-              <div className="table-wrap"><table className="table"><thead><tr><th>For</th><th>Date</th><th className="num">Amount</th><th>Status</th></tr></thead><tbody>
+              <TableWrap><table className="table"><thead><tr><th>For</th><th>Date</th><th className="num">Amount</th><th>Status</th></tr></thead><tbody>
                 {dues.map((d) => <tr key={d.id}><td><strong>{DUE[d.type]}</strong><div className="small muted">{d.orderId ? <Link className="link" to={`/owner/${store.slug}/orders?open=${d.orderId}`}>#{d.orderId}</Link> : d.note}</div></td><td>{date(d.at)}</td><td className="num">{inr(d.amount)}</td><td><Badge value={d.status} />{d.reference && <div className="small muted">{d.reference}</div>}</td></tr>)}
-              </tbody></table></div>
+              </tbody></table></TableWrap>
             )}
             {owed > 0 && <p className="small muted" style={{ marginTop: 12 }}>Our team shares the payment details in <Link className="link" to={`/owner/${store.slug}/messages`}>messages</Link> and marks it paid with the bank reference.</p>}
           </Card>

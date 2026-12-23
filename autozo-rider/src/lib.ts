@@ -105,3 +105,6 @@ export const LABEL: Record<string, string> = {
 /** Opens Google Maps navigation on the rider's phone. */
 export const mapLink = (address: string, area: string, pincode: string) =>
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${address}, ${area} ${pincode}`)}`;
+
+/** "1 order", "2 orders". */
+export const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;

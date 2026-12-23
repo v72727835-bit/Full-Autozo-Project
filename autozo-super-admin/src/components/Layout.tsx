@@ -98,8 +98,8 @@ export function Layout() {
       <div className="main">
         <header className="topbar">
           <button className="icon-btn menu-btn" onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu}><Icon name="menu" size={24} /></button>
+          <div className="bar-title" id="bar-title" />
           {db.settings.maintenanceMode && <span className="badge badge-amber">Maintenance is on</span>}
-          <div className="grow" />
           <div className="admin-chip">
             <span className="avatar">{db.me.name.slice(0, 1).toUpperCase()}</span>
             <div>

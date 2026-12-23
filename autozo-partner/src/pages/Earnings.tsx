@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDb } from '../services/db';
 import { setBankAutoUpdate, updateBank } from '../services/partner.service';
-import { date, inr } from '../lib';
+import { date, inr, many } from '../lib';
 import type { Settlement } from '../types';
-import { Badge, Card, Drawer, Empty, Field, KV, PageHeader, Stat, Toggle } from '../components/ui';
+import { Badge, Card, Drawer, Empty, Field, KV, PageHeader, Stat, TableWrap, Toggle } from '../components/ui';
 
 const IFSC = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
@@ -23,9 +23,9 @@ export function EarningsPage() {
       <PageHeader title="Earnings & payouts" sub="Completed orders are paid to your bank in the next settlement." />
       <div className="stats">
         <Stat label="Pending payout" value={inr(sum(pending))} hint={pending[0] ? `due ${date(pending[0].dueOn)}` : 'nothing pending'} tone="amber" />
-        <Stat label="Paid to bank" value={inr(sum(settled))} hint={`${settled.length} payouts`} tone="mint" />
+        <Stat label="Paid to bank" value={inr(sum(settled))} hint={many(settled.length, 'payout')} tone="mint" />
         <Stat label="Orders completed" value={db.orders.filter((o) => ['Completed', 'Closed'].includes(o.status)).length} tone="violet" />
-        <Stat label="Cash collected (COD)" value={inr(codOrders.reduce((s, o) => s + o.total, 0))} hint={`${codOrders.length} orders`} tone="blue" />
+        <Stat label="Cash collected (COD)" value={inr(codOrders.reduce((s, o) => s + o.total, 0))} hint={many(codOrders.length, 'order')} tone="blue" />
       </div>
 
       <Card title="Bank account" actions={<button className="btn ghost small" onClick={() => setEditBank(true)}>Change</button>}>
@@ -39,7 +39,7 @@ export function EarningsPage() {
 
       <Card title="Payouts">
         {!db.settlements.length && <Empty text="No payouts yet. They start after your first completed order." />}
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <thead><tr><th>Payout</th><th>Orders</th><th>Date</th><th>Status</th><th className="num">Amount</th></tr></thead>
             <tbody>
@@ -54,7 +54,7 @@ export function EarningsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
         <p className="small muted">Each payout is the order value with GST, less our commission. Cash you collected yourself is already with you, so only the commission on it is counted.</p>
       </Card>
 

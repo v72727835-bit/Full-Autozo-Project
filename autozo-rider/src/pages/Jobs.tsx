@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useDb } from '../services/db';
 import { isActive, setOnline, setRadius, visibleOffers } from '../services/rider.service';
-import { inr } from '../lib';
+import { inr, many } from '../lib';
 import type { DeliveryJob } from '../types';
 import { Card, Empty, PageHeader, Search, Tabs } from '../components/ui';
 import { JobCard } from '../components/JobCard';
@@ -53,7 +53,7 @@ export function JobsPage() {
         <div className="banner warn"><span className="grow">You are offline.</span><button className="btn primary small" onClick={() => setOnline(true)}>Go online</button></div>
       )}
       {tab === 'new' && lists.active.length > 0 && offers.length > 0 && <div className="banner warn">Finish your current delivery before you accept a new one.</div>}
-      {tab === 'done' && rows.length > 0 && <p className="small muted">{rows.length} deliveries, {inr(rows.reduce((t, j) => t + j.fee, 0))} earned</p>}
+      {tab === 'done' && rows.length > 0 && <p className="small muted">{many(rows.length, 'delivery', 'deliveries')}, {inr(rows.reduce((t, j) => t + j.fee, 0))} earned</p>}
 
       {!rows.length && <Empty text={tab === 'new' ? 'No new jobs right now.' : 'Nothing here.'} />}
       <div className="cards">

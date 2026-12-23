@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Card, Drawer, Field, PageHeader, Toggle } from '../components/ui';
+import { Badge, Card, Drawer, Field, PageHeader, TableWrap, Toggle } from '../components/ui';
 import { canEdit, save, useDb } from '../services/admin';
 import { STATUS_LABEL } from '../lib';
 import { Category, Kind, ORDER_FLOW } from '../types';
@@ -27,7 +27,7 @@ export function CategoriesPage() {
         <p className="small muted">Customer and partner get a message at every step and can write back. An order can be cancelled before the work starts.</p>
       </Card>
       <Card title="Categories">
-        <div className="table-wrap"><table className="table">
+        <TableWrap><table className="table">
           <thead><tr><th>Category</th><th>Type</th><th>Extra step</th><th className="num">Partners</th><th className="num">Orders</th><th>Shown in app</th><th /></tr></thead>
           <tbody>
             {db.categories.map((c) => (
@@ -42,7 +42,7 @@ export function CategoriesPage() {
               </tr>
             ))}
           </tbody>
-        </table></div>
+        </table></TableWrap>
       </Card>
       <Drawer open={!!edit} title={edit?.id ? 'Edit category' : 'Add category'} onClose={() => setEdit(null)} footer={edit && <button className="btn primary" disabled={edit.name.trim().length < 2} onClick={async () => { if ((await save('saveCategory', edit, 'Saved')).ok) setEdit(null); }}>Save category</button>}>
         {edit && (

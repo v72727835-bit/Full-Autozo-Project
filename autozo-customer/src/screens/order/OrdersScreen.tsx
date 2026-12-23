@@ -12,6 +12,7 @@ import {
   SegmentedTabs,
   SkeletonBlock,
   StatusBadge,
+  TabHeader,
 } from '../../components';
 import { colors, radius, spacing } from '../../theme';
 import { RootStackParamList } from '../../navigation/types';
@@ -59,6 +60,29 @@ export function OrdersScreen() {
 
   return (
     <Screen
+      header={
+        <TabHeader title="Bookings">
+          <SegmentedTabs<Tab>
+            tabs={[
+              {
+                key: 'active',
+                label: `${t('Active')}${
+                  active.length ? ` (${active.length})` : ''
+                }`,
+              },
+              {
+                key: 'requests',
+                label: `${t('Requests')}${
+                  inquiries.length ? ` (${inquiries.length})` : ''
+                }`,
+              },
+              { key: 'past', label: 'Past' },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        </TabHeader>
+      }
       refreshing={refreshing}
       onRefresh={async () => {
         setRefreshing(true);
@@ -66,29 +90,7 @@ export function OrdersScreen() {
         setRefreshing(false);
       }}
     >
-      <AppText variant="h1" style={styles.title}>
-        Bookings
-      </AppText>
-      <SegmentedTabs<Tab>
-        tabs={[
-          {
-            key: 'active',
-            label: `${t('Active')}${
-              active.length ? ` (${active.length})` : ''
-            }`,
-          },
-          {
-            key: 'requests',
-            label: `${t('Requests')}${
-              inquiries.length ? ` (${inquiries.length})` : ''
-            }`,
-          },
-          { key: 'past', label: 'Past' },
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
-      <View style={styles.list}>
+      <View>
         {error ? (
           <ErrorState message={error} onRetry={load} />
         ) : orders === null ? (
@@ -211,8 +213,6 @@ function CatIcon({ id }: { id: Parameters<typeof categoryById>[0] }) {
 }
 
 const styles = StyleSheet.create({
-  title: { paddingTop: spacing.md, marginBottom: spacing.lg },
-  list: { marginTop: spacing.lg },
   card: { marginBottom: spacing.md, gap: spacing.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   flex: { flex: 1 },

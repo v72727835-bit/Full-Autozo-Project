@@ -6,7 +6,7 @@ import { categoryName, useMaster } from '../../services/master';
 import { canEdit, save, saveWithFile, send, useOwner } from '../../services/owner';
 import { CategoryIcon } from '../../components/Icon';
 import { OnlyLook } from '../../components/OwnerLayout';
-import { Card, Drawer, Field, FilePick, PageHeader, Search, Toggle } from '../../components/ui';
+import { Card, Drawer, Field, FilePick, PageHeader, Search, TableWrap, Toggle } from '../../components/ui';
 import type { CatalogItem, PartSource } from '../../types';
 
 export function CataloguePage() {
@@ -29,7 +29,7 @@ export function CataloguePage() {
       <Card>
         <div className="toolbar"><Search value={q} onChange={setQ} placeholder="Name, part number or brand" /><span className="small muted">{items.length} item{items.length === 1 ? '' : 's'}</span></div>
         {!items.length ? <div className="empty">{catalog.length ? 'No item matches.' : 'Add your first item. Your store needs at least one before it can go live.'}</div> : (
-          <div className="table-wrap">
+          <TableWrap>
             <table className="table">
               <thead><tr><th>Item</th><th>Part no or time</th><th className="num">Price</th><th className="num">Stock</th><th>On store</th><th /></tr></thead>
               <tbody>
@@ -45,7 +45,7 @@ export function CataloguePage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
         )}
       </Card>
       {edit && <ItemDrawer item={edit} kindOf={kindOf} onClose={() => setEdit(null)} />}
