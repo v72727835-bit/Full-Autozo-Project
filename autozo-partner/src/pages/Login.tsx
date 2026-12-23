@@ -104,7 +104,7 @@ export function LoginPage() {
             <button className="btn primary block" disabled={busy || pin.length !== 6}>Register my business</button>
           </>
         )}
-        <div className="demo-hint">Looking for a vehicle service? Use the <strong>änshpäth customer app</strong>.</div>
+        <div className="login-hint">Looking for a vehicle service? Use the <strong>änshpäth customer app</strong>.</div>
       </form>
     </div>
   );

@@ -105,7 +105,7 @@
 .invoice td, .invoice th { padding: 9px 0; border-bottom: 1px solid var(--border); text-align: left; }
 .invoice .num { text-align: right; }
 
-/* List of demo stores */
+/* List of stores */
 .dir-top { background: #07021f; color: #fff; }
 .dir-top > div { max-width: 1208px; margin: 0 auto; padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .dir-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 18px; }
