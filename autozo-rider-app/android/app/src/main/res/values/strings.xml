@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">änshpath Rider</string>
+    <string name="duty_title">You are online</string>
+    <string name="duty_text">New jobs come here. Your location is shared until you go offline and finish your delivery.</string>
+    <string name="channel_duty">Online status</string>
+    <string name="channel_jobs">New jobs</string>
+    <string name="channel_alerts">Messages and payouts</string>
+</resources>

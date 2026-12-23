@@ -1,0 +1,7 @@
+<resources>
+    <string name="duty_title">आप ऑनलाइन हैं</string>
+    <string name="duty_text">नए काम यहीं आएँगे। ऑफ़लाइन होने और डिलीवरी पूरी होने तक आपकी लोकेशन साझा रहेगी।</string>
+    <string name="channel_duty">ऑनलाइन स्थिति</string>
+    <string name="channel_jobs">नए काम</string>
+    <string name="channel_alerts">मैसेज और भुगतान</string>
+</resources>

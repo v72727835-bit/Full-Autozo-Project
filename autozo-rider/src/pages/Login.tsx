@@ -5,6 +5,7 @@ import { lookupPincode, placeFromGps, sendOtp, verifyOtp } from '../services/rid
 import { toast } from '../services/live';
 import type { PlaceFound } from '../services/live';
 import { Field } from '../components/ui';
+import { AndroidApp } from '../components/AndroidApp';
 import logo from '../assets/logo.png';
 
 type Step = 'phone' | 'otp' | 'location';
@@ -74,6 +75,7 @@ export function LoginPage() {
             </Field>
             {err && <span className="error">{err}</span>}
             <button className="btn primary block" disabled={busy || phone.length !== 10}>{busy ? 'Sending…' : 'Send OTP'}</button>
+            <AndroidApp />
           </>
         )}
         {step === 'otp' && (
