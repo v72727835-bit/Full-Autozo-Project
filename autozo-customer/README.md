@@ -49,6 +49,21 @@ cd ios && bundle install && bundle exec pod install && cd .. && npm run ios   # 
 The app talks to `https://anshpath.com/api` (`src/config/env.ts`). There is no demo login: until Firebase
 is connected, add test numbers with a fixed OTP in the admin panel under Connections.
 
+## On the web
+
+The same screens also run in the browser, at app.anshpath.com, drawn by react-native-web.
+
+```bash
+npm run web          # needs anshpath-api on port 4600
+npm run build:web    # type-check and build into dist-web/
+```
+
+- `web/` holds the page, the build and small stand-ins for what browsers do differently (question box, share, links).
+- A `file.web.ts(x)` next to `file.ts(x)` is used on the website instead of it.
+- `src/navigation/webAddress.web.ts` gives every page its own address. A new screen needs a line there.
+- In a wide window (`useWide`) a menu on top replaces the tabs, and login shows next to the logo.
+- A push to main builds and deploys it (`.github/workflows/deploy-anshpath-panels.yml`).
+
 Checks:
 
 ```bash

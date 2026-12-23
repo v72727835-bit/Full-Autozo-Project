@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Linking, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
@@ -14,6 +14,7 @@ import {
 import { colors, spacing } from '../../theme';
 import { RootStackParamList } from '../../navigation/types';
 import { useAppStore } from '../../store/useAppStore';
+import { androidAppUrl } from '../../config/androidApp';
 import { formatPhone } from '../../utils/format';
 import { logOut } from '../../services/session';
 import { useT } from '../../i18n';
@@ -122,6 +123,16 @@ export function AccountScreen() {
           title="Become a business partner"
           onPress={() => navigation.navigate('BusinessPartner')}
         />
+        {androidAppUrl ? (
+          <>
+            <Divider />
+            <ListRow
+              icon="logo-android"
+              title="Get the Android app"
+              onPress={() => Linking.openURL(androidAppUrl!)}
+            />
+          </>
+        ) : null}
       </Card>
 
       <Card style={styles.menu}>

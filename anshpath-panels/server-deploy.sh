@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs ON the VPS as root. Puts the änshpäth panels and their common server (API) live on anshpath.com:
 #   anshpath.com, www  -> store     admin.  -> admin     partner. -> partner
-#   rider.             -> rider     app.    -> app (customer APK download)
+#   rider.             -> rider     app.    -> app (customer app on the web, and its APK)
 #   /api on each name  -> anshpath-api, a service of its own on 127.0.0.1:4600 with its own database
 # Only touches its own things: /var/www/anshpath, /var/lib/anshpath (data), /etc/anshpath-api.env,
 # its nginx files and the services anshpath-api and anshpath-domains. autozo.org is checked before
@@ -175,7 +175,7 @@ site_body() { # $1 = folder
     add_header X-Content-Type-Options nosniff always;
     add_header X-Frame-Options SAMEORIGIN always;
 $([ "$1" = store ] || echo '    add_header X-Robots-Tag "noindex, nofollow" always;')
-$([ "$1" = app ] || api_body)
+$(api_body)
     location /assets/ { expires 30d; try_files \$uri =404; }
     location ~ \.apk\$ { default_type application/vnd.android.package-archive; }
     location / { expires -1; try_files \$uri \$uri/ /index.html; }

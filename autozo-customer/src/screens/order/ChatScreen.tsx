@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 import { AppText, Header, IconButton, Screen } from '../../components';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, layout, radius, spacing, typography } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 import { useT } from '../../i18n';
 import {
@@ -166,7 +166,13 @@ export function ChatScreen({ route }: ScreenProps<'Chat'>) {
 }
 
 const styles = StyleSheet.create({
-  list: { padding: spacing.lg, gap: spacing.sm },
+  list: {
+    width: '100%',
+    maxWidth: layout.column,
+    alignSelf: 'center',
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
   system: { marginVertical: spacing.sm },
   bubble: {
     maxWidth: '80%',

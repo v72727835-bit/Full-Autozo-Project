@@ -17,7 +17,7 @@ export function Header({ title, subtitle, back = true, right, onBack }: Props) {
   const nav = useNavigation();
   return (
     <View style={styles.row}>
-      {back ? (
+      {back && (onBack || nav.canGoBack()) ? (
         <IconButton
           icon="chevron-back"
           label="Go back"
@@ -51,6 +51,9 @@ export function Header({ title, subtitle, back = true, right, onBack }: Props) {
 
 const styles = StyleSheet.create({
   row: {
+    width: '100%',
+    maxWidth: layout.column,
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: layout.screenPadding,

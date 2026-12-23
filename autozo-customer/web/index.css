@@ -1,0 +1,40 @@
+/* The app loads each cut of Anek by its own name (src/theme/typography.ts). Here all three come from the
+   variable fonts of the web panels, held at one weight and width. */
+@font-face { font-family: 'Anek-Regular'; src: url(../../anshpath-panels/ui/fonts/anek-latin.woff2) format('woff2'); font-weight: 400; font-stretch: 100%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: 'Anek-Regular'; src: url(../../anshpath-panels/ui/fonts/anek-rupee.woff2) format('woff2'); font-weight: 400; font-stretch: 100%; font-display: swap; unicode-range: U+20B9; }
+@font-face { font-family: 'Anek-Regular'; src: url(../../anshpath-panels/ui/fonts/anek-devanagari.woff2) format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0900-097F, U+200C-200D, U+25CC, U+A8E0-A8FF; }
+@font-face { font-family: 'Anek-SemiBold'; src: url(../../anshpath-panels/ui/fonts/anek-latin.woff2) format('woff2'); font-weight: 600; font-stretch: 100%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: 'Anek-SemiBold'; src: url(../../anshpath-panels/ui/fonts/anek-rupee.woff2) format('woff2'); font-weight: 600; font-stretch: 100%; font-display: swap; unicode-range: U+20B9; }
+@font-face { font-family: 'Anek-SemiBold'; src: url(../../anshpath-panels/ui/fonts/anek-devanagari.woff2) format('woff2'); font-weight: 600; font-display: swap; unicode-range: U+0900-097F, U+200C-200D, U+25CC, U+A8E0-A8FF; }
+@font-face { font-family: 'AnekWide-Bold'; src: url(../../anshpath-panels/ui/fonts/anek-latin.woff2) format('woff2'); font-weight: 700; font-stretch: 125%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: 'AnekWide-Bold'; src: url(../../anshpath-panels/ui/fonts/anek-rupee.woff2) format('woff2'); font-weight: 700; font-stretch: 125%; font-display: swap; unicode-range: U+20B9; }
+@font-face { font-family: 'AnekWide-Bold'; src: url(../../anshpath-panels/ui/fonts/anek-devanagari.woff2) format('woff2'); font-weight: 700; font-stretch: 125%; font-display: swap; unicode-range: U+0900-097F, U+200C-200D, U+25CC, U+A8E0-A8FF; }
+@font-face { font-family: 'Ionicons'; src: url(@react-native-vector-icons/ionicons/fonts/Ionicons.ttf) format('truetype'); font-display: block; }
+
+html, body, #root { height: 100%; margin: 0; }
+body { background: #eef0f4; overflow: hidden; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+/* dvh follows the address bar of phone browsers, so the bottom buttons are never hidden behind it. */
+#root { display: flex; height: 100dvh; }
+
+:focus-visible { outline: 2px solid #1d5bb8; outline-offset: 2px; }
+/* The box around a field already turns dark on focus. */
+input:focus-visible, textarea:focus-visible { outline: none; }
+
+dialog { width: min(400px, 100vw - 32px); box-sizing: border-box; padding: 20px; border: 0; border-radius: 10px; background: #fff; color: #16122b; font: 16px/23px 'Anek-Regular', sans-serif; }
+dialog::backdrop { background: rgb(10 9 27 / 0.6); }
+dialog h2 { margin: 0; font: 20px/27px 'AnekWide-Bold', sans-serif; }
+dialog p { margin: 8px 0 0; white-space: pre-line; color: #45425c; }
+dialog footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+dialog button { min-height: 44px; padding: 0 18px; border: 1px solid #b9becd; border-radius: 6px; background: #fff; color: inherit; font: 16px/23px 'Anek-SemiBold', sans-serif; cursor: pointer; }
+dialog button:hover { background: #f5f6f9; }
+dialog button.main { border-color: #0a091b; background: #0a091b; color: #fff; }
+dialog button.danger { border-color: #b5142b; background: #b5142b; color: #fff; }
+
+/* The small window in which Firebase sends the login OTP (anshpath-panels/ui/phone-check.ts). */
+.phone-check { width: min(420px, 100vw - 24px); padding: 12px; }
+.phone-check iframe { display: block; width: 100%; height: min(600px, 100dvh - 120px); border: 0; }
+.phone-check button { width: 100%; margin-top: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

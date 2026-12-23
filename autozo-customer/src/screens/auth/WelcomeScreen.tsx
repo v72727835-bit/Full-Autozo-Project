@@ -9,6 +9,7 @@ import {
   PlateBadge,
   Screen,
 } from '../../components';
+import { logo } from '../../assets/images';
 import { colors, palette, radius, spacing } from '../../theme';
 import { ScreenProps } from '../../navigation/types';
 
@@ -34,7 +35,7 @@ export function WelcomeScreen({ navigation }: ScreenProps<'Welcome'>) {
       <SafeAreaView edges={['top']} style={styles.top}>
         <LanguageToggle />
         <Image
-          source={require('../../assets/logo.png')}
+          source={logo}
           style={styles.logo}
           resizeMode="contain"
           accessibilityLabel="änshpäth User Portal"

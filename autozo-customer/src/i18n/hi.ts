@@ -834,4 +834,15 @@ export const hi: Record<string, string> = {
     'पहले चल रही बुकिंग पूरी या रद्द करें',
   'We are doing maintenance. Please come back in a little while.':
     'अभी मेंटेनेंस चल रहा है। थोड़ी देर बाद आएँ।',
+
+  // Website
+  'Get the Android app': 'Android ऐप लें',
+  'Search parts': 'पार्ट खोजें',
+  Copied: 'कॉपी हो गया',
+  'Could not copy': 'कॉपी नहीं हुआ',
+  'You can paste it in any chat or mail.':
+    'इसे किसी भी चैट या मेल में पेस्ट कर सकते हैं।',
+  'Log in': 'लॉग इन',
+  Chat: 'चैट',
+  Welcome: 'स्वागत है',
 };
