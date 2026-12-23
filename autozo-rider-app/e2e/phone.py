@@ -273,6 +273,9 @@ except Exception:
     shot('FAILED')
     print('On screen:', d.xpath('//*[@text!=""]').all() and [e.text for e in d.xpath('//*[@text!=""]').all()])
     print(shell('dumpsys activity activities | grep -m3 -E "ResumedActivity|intent=.*VIEW"'))
+    # Why the app went away, if it did. A crash outside Java shows only here.
+    print(shell(f'dumpsys activity exit-info {PKG}')[:3000])
+    print(shell('logcat -d -b crash -v time')[-9000:])
     with open(f'{OUT}/failed.xml', 'w') as f:
         f.write(d.dump_hierarchy())
     raise
