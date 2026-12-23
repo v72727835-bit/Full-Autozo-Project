@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Badge, Card, Empty, PageHeader, Stat } from '../components/ui';
 import { canSee, categoryName, useDb } from '../services/admin';
-import { dateTime, inr, STATUS_LABEL } from '../lib';
+import { dateTime, inr, many, STATUS_LABEL } from '../lib';
 import { ORDER_FLOW, OrderStatus, Section } from '../types';
 
 export function DashboardPage() {
@@ -45,8 +45,8 @@ export function DashboardPage() {
         {see('people') && <Stat label="Riders" value={db.riders.length} hint={`${db.riders.filter((r) => r.status !== 'Offline').length} online now`} tone="blue" />}
         {see('orders') && <Stat label="Live orders" value={live.length} hint={`${waiting} requests waiting`} tone="amber" />}
         {see('stores') && <Stat label="Stores live" value={db.whiteLabels.filter((w) => w.status === 'Live').length} hint={`${db.whiteLabels.length} in all`} />}
-        {see('money') && <Stat label="Payments received" value={inr(received.reduce((s, p) => s + p.amount, 0))} hint={`${received.length} payments`} tone="green" />}
-        {see('money') && <Stat label="Payouts to make" value={inr(pending.reduce((s, x) => s + x.amount, 0))} hint={`${pending.length} accounts`} tone="red" />}
+        {see('money') && <Stat label="Payments received" value={inr(received.reduce((s, p) => s + p.amount, 0))} hint={many(received.length, 'payment')} tone="green" />}
+        {see('money') && <Stat label="Payouts to make" value={inr(pending.reduce((s, x) => s + x.amount, 0))} hint={many(pending.length, 'account')} tone="red" />}
       </div>
       <div className="grid-2">
         <Card title="Needs your action">

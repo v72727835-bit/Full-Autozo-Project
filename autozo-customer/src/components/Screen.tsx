@@ -19,7 +19,10 @@ type Props = {
   padded?: boolean;
   edges?: Edge[];
   footer?: React.ReactNode;
+  /** Stays on top while the page scrolls. */
   header?: React.ReactNode;
+  /** The area behind the clock takes the colour of the header. Off when the header is only a back button. */
+  bar?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
   contentStyle?: StyleProp<ViewStyle>;
@@ -32,6 +35,9 @@ type Props = {
 /** True for the login steps in a wide window: a narrow form in the middle, with its button right below it. */
 export const FormPane = createContext(false);
 
+/** How wide the page is, so the bar on top lines up with it. */
+export const PageWidth = createContext(layout.column);
+
 /** Every screen sits in this: safe area, grey canvas, keyboard handling and an optional sticky footer. */
 export function Screen({
   children,
@@ -40,6 +46,7 @@ export function Screen({
   edges = ['top'],
   footer,
   header,
+  bar = !!header,
   refreshing,
   onRefresh,
   contentStyle,
@@ -54,11 +61,13 @@ export function Screen({
   const width = [styles.width, wide && styles.wide, form && styles.form];
   const pad = padded ? { paddingHorizontal: layout.screenPadding } : null;
   return (
-    <SafeAreaView style={styles.root} edges={edges}>
+    <SafeAreaView style={[styles.root, bar && styles.rootBar]} edges={edges}>
       <StatusBar barStyle="dark-content" />
-      {header}
+      <PageWidth.Provider value={wide ? layout.wide : layout.column}>
+        {header}
+      </PageWidth.Provider>
       <KeyboardAvoidingView
-        style={styles.flex}
+        style={styles.body}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {scroll ? (
@@ -68,6 +77,7 @@ export function Screen({
             contentContainerStyle={[
               padded && width,
               pad,
+              bar && styles.underBar,
               styles.scrollContent,
               contentStyle,
               form && styles.formPage,
@@ -106,6 +116,8 @@ export function Screen({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
+  rootBar: { backgroundColor: colors.surface },
+  body: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   width: { width: '100%', maxWidth: layout.column, alignSelf: 'center' },
   wide: { maxWidth: layout.wide },
@@ -113,6 +125,7 @@ const styles = StyleSheet.create({
   formPage: { flexGrow: 1, justifyContent: 'center' },
   footIn: { paddingHorizontal: layout.screenPadding },
   formFoot: { marginTop: spacing.xxl },
+  underBar: { paddingTop: spacing.lg },
   scrollContent: { paddingBottom: spacing.xxxl },
   footer: {
     paddingTop: spacing.md,

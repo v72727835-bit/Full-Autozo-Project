@@ -32,6 +32,7 @@ export function PhoneLoginScreen({ navigation }: ScreenProps<'PhoneLogin'>) {
   return (
     <Screen
       header={<Header />}
+      bar={false}
       footer={
         <Button
           title="Get OTP"

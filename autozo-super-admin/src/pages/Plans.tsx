@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Card, Drawer, Empty, Field, PageHeader, Toggle } from '../components/ui';
+import { Badge, Card, Drawer, Empty, Field, PageHeader, TableWrap, Toggle } from '../components/ui';
 import { canEdit, save, useDb } from '../services/admin';
 import { inr } from '../lib';
 import type { Plan } from '../types';
@@ -14,10 +14,10 @@ export function PlansPage() {
       <PageHeader title="White label plans" sub="What a business pays to run its own store. Owners choose a plan in their panel." actions={may && <button className="btn primary" onClick={() => setEdit({ id: '', name: '', price: 0, months: 1, registrationFee: 0, commissionPercent: db.settings.commissionPercent, active: true })}>Add plan</button>} />
       <Card>
         {!db.plans.length ? <Empty text="No plan yet. Until you add one, stores pay only the usual commission." /> : (
-          <div className="table-wrap"><table className="table">
+          <TableWrap><table className="table">
             <thead><tr><th>Plan</th><th className="num">Price</th><th className="num">For</th><th className="num">To start</th><th className="num">Commission</th><th className="num">Stores</th><th>Shown</th><th /></tr></thead>
             <tbody>{db.plans.map((p) => <tr key={p.id}><td><strong>{p.name}</strong></td><td className="num">{inr(p.price)}</td><td className="num">{p.months} month{p.months > 1 ? 's' : ''}</td><td className="num">{inr(p.registrationFee)}</td><td className="num">{p.commissionPercent}%</td><td className="num">{db.whiteLabels.filter((w) => w.subscription.planId === p.id).length}</td><td><Badge value={p.active ? 'On' : 'Off'} /></td><td>{may && <button className="btn ghost small" onClick={() => setEdit(p)}>Edit</button>}</td></tr>)}</tbody>
-          </table></div>
+          </table></TableWrap>
         )}
       </Card>
       <Drawer open={!!edit} title={edit?.id ? 'Edit plan' : 'Add plan'} onClose={() => setEdit(null)} footer={edit && <button className="btn primary" disabled={!edit.name.trim() || edit.months < 1} onClick={async () => { if ((await save('savePlan', edit, 'Plan saved')).ok) setEdit(null); }}>Save plan</button>}>

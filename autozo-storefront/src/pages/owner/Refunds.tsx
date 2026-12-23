@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { dateTime, inr } from '../../lib';
 import { canEdit, save, useOwner } from '../../services/owner';
 import { OnlyLook } from '../../components/OwnerLayout';
-import { Badge, Card, Drawer, Empty, Field, PageHeader } from '../../components/ui';
+import { Badge, Card, Drawer, Empty, Field, PageHeader, TableWrap } from '../../components/ui';
 import type { Refund } from '../../types';
 
 export function RefundsPage() {
@@ -20,10 +20,10 @@ export function RefundsPage() {
       {!may && <OnlyLook />}
       <Card>
         {!refunds.length ? <Empty text="No refunds." /> : (
-          <div className="table-wrap"><table className="table">
+          <TableWrap><table className="table">
             <thead><tr><th>Order</th><th>Customer</th><th>Why</th><th className="num">Amount</th><th>Status</th><th /></tr></thead>
             <tbody>{refunds.map((x) => <tr key={x.id}><td><Link className="link" to={`/owner/${store.slug}/orders?open=${x.orderId}`}>#{x.orderId}</Link><div className="small muted">{dateTime(x.createdAt)}</div></td><td>{x.customerName}</td><td>{x.reason}{x.note && <div className="small muted">{x.note}</div>}</td><td className="num">{inr(x.amount)}</td><td><Badge value={x.status} />{x.reference && <div className="small muted">{x.reference}</div>}</td><td>{may && ['Requested', 'Failed'].includes(x.status) && (mine(x) ? <button className="btn primary small" onClick={() => setOpen(x)}>Decide</button> : <span className="small muted">änshpäth decides</span>)}</td></tr>)}</tbody>
-          </table></div>
+          </table></TableWrap>
         )}
       </Card>
       {r && ['Requested', 'Failed'].includes(r.status) && <Decide refund={r} onClose={() => setOpen(null)} />}

@@ -10,6 +10,7 @@ import {
   Screen,
   SkeletonBlock,
   statusTone,
+  TabHeader,
 } from '../../components';
 import { colors, radius, spacing } from '../../theme';
 import { RootStackParamList } from '../../navigation/types';
@@ -58,6 +59,33 @@ export function AlertsScreen() {
 
   return (
     <Screen
+      header={
+        <TabHeader title="Notifications">
+          {usedCats.length > 1 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.filters}
+              contentContainerStyle={styles.filterRow}
+            >
+              <Chip
+                label="All"
+                selected={filter === 'all'}
+                onPress={() => setFilter('all')}
+              />
+              {usedCats.map(c => (
+                <Chip
+                  key={c.id}
+                  label={c.short}
+                  icon={c.icon}
+                  selected={filter === c.id}
+                  onPress={() => setFilter(c.id)}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
+        </TabHeader>
+      }
       refreshing={refreshing}
       onRefresh={async () => {
         setRefreshing(true);
@@ -65,32 +93,6 @@ export function AlertsScreen() {
         setRefreshing(false);
       }}
     >
-      <AppText variant="h1" style={styles.title}>
-        Notifications
-      </AppText>
-      {usedCats.length > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filters}
-          contentContainerStyle={styles.filterRow}
-        >
-          <Chip
-            label="All"
-            selected={filter === 'all'}
-            onPress={() => setFilter('all')}
-          />
-          {usedCats.map(c => (
-            <Chip
-              key={c.id}
-              label={c.short}
-              icon={c.icon}
-              selected={filter === c.id}
-              onPress={() => setFilter(c.id)}
-            />
-          ))}
-        </ScrollView>
-      ) : null}
       {items === null ? (
         <>
           <SkeletonBlock height={76} />
@@ -160,8 +162,7 @@ export function AlertsScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { paddingTop: spacing.md, marginBottom: spacing.lg },
-  filters: { marginHorizontal: -20, marginBottom: spacing.lg },
+  filters: { marginHorizontal: -20 },
   filterRow: { gap: spacing.sm, paddingHorizontal: 20 },
   item: {
     flexDirection: 'row',

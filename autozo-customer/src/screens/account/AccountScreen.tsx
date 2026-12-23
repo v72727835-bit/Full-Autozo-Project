@@ -10,6 +10,7 @@ import {
   ListRow,
   Screen,
   Monogram,
+  TabHeader,
 } from '../../components';
 import { colors, spacing } from '../../theme';
 import { RootStackParamList } from '../../navigation/types';
@@ -43,10 +44,7 @@ export function AccountScreen() {
     );
 
   return (
-    <Screen>
-      <AppText variant="h1" style={styles.title}>
-        Account
-      </AppText>
+    <Screen header={<TabHeader title="Account" />}>
       <Card
         style={styles.profile}
         onPress={() => navigation.navigate('EditProfile')}
@@ -156,7 +154,6 @@ export function AccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { paddingTop: spacing.md, marginBottom: spacing.lg },
   profile: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   flex: { flex: 1 },
   menu: { marginTop: spacing.lg, paddingVertical: spacing.xs },

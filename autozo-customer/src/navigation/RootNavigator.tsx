@@ -100,7 +100,6 @@ export function RootNavigator() {
         <View style={styles.flex}>
           <FormPane.Provider value={wide && !inside}>
             <Stack.Navigator
-              initialRouteName={wide && !user ? 'PhoneLogin' : undefined}
               screenOptions={{
                 headerShown: false,
                 animation: 'slide_from_right',

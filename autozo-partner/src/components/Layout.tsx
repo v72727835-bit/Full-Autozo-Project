@@ -67,10 +67,10 @@ export function Layout() {
       </aside>
       <div className="main">
         <header className="topbar">
+          <div className="bar-title" id="bar-title" />
           <div className="online-pill">
             <Toggle checked={p.online && verified} onChange={(v) => verified && setOnline(v)} label={!verified ? 'Waiting for approval' : p.online ? 'Online' : 'Offline'} />
           </div>
-          <div className="grow" />
           <button className="icon-btn" onClick={() => nav('/messages')} aria-label="Alerts">
             <Icon name="bell" size={22} />{counts.messages > 0 && <span className="dot-badge">{counts.messages}</span>}
           </button>

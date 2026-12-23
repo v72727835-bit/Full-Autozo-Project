@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useDb } from '../services/db';
 import { isActive, setOnline, visibleOffers } from '../services/rider.service';
-import { inr, isToday, NEXT_ACTION, ORDER_SEES, STEP_LABEL } from '../lib';
+import { inr, isToday, many, NEXT_ACTION, ORDER_SEES, STEP_LABEL } from '../lib';
 import { Badge, Card, Empty, PageHeader, Stat } from '../components/ui';
 import { JobCard, Route } from '../components/JobCard';
 
@@ -51,7 +51,7 @@ export function HomePage() {
         <Stat label="New jobs" value={offers.length} hint={!verified ? 'after approval' : !r.online ? 'go online to see' : `within ${r.serviceRadiusKm} km`} tone="mint" />
         <Stat label="Delivered today" value={today.length} hint={`${today.reduce((s, j) => s + j.tripKm, 0).toFixed(1)} km ridden`} tone="violet" />
         <Stat label="Earned today" value={inr(today.reduce((s, j) => s + j.fee, 0))} hint={`payout pending ${inr(pending)}`} tone="amber" />
-        <Stat label="Rating" value={r.ratingCount ? `★ ${r.rating}` : 'New'} hint={r.ratingCount ? `${r.ratingCount} ratings` : 'no ratings yet'} tone="blue" />
+        <Stat label="Rating" value={r.ratingCount ? `★ ${r.rating}` : 'New'} hint={r.ratingCount ? many(r.ratingCount, 'rating') : 'no ratings yet'} tone="blue" />
       </div>
 
       <Card title="New jobs near you" actions={<Link className="link small" to="/jobs">See all</Link>}>

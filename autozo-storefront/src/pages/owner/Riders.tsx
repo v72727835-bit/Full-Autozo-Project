@@ -2,7 +2,7 @@ import { FormEvent, useState } from 'react';
 import { date, inr } from '../../lib';
 import { canEdit, canSee, save, useOwner } from '../../services/owner';
 import { OnlyLook } from '../../components/OwnerLayout';
-import { Badge, Card, Drawer, Empty, Field, PageHeader, Toggle } from '../../components/ui';
+import { Badge, Card, Drawer, Empty, Field, PageHeader, TableWrap, Toggle } from '../../components/ui';
 import type { Rider, Settlement } from '../../types';
 
 export function RidersPage() {
@@ -18,7 +18,7 @@ export function RidersPage() {
       {!may && <OnlyLook />}
       <Card>
         {!riders.length ? <Empty text={store.riderPayment === 'autozo' ? 'You use änshpäth riders. Add your own rider here if you also want to send orders with your own people.' : 'Add your first rider so you can send orders out.'} /> : (
-          <div className="table-wrap"><table className="table">
+          <TableWrap><table className="table">
             <thead><tr><th>Rider</th><th>Vehicle</th><th>Now</th><th className="num">On the way</th><th className="num">Your cash with rider</th><th>Active</th><th /></tr></thead>
             <tbody>{riders.map((r) => (
               <tr key={r.id}>
@@ -31,15 +31,15 @@ export function RidersPage() {
                 <td>{money && r.cashInHand > 0 && <button className="btn ghost small" onClick={() => setCash(r)}>Take cash</button>}</td>
               </tr>
             ))}</tbody>
-          </table></div>
+          </table></TableWrap>
         )}
       </Card>
       {canSee(db, 'money') && riderPayouts.length > 0 && (
         <Card title="What you pay your riders">
-          <div className="table-wrap"><table className="table">
+          <TableWrap><table className="table">
             <thead><tr><th>Rider</th><th>Deliveries</th><th>Pay by</th><th className="num">Amount</th><th>Status</th><th /></tr></thead>
             <tbody>{riderPayouts.map((s) => <tr key={s.id}><td><strong>{s.payeeName}</strong></td><td>{s.orderIds.length}</td><td>{date(s.dueOn)}</td><td className="num">{inr(s.amount)}</td><td><Badge value={s.status} label={s.status === 'Settled' ? `Paid, ${s.reference}` : 'To pay'} /></td><td>{s.status === 'Pending' && money && <button className="btn ghost small" onClick={() => setPay(s)}>I paid this</button>}</td></tr>)}</tbody>
-          </table></div>
+          </table></TableWrap>
         </Card>
       )}
       {adding && <AddRider onClose={() => setAdding(false)} pincode={store.pincode} />}

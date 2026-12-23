@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useDb } from '../services/db';
 import { nextStatus, setOnline } from '../services/partner.service';
 import { categoryName } from '../data/lists';
-import { EXTRA_STEP, inr, NEXT_ACTION, kindOf, statusLabel, timeAgo, timeLeft } from '../lib';
+import { EXTRA_STEP, inr, kindOf, many, NEXT_ACTION, statusLabel, timeAgo, timeLeft } from '../lib';
 import { Icon } from '../components/Icon';
 import { Badge, Card, Empty, PageHeader, Stat, VehicleLine } from '../components/ui';
 
@@ -38,7 +38,7 @@ export function DashboardPage() {
         <Stat label="New requests" value={newLeads.length} hint={newLeads.some((l) => l.urgent) ? 'includes an emergency' : 'waiting for your quote'} tone={newLeads.some((l) => l.urgent) ? 'red' : 'mint'} />
         <Stat label="Active orders" value={active.length} hint={`${toAct.length} need your action`} tone="violet" />
         <Stat label="Payout pending" value={inr(pending)} hint={p.bank.autoUpdate ? `auto to ${p.bank.bank} ••${p.bank.accountLast4}` : 'auto update is off'} tone="amber" />
-        <Stat label="Rating" value={p.ratingCount ? `★ ${p.rating}` : 'New'} hint={p.ratingCount ? `${p.ratingCount} reviews` : 'no reviews yet'} tone="blue" />
+        <Stat label="Rating" value={p.ratingCount ? `★ ${p.rating}` : 'New'} hint={p.ratingCount ? many(p.ratingCount, 'review') : 'no reviews yet'} tone="blue" />
       </div>
 
       <div className="grid-2">

@@ -136,9 +136,13 @@ export function DataTable<T>({ rows, columns, rowKey, onRowClick, rowClassName, 
         <span className="small muted">{sorted.length ? `${page * pageSize + 1} to ${Math.min(sorted.length, (page + 1) * pageSize)} of ${sorted.length}` : '0 results'}</span>
         <div className="row gap-sm">
           {csvName && <button className="btn ghost small" onClick={download}>Export CSV</button>}
-          <button className="btn ghost small" disabled={page === 0} onClick={() => setPage(page - 1)}><Icon name="back" size={14} bold />Previous</button>
-          <span className="small">Page {page + 1} of {pages}</span>
-          <button className="btn ghost small" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>Next<Icon name="next" size={14} bold /></button>
+          {pages > 1 && (
+            <>
+              <button className="btn ghost small" disabled={page === 0} onClick={() => setPage(page - 1)}><Icon name="back" size={14} bold />Previous</button>
+              <span className="small nowrap">Page {page + 1} of {pages}</span>
+              <button className="btn ghost small" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>Next<Icon name="next" size={14} bold /></button>
+            </>
+          )}
         </div>
       </div>
     </div>
