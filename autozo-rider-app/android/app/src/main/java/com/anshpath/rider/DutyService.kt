@@ -228,7 +228,7 @@ class DutyService : Service(), LocationListener {
           .setContentTitle(title)
           .setContentText(text)
           .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-          // On its own. In a bundle with the others a tap would open the app, not the job.
+          // On its own. In a bundle with the others a tap opens the app where it was, not this page.
           .setGroup(group)
           .setContentIntent(opens(link))
 
