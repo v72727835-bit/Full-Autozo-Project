@@ -51,6 +51,22 @@ export const hi: Record<string, string> = {
   'Enter a 10-digit mobile number starting with 6, 7, 8 or 9':
     '6, 7, 8 या 9 से शुरू होने वाला 10 अंकों का नंबर डालें',
   'Could not send OTP. Please try again.': 'OTP नहीं भेज पाए। फिर कोशिश करें।',
+  'The OTP was not sent.': 'OTP नहीं भेजा गया।',
+  'This is taking too long. Check your internet and try again.':
+    'बहुत समय लग रहा है। इंटरनेट देखकर फिर कोशिश करें।',
+  'Answer this to get your OTP': 'OTP पाने के लिए इसका जवाब दें',
+  'Sending the OTP': 'OTP भेजा जा रहा है',
+  'An SMS is on its way to {phone}. This takes a few seconds.':
+    '{phone} पर SMS आ रहा है। कुछ सेकंड लगेंगे।',
+  "Protected by reCAPTCHA. Google's rules apply:":
+    'reCAPTCHA से सुरक्षित। Google के नियम लागू हैं:',
+  'Privacy Policy': 'प्राइवेसी पॉलिसी',
+  'Terms of Service': 'सेवा की शर्तें',
+  'The robot check did not pass. Try again.':
+    'रोबोट जाँच पूरी नहीं हुई। फिर कोशिश करें।',
+  'Check the mobile number and try again.': 'मोबाइल नंबर देखकर फिर कोशिश करें।',
+  'No more OTPs can be sent today. Please contact support.':
+    'आज और OTP नहीं भेजे जा सकते। सपोर्ट से बात करें।',
   'Enter OTP': 'OTP डालें',
   'Sent to {phone}': '{phone} पर भेजा गया',
   'Resend OTP': 'OTP दोबारा भेजें',

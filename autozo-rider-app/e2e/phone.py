@@ -102,11 +102,58 @@ def tap_if(text, seconds=6):
     return False
 
 
+# Stands in for web/otp.ts, which needs Firebase. The question waits off the page first, as Google's does.
+OTP_PAGE = """
+const q = document.createElement('div');
+q.style.cssText = 'position:absolute;left:0;top:-10000px;visibility:hidden';
+q.innerHTML = '<iframe style="width:320px;height:400px" srcdoc="Pick the traffic lights"></iframe><br><button>Verify</button>';
+document.body.append(q);
+q.querySelector('button').onclick = () =>
+  window.ReactNativeWebView.postMessage(JSON.stringify({ from: 'anshpath-otp', session: 'from-the-page' }));
+setTimeout(() => { q.style.top = '80px'; q.style.visibility = 'visible'; }, 12000);
+"""
+
+
+def real_number():
+    """A number that is not a test number: the app opens the OTP page behind its small box."""
+    with open(f'{HERE}/../../anshpath-api/data/otp.js', 'w') as f:
+        f.write(OTP_PAGE)
+    with sqlite3.connect(DB, timeout=10) as c:
+        saved = json.loads(c.execute("select v from kv where k = 'integrations'").fetchone()[0])
+        saved['firebase'] = {'apiKey': 'x', 'authDomain': 'x', 'projectId': 'x', 'appId': 'x'}
+        c.execute("update kv set v = ? where k = 'integrations'", (json.dumps(saved),))
+    d(className='android.widget.EditText').click()
+    time.sleep(2)
+    shell('input text 9811111111')
+    tap('Get OTP')
+    see('Sending the OTP')
+    shot('otp-sending')
+    assert not find('Verify').exists, 'the question shows too early'
+    tap('Cancel')
+    see('The OTP was not sent.')
+    shot('otp-cancelled')
+    tap('Get OTP')
+    time.sleep(15)
+    shot('otp-after-15s')
+    see('Answer this to get your OTP', 40)
+    time.sleep(1)
+    shot('otp-question')
+    tap('Verify')
+    see('Enter OTP')
+    tap('Change')
+    see('Deliver with änshpath')
+    d(className='android.widget.EditText').clear_text()
+    if keyboard_open():
+        shell('input keyevent KEYCODE_BACK')
+        time.sleep(1)
+
+
 def flow():
     gps(25.3301, 82.9872)
     shell(f'am start -W -n {PKG}/.MainActivity')
     see('Deliver with änshpath', 90)
     shot('login')
+    real_number()
     d(className='android.widget.EditText').click()
     time.sleep(2)
     shell('input text 9833333333')
@@ -228,6 +275,9 @@ except Exception:
     shot('FAILED')
     print('On screen:', d.xpath('//*[@text!=""]').all() and [e.text for e in d.xpath('//*[@text!=""]').all()])
     print(shell('dumpsys activity activities | grep -m3 -E "ResumedActivity|intent=.*VIEW"'))
+    # Why the app went away, if it did. A crash outside Java shows only here.
+    print(shell(f'dumpsys activity exit-info {PKG}')[:3000])
+    print(shell('logcat -d -b crash -v time')[-9000:])
     with open(f'{OUT}/failed.xml', 'w') as f:
         f.write(d.dump_hierarchy())
     raise
