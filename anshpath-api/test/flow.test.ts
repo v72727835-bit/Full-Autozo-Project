@@ -126,6 +126,32 @@ test('part search finds what verified shops nearby really sell', async () => {
   assert.equal((await ok(`/public/parts?q=brake bosch&category=spare_parts`)).length, 1); assert.equal((await ok('/public/parts?q=brake&lat=12.97&lng=77.59')).length, 0);
 });
 
+test('a product file adds new items, updates known ones and reports bad rows', async () => {
+  const send = async (rows: object[], check = false) => (await ok('/partner/do/importCatalog', partner, { check, rows: rows.map((r, i) => ({ row: i + 2, ...r })) }));
+  const rows = [
+    { category: 'Spare Parts', name: 'Front brake pads', partNumber: '55810 m68p00', brand: 'bosch', price: '₹1,500.50', stock: '' },
+    { category: 'spare parts', name: 'Oil filter', partNumber: '00123', source: 'after market', price: '240', stock: '12', warranty: '6', fits: 'Swift' },
+    { kind: 'Service', category: 'Towing & Roadside Help', name: 'Flat bed tow', price: '1800', duration: '45' },
+    { category: 'Spare Parts', name: 'Oil filter again', partNumber: '00123', price: '1' },
+    { category: 'Tyres', name: 'Tyre', partNumber: 'T1', price: '5000' },
+    { category: 'Spare Parts', name: 'No price', partNumber: 'N1', price: 'call me' },
+    { category: 'Spare Parts', name: 'Broken by Excel', partNumber: '5.58E+10', price: '10' },
+    { category: 'Spare Parts', name: 'No number', price: '10' },
+  ];
+  const seen = await send(rows, true); assert.deepEqual([seen.result.added, seen.result.updated], [2, 1]); assert.equal(seen.state.catalog.length, 1, 'a check saves nothing');
+  const { result, state } = await send(rows); assert.deepEqual(result.rows.map((r: any) => r.what), ['update', 'add', 'add', 'error', 'error', 'error', 'error', 'error']);
+  assert.match(result.rows[3].problem, /row 3/); assert.match(result.rows[4].problem, /not a category/); assert.match(result.rows[5].problem, /must be a number/); assert.match(result.rows[6].problem, /Excel changed/); assert.match(result.rows[7].problem, /part number/);
+  assert.deepEqual(state.catalog.map((i: any) => i.name), ['Oil filter', 'Flat bed tow', 'Front brake pads']);
+  const [filter, tow, pads] = state.catalog; assert.equal(filter.partNumber, '00123'); assert.equal(filter.source, 'Aftermarket'); assert.equal(filter.warrantyMonths, 6); assert.equal(tow.durationMins, 45); assert.equal(tow.stockQty, undefined);
+  assert.equal(pads.price, 1500.5); assert.equal(pads.stockQty, 3, 'an empty cell keeps the saved stock'); assert.equal(pads.source, 'OES');
+  const again = await send([{ partNumber: '00123', price: '260', stock: '0' }]); assert.equal(again.result.updated, 1); assert.equal(again.state.catalog[0].name, 'Oil filter'); assert.equal(again.state.catalog[0].stockQty, 0);
+  await no('/partner/do/importCatalog', partner, { check: true, rows: Array.from({ length: 5001 }, (_, i) => ({ row: i + 2, name: 'x' })) }, /up to 5000/); await no('/partner/do/importCatalog', '', { check: true, rows }, /./, 401);
+  const plain = [{ name: 'Horn', partNumber: 'H1', price: '90' }]; assert.match((await send(plain, true)).result.rows[0].problem, /Enter the category/);
+  assert.equal((await ok('/partner/do/importCatalog', partner, { check: true, category: 'Spare Parts', rows: [{ row: 2, ...plain[0] }] })).result.added, 1);
+  // Later tests expect the one part from before.
+  app.items.find({ owner: `partner:${state.partner.id}` }).filter((i) => i.id !== pads.id).forEach((i) => app.items.remove(i.id)); await ok('/partner/do/saveCatalogItem', partner, { ...pads, price: 1450 });
+});
+
 test('files: private links are signed, foreign files and odd types are refused', async () => {
   const f = await upload('partner', partner); assert.equal((await fetch(base.replace('/api', '') + f.url)).status, 200);
   assert.equal((await fetch(`${base}/files/${f.id}`)).status, 404); assert.equal((await fetch(`${base}/files/${f.id}?e=99999999999&s=x`)).status, 404);

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { act, Actions, bankInput, gstin, id, money, opt, pan, phone, pincode, point, text } from './actions';
 import { App, AUTOZO, Ctx, isPast } from './app';
+import { importCatalog, importInput } from './catalog-import';
 import { emptyBank, newBank, PARTNER_DOCS, putDoc, rating, readAlerts, sendChat, showAlerts, showBank, showChats, showDocs } from './common';
 import { AppError, nowIso } from './db';
 import type * as T from './types';
@@ -214,6 +215,7 @@ export function partnerActions(app: App): Actions {
       const data = { owner: c.address, category: i.categoryId, kind: i.kind, name: i.name, description: '', price: i.price, partNumber: i.partNumber, brand: i.brand, source: i.source, stock: i.kind === 'product' ? i.stockQty ?? 0 : undefined, fitsText: i.fits, durationMins: i.durationMins, warrantyMonths: i.warrantyMonths, active: i.active };
       if (i.id) app.items.save({ ...item(c, i.id), ...data }); else app.items.insert({ id: app.sql.nextId('CT'), ...data });
     }),
+    importCatalog: act(importInput, (c, i) => importCatalog(app, c, me(c), i)),
     setStock: act(z.object({ id, qty: z.number().int() }), (c, i) => { const x = item(c, i.id); x.stock = Math.max(0, i.qty); app.items.save(x); }),
     toggleCatalogItem: act(z.object({ id }), (c, i) => { const x = item(c, i.id); x.active = !x.active; app.items.save(x); }),
 

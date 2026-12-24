@@ -11,6 +11,8 @@ export interface Db {
   alerts: Alert[];
   conversations: Conversation[];
   settlements: Settlement[];
+  /** Names as the admin has them now. */
+  categories?: { id: string; name: string }[];
   /** The phone is proved by OTP but the business is not registered yet. */
   isNew?: boolean;
   phone?: string;
