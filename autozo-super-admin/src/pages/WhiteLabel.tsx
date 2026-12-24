@@ -110,7 +110,7 @@ function StoreDetails({ w, may, data }: { w: WhiteLabelBusiness; may: boolean; d
         <>
           <div className="banner">Open until {dateTime(data.until)}. Reason: {data.reason} <button className="btn ghost small" onClick={() => void save('closeStoreData', { id: w.id }, 'Closed')}>Close now</button></div>
           <h4>Orders ({data.orders.length})</h4>
-          {data.orders.map((o) => <div key={o.id} className="mini-card row between"><div><strong>{o.id}</strong><div className="small">{o.items}</div><div className="small muted">{o.customer}, {o.phone}, {dateTime(o.createdAt)}</div></div><div className="right"><div>{inr(o.total)}</div><Badge value={o.status} /></div></div>)}
+          {data.orders.map((o) => <div key={o.id} className="mini-card row between"><div><strong>{o.id}</strong><div className="small">{o.items}</div><div className="small muted">{o.customer}, {o.phone}, {dateTime(o.createdAt)}</div></div><div className="right"><div>{inr(o.total)}</div><Badge value={o.status} />{o.otpLocked && canEdit(db, 'orders') && <button className="btn ghost small" onClick={() => void save('unlockOtp', { id: o.id }, 'The OTP can be tried again')}>Unlock the OTP</button>}</div></div>)}
           <h4>Payments ({data.payments.length})</h4>
           {data.payments.map((p) => <div key={p.id} className="mini-card row between"><span>{p.orderId}, {p.gateway}<span className="small muted"> {dateTime(p.at)}</span></span><span className="right">{inr(p.amount)} <Badge value={p.status} /></span></div>)}
           <h4>Customers ({data.customers.length})</h4>

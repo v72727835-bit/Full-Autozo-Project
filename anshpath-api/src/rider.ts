@@ -130,9 +130,9 @@ export function riderActions(app: App): Actions {
     }),
     checkDeliveryOtp: act(z.object({ id, code: z.string().max(10) }), (c, i) => {
       const j = mine(c, i.id); if (j.status !== 'AtDrop') throw new AppError('Enter the OTP when you are with the customer');
-      const ok = app.checkOtp(j.source, j.orderId, i.code);
-      if (ok) { j.otpChecked = true; app.jobs.save(j); }
-      return { ok };
+      const r = app.checkOtp(j.source, j.orderId, i.code);
+      if (r.ok) { j.otpChecked = true; app.jobs.save(j); }
+      return r;
     }),
     setCashCollected: act(z.object({ id, v: z.boolean() }), (c, i) => { const j = mine(c, i.id); if (j.status !== 'AtDrop') throw new AppError('Take cash at the door'); j.cashCollected = i.v; app.jobs.save(j); }),
     setOldBatteryPicked: act(z.object({ id, v: z.boolean() }), (c, i) => { const j = mine(c, i.id); if (!isActiveJob(j)) throw new AppError('This delivery is closed'); j.oldBatteryPicked = i.v; app.jobs.save(j); }),

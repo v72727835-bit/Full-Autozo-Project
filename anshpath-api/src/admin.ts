@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { act, actAsync, Actions, id, money, opt, phone, text } from './actions';
-import { ADMIN, App, AUTOZO, Ctx } from './app';
+import { ADMIN, App, AUTOZO, Ctx, OTP_TRIES } from './app';
 import { readAlerts, showAlerts, showBank, showDocs } from './common';
 import { AppError, inMins, nowIso } from './db';
 import { checkKeys, GATEWAYS } from './gateways';
@@ -40,7 +40,7 @@ export function adminState(app: App, c: Ctx) {
     customers: see('people') ? app.customers.find({ tenant: AUTOZO }).map((x) => ({ id: x.id, name: x.name || 'No name yet', phone: x.phone, city: x.city, pincode: x.pincode, vehicles: x.vehicles, orders: byCustomer.get(x.id) ?? 0, spent: spent.get(x.id) ?? 0, joinedAt: x.joinedAt, status: x.status })) : [],
     partners: see('people') || see('money') ? app.partners.find().map((p) => ({ ...showPartner(app, p), orders: byPartner.get(p.id) ?? 0 })) : [],
     riders: see('people') || see('money') ? app.riders.find({ tenant: AUTOZO }).map((r) => ({ ...showRider(app, r), account: r.status, vehicle: `${r.vehicle.type}, ${r.vehicle.model}, ${r.vehicle.plate}`, status: busy.has(r.id) ? 'OnDelivery' : r.online ? 'Online' : 'Offline', deliveries: delivered.get(r.id) ?? 0, earningsDue: due.get(r.id) ?? 0, earningsPaid: paid.get(r.id) ?? 0 })) : [],
-    orders: see('orders') ? orders.slice(0, 1000).map(({ otpTries, lat: _a, lng: _b, ...o }) => ({ ...o, deliveryOtp: '', otpLocked: otpTries >= 5, job: jobView(app, o.jobId), proofs: o.proofs.map(({ fileId, ...p }) => ({ ...p, url: app.fileUrl(fileId) })) })) : [],
+    orders: see('orders') ? orders.slice(0, 1000).map(({ otpTries, lat: _a, lng: _b, ...o }) => ({ ...o, deliveryOtp: '', otpLocked: otpTries >= OTP_TRIES, job: jobView(app, o.jobId), proofs: o.proofs.map(({ fileId, ...p }) => ({ ...p, url: app.fileUrl(fileId) })) })) : [],
     payments: see('money') ? app.payments.find({}, { limit: 1000 }).filter((p) => p.tenant === AUTOZO || p.account === AUTOZO).map(({ url: _u, linkId: _l, ...p }) => p) : [],
     settlements: see('money') ? settlements : [], refunds: see('money') ? app.refunds.find().filter((r) => r.tenant === AUTOZO || app.payments.one({ orderId: r.orderId, account: AUTOZO })) : [], dues: see('money') ? app.dues.find() : [],
     inquiries: see('orders') ? app.inquiries.find({}, { limit: 500 }).map((q) => ({ ...q, items: q.items.map((x) => x.name), quotes: app.leads.find({ inquiryId: q.id }).filter((l) => l.quote).map((l) => ({ ...l.quote!, id: l.id, partnerId: l.partnerId, partnerName: app.partners.get(l.partnerId)?.name ?? '', selected: l.status === 'Won' })), asked: app.leads.count({ inquiryId: q.id }) })) : [],
@@ -71,7 +71,7 @@ function storeForAdmin(app: App, s: T.Store, c: Ctx, orders: number, sales: numb
 function privateData(app: App, g: T.Access) {
   return {
     until: g.until, reason: g.reason, customers: app.customers.find({ tenant: g.storeId }).map((x) => ({ id: x.id, name: x.name, phone: x.phone, city: x.city })), complaints: app.complaints.find({ tenant: g.storeId }).map((x) => ({ id: x.id, orderId: x.orderId, reason: x.reason, details: x.details, status: x.status, createdAt: x.createdAt })),
-    orders: app.storeOrders.find({ storeId: g.storeId }, { limit: 500 }).map((o) => ({ id: o.id, createdAt: o.createdAt, customer: o.customer.name, phone: o.customer.phone, status: o.cancelled ? 'Cancelled' : app.STEPS[o.flow][o.step], items: o.lines.map((l) => l.name).join(', '), total: o.total, payment: o.payment, paid: o.paid })),
+    orders: app.storeOrders.find({ storeId: g.storeId }, { limit: 500 }).map((o) => ({ id: o.id, createdAt: o.createdAt, customer: o.customer.name, phone: o.customer.phone, status: o.cancelled ? 'Cancelled' : app.STEPS[o.flow][o.step], items: o.lines.map((l) => l.name).join(', '), total: o.total, payment: o.payment, paid: o.paid, otpLocked: o.otpTries >= OTP_TRIES })),
     payments: app.payments.find({ tenant: g.storeId }, { limit: 500 }).map((p) => ({ id: p.id, orderId: p.orderId, amount: p.amount, gateway: p.gateway, status: p.status, at: p.at })),
   };
 }
@@ -148,7 +148,7 @@ export function adminActions(app: App): Actions {
       const j = app.jobs.get(o.jobId); if (j && isActiveJob(j)) { const r = app.riders.need(j.riderId); j.status = 'Delivered'; j.otpChecked = true; j.deliveredAt = nowIso(); j.timeline.push({ status: 'Delivered', at: nowIso(), by: 'admin', note: i.reason }); app.jobs.save(j); if (j.codAmount) { r.cashInHand += j.codAmount; app.riders.save(r); } app.addToSettlement(AUTOZO, 'rider', r.id, r.name, j.id, j.fee); }
       app.completeOrder(o, 'admin', `Completed by support: ${i.reason}`); app.log(c, 'order.complete', o.id, i.reason);
     }, 'orders'),
-    unlockOtp: act(z.object({ id }), (c, i) => { const o = app.orders.need(i.id, 'Order'); o.otpTries = 0; app.orders.save(o); app.log(c, 'order.otp_unlock', o.id); }, 'orders'),
+    unlockOtp: act(z.object({ id }), (c, i) => { app.unlockOtp(i.id); app.log(c, 'order.otp_unlock', i.id); }, 'orders'),
     assignRider: act(z.object({ orderId: id, riderId: id }), (c, i) => {
       const o = app.orders.need(i.orderId, 'Order'); const j = app.jobs.get(o.jobId); const r = payee('rider', i.riderId).rec as T.Rider;
       if (!j || j.status !== 'Offered') throw new AppError('A rider is needed only after the shop has packed the parcel'); if (r.verification !== 'Verified' || r.status !== 'Active') throw new AppError('This rider is not approved');

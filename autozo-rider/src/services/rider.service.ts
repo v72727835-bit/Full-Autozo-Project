@@ -145,9 +145,12 @@ export const advanceJob = (id: string) => send('advanceJob', { id });
 
 /** '' when it matched, else what to tell the rider. Five wrong tries lock it on the server. */
 export async function checkDeliveryOtp(id: string, code: string): Promise<string> {
-  const r = await send<{ ok: boolean }>('checkDeliveryOtp', { id, code }, undefined, true);
+  const r = await send<{ ok: boolean; left: number }>('checkDeliveryOtp', { id, code }, undefined, true);
   if (!r.ok) return r.error;
-  return r.result.ok ? '' : 'OTP does not match. Ask the customer to read it from the app.';
+  const { ok, left } = r.result;
+  if (ok) return '';
+  if (!left) return 'OTP does not match. The order is now locked. Contact support to open it.';
+  return `OTP does not match. ${left} ${left === 1 ? 'try' : 'tries'} left. Ask the customer to read it from the app.`;
 }
 export const setCashCollected = (id: string, v: boolean) => send('setCashCollected', { id, v }, (d) => { const j = d.jobs.find((x) => x.id === id); if (j) j.cashCollected = v; });
 export const setOldBatteryPicked = (id: string, v: boolean) => send('setOldBatteryPicked', { id, v }, (d) => { const j = d.jobs.find((x) => x.id === id); if (j) j.oldBatteryPicked = v; });

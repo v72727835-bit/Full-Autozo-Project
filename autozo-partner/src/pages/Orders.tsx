@@ -74,6 +74,9 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
   const paid = ORDER_FLOW.indexOf(o.status as never) >= ORDER_FLOW.indexOf('Paid') || (o.categoryId === 'towing' && o.status !== 'Received' && o.status !== 'Cancelled');
   const [otp, setOtp] = useState('');
   const [otpMsg, setOtpMsg] = useState('');
+  const [checking, setChecking] = useState(false);
+  // One tap, one try: a second tap while waiting would use up another try.
+  const checkOtp = async () => { setChecking(true); setOtpMsg(await checkDeliveryOtp(o.id, otp)); setChecking(false); };
   const [checked, setChecked] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('Part not available now');
@@ -173,7 +176,7 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
             o.otpChecked ? <span className="success"><Icon name="check" size={18} bold />Delivery OTP matched</span> : (
               <div className="row gap wrap">
                 <input className="input otp-input" inputMode="numeric" maxLength={4} placeholder="OTP" value={otp} onChange={(e) => { setOtp(e.target.value.replace(/\D/g, '')); setOtpMsg(''); }} />
-                <button className="btn ghost" disabled={otp.length !== 4} onClick={async () => setOtpMsg(await checkDeliveryOtp(o.id, otp))}>Check OTP</button>
+                <button className="btn ghost" disabled={checking || otp.length !== 4} onClick={() => void checkOtp()}>{checking ? 'Checking…' : 'Check OTP'}</button>
                 <span className="small muted">Ask the customer for the 4-digit code in their app</span>
               </div>
             )
