@@ -54,7 +54,14 @@ export function makeHttp(app: App) {
   });
   // Tokens travel in the Authorization header, never in cookies, so other sites cannot use a login. That makes open CORS safe for the phone app.
   web.use('/api', (req, res, next) => { res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Allow-Headers', 'authorization, content-type, x-file-name, if-none-match'); res.setHeader('Access-Control-Allow-Methods', 'GET, POST'); if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Max-Age', '86400'); return void res.status(204).end(); } next(); });
-  web.use('/api', (req, res, next) => (req.path === '/files' ? next() : express.json({ limit: '1mb' })(req, res, next)));
+  const json = express.json({ limit: '1mb' }); const jsonList = express.json({ limit: '8mb' });
+  web.use('/api', (req, res, next) => {
+    if (req.path === '/files') return next();
+    if (req.path !== '/partner/do/importCatalog') return json(req, res, next);
+    // A whole product list is big, so the login is checked before it is read.
+    try { auth.whoIs(app, 'partner', (req.headers.authorization ?? '').replace(/^Bearer /, '')); } catch (e) { return next(e); }
+    jsonList(req, res, next);
+  });
 
   const run = (fn: (req: Request, res: Response) => unknown) => async (req: Request, res: Response, next: NextFunction) => { try { const out = await fn(req, res); if (!res.headersSent) res.json(out ?? {}); } catch (e) { next(e); } };
   const ip = (req: Request) => req.ip ?? '';

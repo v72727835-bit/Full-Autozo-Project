@@ -3,3 +3,7 @@
 :root { --ink: #1c2f52; }
 
 .cards > .mini-card { border-bottom: 0; padding: 0; }
+
+/* Upload a product file: numbered steps, one below the other. */
+.file-steps { display: grid; gap: 28px; }
+.file-steps section { display: grid; gap: 10px; min-width: 0; }

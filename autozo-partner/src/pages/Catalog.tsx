@@ -4,9 +4,13 @@ import { saveCatalogItem, setStock, toggleCatalogItem } from '../services/partne
 import { categoryName } from '../data/lists';
 import { duration, inr } from '../lib';
 import type { CatalogItem, CategoryId, PartSource } from '../types';
+import { CatalogUpload } from '../components/CatalogUpload';
 import { Badge, Drawer, Empty, Field, PageHeader, Search, Tabs, Toggle } from '../components/ui';
 
 type Tab = 'all' | 'product' | 'service' | 'low';
+
+/** Cards drawn at once; a list from a file can have thousands. */
+const PAGE = 60;
 
 export function CatalogPage() {
   const db = useDb();
@@ -15,6 +19,8 @@ export function CatalogPage() {
   const [cat, setCat] = useState<CategoryId | 'all'>('all');
   const [q, setQ] = useState('');
   const [edit, setEdit] = useState<CatalogItem | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [shown, setShown] = useState(PAGE);
   const low = (i: CatalogItem) => i.kind === 'product' && (i.stockQty ?? 0) < 3;
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -34,7 +40,7 @@ export function CatalogPage() {
       <PageHeader
         title="Products & services"
         sub="Your parts with part number and stock, and your services with price. Quotes fill from here, so keep stock correct."
-        actions={<button className="btn primary" onClick={() => setEdit(blank())}>Add item</button>}
+        actions={<><button className="btn ghost" onClick={() => setUploading(true)}>Upload a file</button><button className="btn primary" onClick={() => setEdit(blank())}>Add item</button></>}
       />
       <div className="toolbar">
         <Tabs<Tab> value={tab} onChange={setTab} options={[
@@ -53,9 +59,9 @@ export function CatalogPage() {
           <Search value={q} onChange={setQ} placeholder="Search name, part number, brand…" />
         </div>
       </div>
-      {!rows.length && <Empty text="No items. Add your parts and services so quoting is one tap." />}
+      {!rows.length && <Empty text="No items. Add your parts and services one by one, or upload them all from a file." />}
       <div className="cards">
-        {rows.map((i) => (
+        {rows.slice(0, shown).map((i) => (
           <div key={i.id} className="item-card" style={{ opacity: i.active ? 1 : 0.55 }}>
             <div className="row between">
               <span className="row gap-sm">
@@ -66,7 +72,7 @@ export function CatalogPage() {
             </div>
             <div>
               <strong>{i.name}</strong>
-              {i.partNumber && <div className="small muted">{i.brand}, <code>{i.partNumber}</code></div>}
+              {i.partNumber && <div className="small muted">{i.brand && `${i.brand}, `}<code>{i.partNumber}</code></div>}
               {i.fits && <div className="small muted">Fits: {i.fits}</div>}
             </div>
             <div className="row between">
@@ -86,6 +92,8 @@ export function CatalogPage() {
           </div>
         ))}
       </div>
+      {rows.length > shown && <div className="row gap wrap"><button className="btn ghost" onClick={() => setShown(shown + PAGE)}>Show more</button><span className="small muted">{shown} of {rows.length}</span></div>}
+      {uploading && <CatalogUpload categories={p.categories.map((c) => db.categories?.find((x) => x.id === c)?.name ?? categoryName(c))} onClose={() => setUploading(false)} />}
       {edit && <ItemDrawer key={edit.id || 'new'} item={edit} categories={p.categories} onClose={() => setEdit(null)} />}
     </>
   );
