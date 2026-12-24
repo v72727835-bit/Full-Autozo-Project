@@ -201,7 +201,7 @@ export function partnerActions(app: App): Actions {
     }),
     cancelOrder: act(z.object({ orderId: id, reason: text(200) }), (c, i) => { const o = order(c, i.orderId); if (isPast(o, 'Paid')) throw new AppError('After payment, ask support to cancel'); app.cancelOrder(o, 'partner', i.reason); }),
     /** Kept outside a throw so a wrong try is counted. */
-    checkDeliveryOtp: act(z.object({ orderId: id, code: z.string().max(10) }), (c, i) => { const o = order(c, i.orderId); if (o.status !== 'OutForDelivery' || (o.jobId && !o.selfDelivery)) throw new AppError('The OTP is checked at hand-over'); return { ok: app.checkOtp('market', o.id, i.code) }; }),
+    checkDeliveryOtp: act(z.object({ orderId: id, code: z.string().max(10) }), (c, i) => { const o = order(c, i.orderId); if (o.status !== 'OutForDelivery' || (o.jobId && !o.selfDelivery)) throw new AppError('The OTP is checked at hand-over'); return app.checkOtp('market', o.id, i.code); }),
     addProof: act(z.object({ orderId: id, kind: text(20), fileId: id }), (c, i) => {
       const o = order(c, i.orderId); if (!isPast(o, 'Accepted') || ['Completed', 'Closed', 'Cancelled'].includes(o.status)) throw new AppError('Files can be added while the job is running');
       const f = app.ownFile(i.fileId, c.address);

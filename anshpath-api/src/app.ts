@@ -26,6 +26,9 @@ const NO_INTEGRATIONS: T.Integrations = {
   waPhoneId: '', waTemplate: '', waLang: 'en', waSealed: '', vehicleUrl: '', vehicleSealed: '', testNumbers: [],
 };
 
+/** Wrong hand-over OTPs allowed before an order locks. */
+export const OTP_TRIES = 5;
+
 export class App {
   readonly admins: Coll<T.AdminUser>;
   readonly sessions: Coll<T.Session>;
@@ -426,15 +429,31 @@ export class App {
     if (j.riderId) this.notify(`rider:${j.riderId}`, { type: 'job', title: `Delivery ${j.id} cancelled`, body: reason, link: '/jobs' }, this.riders.get(j.riderId)?.phone);
   }
 
-  /** Same check for rider, partner and store. Five wrong tries lock the order; support can still complete it. */
-  checkOtp(source: 'market' | 'store', orderId: string, code: string): boolean {
+  /**
+   * Same check for rider, partner and store. `left` is how many tries remain. Five wrong tries lock the order,
+   * even for the right code, until support opens it (unlockOtp); support is told the moment it locks.
+   */
+  checkOtp(source: 'market' | 'store', orderId: string, code: string): { ok: boolean; left: number } {
     const o = source === 'market' ? this.orders.need(orderId, 'Order') : this.storeOrders.need(orderId, 'Order');
-    if (o.otpTries >= 5) throw new AppError('Too many wrong OTPs. Contact support to finish this order.', 429);
+    if (o.otpTries >= OTP_TRIES) throw new AppError('Too many wrong OTPs, so this order is locked and even the right OTP is not taken. Contact support to open it.', 429);
     const good = !!o.deliveryOtp && o.deliveryOtp === code.trim();
     if (!good) o.otpTries++;
     else if (source === 'market') (o as T.Order).otpChecked = true;
     if (source === 'market') this.orders.save(o as T.Order); else this.storeOrders.save(o as T.StoreOrder);
-    return good;
+    const left = OTP_TRIES - o.otpTries;
+    if (!left) this.notifyAdmin({ type: 'order', title: `Order ${o.id} is locked`, body: 'The completion OTP was wrong 5 times. Talk to the customer, then unlock the OTP.', orderId: o.id, link: source === 'market' ? `/orders?open=${o.id}` : '/white-label' });
+    return { ok: good, left };
+  }
+
+  /** After support has spoken to the customer. Whoever hands over the order hears that the OTP can be tried again. */
+  unlockOtp(orderId: string) {
+    const again = { type: 'order', title: `Order ${orderId} is open again`, body: 'Ask the customer for the OTP and enter it once more.', orderId };
+    const m = this.orders.get(orderId); const o = m ?? this.storeOrders.need(orderId, 'Order');
+    o.otpTries = 0;
+    if (m) this.orders.save(m); else this.storeOrders.save(o as T.StoreOrder);
+    const j = this.jobs.get(o.jobId);
+    if (j?.riderId) this.notify(`rider:${j.riderId}`, { ...again, link: `/jobs/${j.id}` });
+    else this.notify(m ? `partner:${m.partnerId}` : `store:${(o as T.StoreOrder).storeId}`, { ...again, link: `/orders?open=${orderId}` });
   }
 
   /** Rider progress moves the order, so shop and customer see the same thing. */

@@ -67,7 +67,7 @@ export interface WhiteLabelBusiness {
 /** A store's private data. It is here only for the hour after someone wrote why they need it. */
 export interface StoreData {
   until: string; reason: string; customers: { id: string; name: string; phone: string; city: string }[]; complaints: { id: string; orderId: string; reason: string; details: string; status: string; createdAt: string }[];
-  orders: { id: string; createdAt: string; customer: string; phone: string; status: string; items: string; total: number; payment: string; paid: boolean }[]; payments: { id: string; orderId: string; amount: number; gateway: string; status: string; at: string }[];
+  orders: { id: string; createdAt: string; customer: string; phone: string; status: string; items: string; total: number; payment: string; paid: boolean; otpLocked: boolean }[]; payments: { id: string; orderId: string; amount: number; gateway: string; status: string; at: string }[];
 }
 export interface Plan { id: string; name: string; price: number; months: number; registrationFee: number; commissionPercent: number; active: boolean }
 

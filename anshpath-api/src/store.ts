@@ -242,7 +242,8 @@ export function storeActions(app: App): Actions {
       if (o.flow === 'delivery' && o.step === 3) {
         if (o.jobId) throw new AppError('The rider completes this delivery with the OTP');
         // Returned, not thrown: a throw would undo the count of wrong tries.
-        if (!app.checkOtp('store', o.id, i.otp ?? '')) return { error: 'OTP does not match. Ask the customer for the 4 digit OTP.' };
+        const { ok, left } = app.checkOtp('store', o.id, i.otp ?? '');
+        if (!ok) return { error: left ? `OTP does not match. ${left} ${left === 1 ? 'try' : 'tries'} left. Ask the customer for the 4 digit OTP.` : 'OTP does not match. The order is now locked. Contact support to open it.' };
         return app.completeStoreOrder(app.storeOrders.need(o.id), 'OTP matched');
       }
       if (o.flow === 'rto' && o.step === 0) o.docs.forEach((d) => { if (d.status === 'Uploaded') d.status = 'Verified'; });

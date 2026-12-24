@@ -194,9 +194,11 @@ test('a sold part leaves the partner stock and comes back when the order is canc
 test('five wrong OTPs lock an order until support opens it', async () => {
   const o = app.orders.need(orderId); o.status = 'OutForDelivery'; o.jobId = undefined; o.otpTries = 0; app.orders.save(o);
   const wrong = o.deliveryOtp === '1111' ? '2222' : '1111';
-  for (let n = 0; n < 5; n++) await ok('/partner/do/checkDeliveryOtp', partner, { orderId, code: wrong });
+  for (let n = 4; n >= 0; n--) assert.deepEqual((await ok('/partner/do/checkDeliveryOtp', partner, { orderId, code: wrong })).result, { ok: false, left: n });
+  const told = () => app.alerts.find({ to: 'admin' }).filter((x) => x.title === `Order ${orderId} is locked`).length; assert.equal(told(), 1, 'support hears of the lock once');
   await no('/partner/do/checkDeliveryOtp', partner, { orderId, code: o.deliveryOtp }, /Too many wrong/, 429);
   await ok('/admin/do/unlockOtp', admin, { id: orderId }); assert.equal((await ok('/partner/do/checkDeliveryOtp', partner, { orderId, code: o.deliveryOtp })).result.ok, true);
+  assert.ok((await ok('/partner/state', partner)).alerts.some((x: any) => x.title === `Order ${orderId} is open again`)); assert.equal(told(), 1);
 });
 
 test('chat, complaint and support reach the other side', async () => {
@@ -254,6 +256,9 @@ test('white label: own rider, branch, staff limits and cash', async () => {
   assert.ok(!(await ok('/rider/state', rider)).jobs.some((j: any) => j.orderId === oid), 'a public rider never sees a store own-rider job');
   const own = await login('rider', '9877777781'); await ok('/rider/do/setOnline', own, { v: true }); const j = (await ok('/rider/state', own)).jobs[0]; assert.equal(j.pickup.name, 'Shree Parts, Lanka godown');
   await ok('/rider/do/acceptOffer', own, { id: j.id }); for (let n = 0; n < 3; n++) await ok('/rider/do/advanceJob', own, { id: j.id });
+  const wrong = o.deliveryOtp === '1111' ? '2222' : '1111'; for (let n = 0; n < 5; n++) await ok('/rider/do/checkDeliveryOtp', own, { id: j.id, code: wrong });
+  await no('/rider/do/checkDeliveryOtp', own, { id: j.id, code: o.deliveryOtp }, /Too many wrong/, 429); await ok('/admin/do/unlockOtp', admin, { id: oid });
+  assert.ok((await ok('/rider/state', own)).alerts.some((x: any) => x.title === `Order ${oid} is open again`), 'a store order can be unlocked too');
   await ok('/rider/do/checkDeliveryOtp', own, { id: j.id, code: o.deliveryOtp }); await no('/rider/do/advanceJob', own, { id: j.id }, /cash/); await ok('/rider/do/setCashCollected', own, { id: j.id, v: true }); await ok('/rider/do/advanceJob', own, { id: j.id });
   const s = await ok('/store/state', A.t); assert.equal(s.orders.find((x: any) => x.id === oid).step, 4); assert.equal(s.riders[0].cashInHand, o.total); await ok('/store/do/takeCash', A.t, { id: rid, amount: o.total });
   assert.equal(s.dues.find((d: any) => d.orderId === oid).amount, 50, 'platform fee becomes a due when the store holds the money');

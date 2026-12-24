@@ -112,9 +112,12 @@ export const cancelOrder = (orderId: string, reason: string) => send('cancelOrde
 
 /** '' when it matched, else what to tell the partner. Five wrong tries lock it on the server. */
 export async function checkDeliveryOtp(orderId: string, code: string): Promise<string> {
-  const r = await send<{ ok: boolean }>('checkDeliveryOtp', { orderId, code }, undefined, true);
+  const r = await send<{ ok: boolean; left: number }>('checkDeliveryOtp', { orderId, code }, undefined, true);
   if (!r.ok) return r.error;
-  return r.result.ok ? '' : 'OTP does not match. Ask the customer to read it from the app.';
+  const { ok, left } = r.result;
+  if (ok) return '';
+  if (!left) return 'OTP does not match. The order is now locked. Contact support to open it.';
+  return `OTP does not match. ${left} ${left === 1 ? 'try' : 'tries'} left. Ask the customer to read it from the app.`;
 }
 
 export async function addProof(orderId: string, kind: ProofFile['kind'], file: File) {

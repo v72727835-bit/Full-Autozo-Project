@@ -164,6 +164,9 @@ function ActionBox({ j, run }: { j: DeliveryJob; run: (fn: () => Promise<Sent>) 
   const [checked, setChecked] = useState(false);
   const [otp, setOtp] = useState('');
   const [otpMsg, setOtpMsg] = useState('');
+  const [checking, setChecking] = useState(false);
+  // One tap, one try: a second tap while waiting would use up another try.
+  const checkOtp = async () => { setChecking(true); setOtpMsg(await checkDeliveryOtp(j.id, otp)); setChecking(false); };
   const [problem, setProblem] = useState(false);
   const [reason, setReason] = useState(j.status === 'AtDrop' || j.status === 'PickedUp' ? 'Customer not answering' : 'Vehicle broke down');
   const blocks = blockers(j);
@@ -198,7 +201,7 @@ function ActionBox({ j, run }: { j: DeliveryJob; run: (fn: () => Promise<Sent>) 
           {j.otpChecked ? <span className="success"><Icon name="check" size={18} bold />Delivery OTP matched</span> : (
             <div className="row gap wrap">
               <input className="input otp-input" inputMode="numeric" maxLength={4} placeholder="OTP" value={otp} onChange={(e) => { setOtp(e.target.value.replace(/\D/g, '')); setOtpMsg(''); }} />
-              <button className="btn ghost" disabled={otp.length !== 4} onClick={async () => setOtpMsg(await checkDeliveryOtp(j.id, otp))}>Check OTP</button>
+              <button className="btn ghost" disabled={checking || otp.length !== 4} onClick={() => void checkOtp()}>{checking ? 'Checking…' : 'Check OTP'}</button>
               <span className="small muted">Ask the customer for the 4-digit code in their app</span>
             </div>
           )}
