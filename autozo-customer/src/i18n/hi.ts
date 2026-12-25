@@ -808,6 +808,18 @@ export const hi: Record<string, string> = {
     'अपनी गाड़ी जोड़ें ताकि दुकान देख सके कि क्या फिट होगा।',
   'You can type a part number, a brand, or a service like AC service.':
     'आप पार्ट नंबर, ब्रांड या AC सर्विस जैसा काम लिख सकते हैं।',
+  'You can type or say a part, a brand, or a service like AC service.':
+    'आप पार्ट, ब्रांड या AC सर्विस जैसा काम लिख सकते हैं या बोल सकते हैं।',
+  'Search by voice': 'बोलकर खोजें',
+  'Stop listening': 'सुनना बंद करें',
+  'Listening…': 'सुन रहे हैं…',
+  'We heard nothing. Tap the mic and speak again.':
+    'कुछ सुनाई नहीं दिया। माइक दबाकर फिर बोलें।',
+  'Allow the microphone in your browser, then tap the mic.':
+    'ब्राउज़र में माइक की अनुमति दें, फिर माइक दबाएँ।',
+  'No microphone found. Please type.': 'माइक नहीं मिला। कृपया लिखकर खोजें।',
+  'Voice search does not work here. Please type.':
+    'यहाँ बोलकर खोज नहीं चलती। कृपया लिखकर खोजें।',
   'What does your {model} need?': 'आपकी {model} को क्या चाहिए?',
   'Pick one or more, then get prices from shops near you. They check that it fits before they quote.':
     'एक या ज़्यादा चुनें, फिर पास की दुकानों से कीमत लें। कीमत देने से पहले वे देखते हैं कि पार्ट फिट होगा या नहीं।',

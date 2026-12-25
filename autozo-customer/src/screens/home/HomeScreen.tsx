@@ -9,6 +9,7 @@ import {
   CategoryTile,
   Icon,
   IconButton,
+  MicButton,
   Screen,
   SectionHeader,
   StatusBadge,
@@ -119,25 +120,30 @@ export function HomeScreen({ navigation }: Props) {
         setRefreshing(false);
       }}
     >
-      <Pressable
-        onPress={() => navigation.navigate('PartSearch')}
-        accessibilityRole="search"
-        accessibilityLabel="Search part, part number, brand or service"
-        style={({ pressed }) => [
-          styles.searchBar,
-          { opacity: pressed ? 0.85 : 1 },
-        ]}
-      >
-        <Icon name="search" size={20} color={colors.textMuted} />
-        <AppText
-          variant="body"
-          color={colors.textMuted}
-          numberOfLines={1}
-          style={styles.flex}
+      <View style={styles.searchBar}>
+        <Pressable
+          onPress={() => navigation.navigate('PartSearch')}
+          accessibilityRole="search"
+          accessibilityLabel="Search part, part number, brand or service"
+          style={({ pressed }) => [
+            styles.searchText,
+            { opacity: pressed ? 0.85 : 1 },
+          ]}
         >
-          Search part, part no., brand or service
-        </AppText>
-      </Pressable>
+          <Icon name="search" size={20} color={colors.textMuted} />
+          <AppText
+            variant="body"
+            color={colors.textMuted}
+            numberOfLines={1}
+            style={styles.flex}
+          >
+            Search part, part no., brand or service
+          </AppText>
+        </Pressable>
+        <MicButton
+          onPress={() => navigation.navigate('PartSearch', { speak: true })}
+        />
+      </View>
 
       <View style={wide && styles.columns}>
         <View style={wide && styles.flex}>
@@ -290,14 +296,20 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
     height: 52,
-    paddingHorizontal: spacing.lg,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     marginBottom: spacing.lg,
+  },
+  searchText: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    height: '100%',
+    paddingHorizontal: spacing.lg,
   },
   searchRow: {
     flexDirection: 'row',

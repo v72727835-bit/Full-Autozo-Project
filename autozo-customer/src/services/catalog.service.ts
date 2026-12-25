@@ -67,6 +67,12 @@ export interface SearchResult {
   categories: Category[];
 }
 
+/** Our own list says it one way, people also say it the other way. */
+const SAME_PART: Record<string, string> = {
+  headlight: 'headlamp',
+  taillight: 'tail lamp',
+};
+
 /** Search by part name, part number, brand or service name. */
 export async function searchCatalog(
   query: string,
@@ -76,7 +82,9 @@ export async function searchCatalog(
   if (q.length < 2) return { items: [], categories: [] };
   const words = q.toLowerCase().split(/\s+/);
   const has = (text: string) =>
-    words.every(w => text.toLowerCase().includes(w));
+    words.every(w =>
+      [w, SAME_PART[w] ?? w].some(x => text.toLowerCase().includes(x)),
+    );
   const real = await shopItems({ q }, near);
   const names = new Set(real.map(i => i.name.toLowerCase()));
   return {
