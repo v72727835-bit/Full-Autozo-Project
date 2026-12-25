@@ -7,6 +7,7 @@ export * from './Header';
 export * from './Icon';
 export * from './IconButton';
 export * from './Input';
+export * from './MicButton';
 export * from './Misc';
 export * from './OtpInput';
 export * from './PlateBadge';

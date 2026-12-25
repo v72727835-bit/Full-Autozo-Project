@@ -8,6 +8,7 @@ import {
   Header,
   Icon,
   Input,
+  MicButton,
   PlateBadge,
   Screen,
   SkeletonBlock,
@@ -24,6 +25,9 @@ import { useAppStore, useDefaultVehicle } from '../../store/useAppStore';
 import { CatalogItem, Category } from '../../types/models';
 import { openCategory as goToCategory } from '../../navigation/openCategory';
 import { priceText } from '../../utils/format';
+import { canListen } from '../../services/speech';
+import { useVoice } from '../../utils/useVoice';
+import { spokenSearch } from '../../utils/spokenSearch';
 import { useT } from '../../i18n';
 
 /** Search by part name, part number, part brand or service name. */
@@ -38,6 +42,21 @@ export function PartSearchScreen({
   const [result, setResult] = useState<SearchResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const voice = useVoice(said =>
+    setQuery(
+      spokenSearch(said, vehicle ? `${vehicle.brand} ${vehicle.model}` : ''),
+    ),
+  );
+  const speak = route.params?.speak;
+  const [byVoice] = useState(speak);
+  const { start } = voice;
+  useEffect(() => {
+    if (!speak) return;
+    // Once only: a reload or "back" must not open the mic again.
+    navigation.setParams({ speak: undefined });
+    start();
+  }, [speak, navigation, start]);
 
   // Search as the user types, after a short pause.
   useEffect(() => {
@@ -87,24 +106,38 @@ export function PartSearchScreen({
   return (
     <Screen header={<Header title="Search" />}>
       <Input
-        value={query}
-        onChangeText={setQuery}
-        placeholder="Part name, part number, brand or service"
+        value={voice.listening ? voice.words : query}
+        onChangeText={text => {
+          voice.cancel();
+          setQuery(text);
+        }}
+        placeholder={
+          voice.listening
+            ? 'Listening…'
+            : 'Part name, part number, brand or service'
+        }
         icon="search"
-        autoFocus
+        error={voice.error ? t(voice.error) : null}
+        autoFocus={!byVoice}
         autoCorrect={false}
         returnKeyType="search"
         right={
-          query ? (
-            <Pressable
-              onPress={() => setQuery('')}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-            >
-              <Icon name="close-circle" size={20} color={colors.textMuted} />
-            </Pressable>
-          ) : undefined
+          <View style={styles.tools}>
+            {query && !voice.listening ? (
+              <Pressable
+                onPress={() => setQuery('')}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+              >
+                <Icon name="close-circle" size={20} color={colors.textMuted} />
+              </Pressable>
+            ) : null}
+            <MicButton
+              listening={voice.listening}
+              onPress={voice.listening ? voice.stop : voice.start}
+            />
+          </View>
         }
       />
 
@@ -161,7 +194,9 @@ export function PartSearchScreen({
             ))}
           </View>
           <AppText variant="small" color={colors.textMuted} style={styles.tip}>
-            You can type a part number, a brand, or a service like AC service.
+            {canListen
+              ? 'You can type or say a part, a brand, or a service like AC service.'
+              : 'You can type a part number, a brand, or a service like AC service.'}
           </AppText>
         </>
       ) : null}
@@ -278,6 +313,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   section: { marginTop: spacing.xxl, marginBottom: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tools: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginRight: -spacing.md,
+  },
   tip: { marginTop: spacing.lg },
   groupTitle: { marginTop: spacing.xl, marginBottom: spacing.sm },
   row: {

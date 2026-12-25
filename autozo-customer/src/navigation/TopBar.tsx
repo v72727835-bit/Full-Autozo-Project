@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { NavigationContainerRefWithCurrent } from '@react-navigation/native';
-import { AppText, Icon } from '../components';
+import { AppText, Icon, MicButton } from '../components';
 import { logo } from '../assets/images';
 import { colors, layout, palette, radius, spacing } from '../theme';
 import { useLive } from '../services/live';
@@ -66,15 +66,23 @@ export function TopBar({
             );
           })}
         </View>
-        <Pressable
-          onPress={() => nav.isReady() && nav.navigate('PartSearch')}
-          accessibilityRole="search"
-          accessibilityLabel="Search part, part number, brand or service"
-          style={styles.search}
-        >
-          <Icon name="search" size={18} color={colors.onSelectedMuted} />
-          <AppText color={colors.onSelectedMuted}>Search parts</AppText>
-        </Pressable>
+        <View style={styles.search}>
+          <Pressable
+            onPress={() => nav.isReady() && nav.navigate('PartSearch')}
+            accessibilityRole="search"
+            accessibilityLabel="Search part, part number, brand or service"
+            style={styles.searchText}
+          >
+            <Icon name="search" size={18} color={colors.onSelectedMuted} />
+            <AppText color={colors.onSelectedMuted}>Search parts</AppText>
+          </Pressable>
+          <MicButton
+            color={palette.white}
+            onPress={() =>
+              nav.isReady() && nav.navigate('PartSearch', { speak: true })
+            }
+          />
+        </View>
       </View>
     </View>
   );
@@ -114,12 +122,18 @@ const styles = StyleSheet.create({
   search: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    height: 44,
-    width: 200,
-    paddingHorizontal: spacing.lg,
+    height: 48,
+    width: 220,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: '#45425C',
+  },
+  searchText: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    height: '100%',
+    paddingLeft: spacing.lg,
   },
 });

@@ -36,6 +36,14 @@ React Native CLI 0.87 (no Expo), TypeScript, React Navigation 7, Zustand.
 
 English and Hindi. Pick it on the first screen (EN | हिं) or in Settings. English text is the key and Hindi lives in `src/i18n/hi.ts`; `AppText` translates plain strings by itself, and `useT()` handles text with values like `{amount}`. A missing Hindi line shows in English.
 
+## Voice search
+
+The mic on Home, in the top menu and on `PartSearch` listens in the language of the app.
+
+- Website: the browser's speech recognition (`speech.web.ts`). Chrome, Edge and Safari have it; in other browsers the mic is hidden.
+- Android: the phone's own voice window (`SpeechModule.kt`), so the app asks for no microphone permission. iOS has no mic yet.
+- `utils/spokenSearch.ts` turns what was said, also in Hindi, into the English words shops use. Add missing words there.
+
 ## Run it
 
 ```bash

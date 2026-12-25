@@ -34,7 +34,8 @@ export type RootStackParamList = {
   Main: NavigatorScreenParams<TabParamList>;
   VehicleSearch: { mode?: SearchMode; plate?: string } | undefined;
   VehicleDetail: { vehicle: Vehicle };
-  PartSearch: { query?: string } | undefined;
+  /** `speak` starts voice search as the page opens. */
+  PartSearch: { query?: string; speak?: boolean } | undefined;
   Category: { categoryId: CategoryId; vehicle?: Vehicle };
   CreateInquiry: {
     categoryId: CategoryId;
