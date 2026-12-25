@@ -813,7 +813,6 @@ export const hi: Record<string, string> = {
   'Search by voice': 'बोलकर खोजें',
   'Stop listening': 'सुनना बंद करें',
   'Listening…': 'सुन रहे हैं…',
-  'Say a part or service': 'पार्ट या सर्विस का नाम बोलें',
   'We heard nothing. Tap the mic and speak again.':
     'कुछ सुनाई नहीं दिया। माइक दबाकर फिर बोलें।',
   'Allow the microphone in your browser, then tap the mic.':

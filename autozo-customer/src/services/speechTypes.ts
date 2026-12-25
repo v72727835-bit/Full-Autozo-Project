@@ -1,9 +1,7 @@
 export interface ListenOptions {
   /** en-IN or hi-IN. */
   language: string;
-  /** Shown in the phone's voice window. */
-  prompt: string;
-  /** The words so far, while the customer is still speaking (website only). */
+  /** The words so far, while the customer is still speaking. */
   onText?: (text: string) => void;
 }
 export interface Listening {

@@ -1,21 +1,8 @@
-import NativeSpeech from '../specs/NativeSpeech';
 import { Listening, ListenOptions } from './speechTypes';
 
-export const canListen = !!NativeSpeech;
+/** Voice search is on the website only for now (speech.web.ts), so the phone app shows no mic. */
+export const canListen: boolean = false;
 
-/** The phone shows its own voice window, so the app needs no microphone permission. */
-export function listen({ language, prompt }: ListenOptions): Listening {
-  let cancelled = false;
-  return {
-    heard: NativeSpeech!.listen(language, prompt).then(
-      text => (cancelled ? '' : text),
-      () => {
-        throw new Error('Voice search does not work here. Please type.');
-      },
-    ),
-    stop: () => {},
-    cancel: () => {
-      cancelled = true;
-    },
-  };
+export function listen(_options: ListenOptions): Listening {
+  throw new Error('Voice search does not work here. Please type.');
 }

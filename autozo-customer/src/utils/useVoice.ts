@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { canListen, listen } from '../services/speech';
 import { Listening } from '../services/speechTypes';
-import { useLang, useT } from '../i18n';
+import { useLang } from '../i18n';
 
 /** Listens in the language of the app. `onHeard` gets the words once the customer is done. */
 export function useVoice(onHeard: (text: string) => void) {
-  const t = useT();
   const lang = useLang();
   const now = useRef<Listening | null>(null);
   const done = useRef(onHeard);
@@ -23,7 +22,6 @@ export function useVoice(onHeard: (text: string) => void) {
     try {
       me = listen({
         language: lang === 'hi' ? 'hi-IN' : 'en-IN',
-        prompt: t('Say a part or service'),
         onText: setWords,
       });
       now.current = me;
@@ -37,7 +35,7 @@ export function useVoice(onHeard: (text: string) => void) {
         setListening(false);
       }
     }
-  }, [lang, t]);
+  }, [lang]);
 
   const stop = useCallback(() => now.current?.stop(), []);
   const cancel = useCallback(() => {
